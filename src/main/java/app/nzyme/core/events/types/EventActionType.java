@@ -4,7 +4,8 @@ public enum EventActionType {
 
     EMAIL("Email"),
     WEBHOOK("Webhook"),
-    SYSLOG("Syslog");
+    SYSLOG("Syslog"),
+    TELEGRAM("Telegram");
 
     private final String humanReadable;
 

@@ -139,7 +139,7 @@ public class DetectionAlertService {
 
                 // Create event.
                 nzyme.getEventEngine().processEvent(
-                        DetectionEvent.create(existingAlert.get().uuid(), detectionType, details, DateTime.now()),
+                        DetectionEvent.create(existingAlert.get().uuid(), detectionType, details, attributes, DateTime.now()),
                         organizationId,
                         tenantId
                 );
@@ -186,7 +186,7 @@ public class DetectionAlertService {
 
         // Create event.
         nzyme.getEventEngine().processEvent(
-                DetectionEvent.create(alertUUID, detectionType, details, DateTime.now()),
+                DetectionEvent.create(alertUUID, detectionType, details, attributes, DateTime.now()),
                 organizationId,
                 tenantId
         );

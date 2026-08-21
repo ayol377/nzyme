@@ -5,6 +5,7 @@ import app.nzyme.core.ethernet.arp.ARP;
 import app.nzyme.core.ethernet.dhcp.DHCP;
 import app.nzyme.core.ethernet.dns.DNS;
 import app.nzyme.core.ethernet.l4.L4;
+import app.nzyme.core.ethernet.l4.TrafficMap;
 import app.nzyme.core.ethernet.nat.NAT;
 import app.nzyme.core.ethernet.rtsp.RTSP;
 import app.nzyme.core.ethernet.socks.SOCKS;
@@ -19,6 +20,7 @@ public class Ethernet {
     private final ARP arp;
     private final DHCP dhcp;
     private final L4 l4;
+    private final TrafficMap trafficMap;
     private final TCP tcp;
     private final DNS dns;
     private final SSH ssh;
@@ -33,6 +35,7 @@ public class Ethernet {
         this.arp = new ARP(this);
         this.dhcp = new DHCP(this);
         this.l4 = new L4(this);
+        this.trafficMap = new TrafficMap(this);
         this.tcp = new TCP(this);
         this.dns = new DNS(this);
         this.ssh = new SSH(this);
@@ -56,6 +59,10 @@ public class Ethernet {
 
     public L4 l4() {
         return l4;
+    }
+
+    public TrafficMap trafficMap() {
+        return trafficMap;
     }
 
     public TCP tcp() {

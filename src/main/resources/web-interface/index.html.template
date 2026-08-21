@@ -12,6 +12,7 @@
 
     <link rel="stylesheet" href="${appPrefix}assets/static/css/fontawesome.css" />
     <link rel="stylesheet" href="${appPrefix}static/css/fonts.css" />
+    <link rel="stylesheet" href="${appPrefix}assets/static/css/fi-fonts.css" />
     <link rel="stylesheet" href="${appPrefix}static/css/flag-icons.min.css" />
 
     ${foreach cssFiles cssFile}
@@ -25,6 +26,37 @@
       }
     </script>
 
+
+    <style>
+      /* Critical styling, inline on purpose.
+
+         Every other stylesheet is injected by the JavaScript bundle, so
+         until that bundle parses the page has no styling at all — which
+         showed as a white flash. These rules paint the scene ground and a
+         boot mark immediately, before any script runs. They mirror --fi-bg
+         and the ambient wash in the design system's tokens; keep them in
+         step. */
+      html, body { margin: 0; height: 100%; background: #05070d; }
+      body { color: #f0f4fa; }
+
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(1100px 600px at 15% -5%, rgba(60, 120, 200, 0.14), transparent 70%),
+          radial-gradient(900px 520px at 92% 8%, rgba(76, 215, 165, 0.06), transparent 72%),
+          #05070d;
+      }
+      #boot img { max-width: 210px; height: auto; grid-area: 1 / 1; opacity: 0.9; }
+      #boot img + img { opacity: 0.5; }
+      @media (prefers-reduced-motion: no-preference) {
+        #boot img + img { animation: boot-throb 2.4s ease-in-out infinite; }
+      }
+      @keyframes boot-throb { 50% { opacity: 0.85; } }
+    </style>
+
     <title>${title}</title>
   </head>
   <body>
@@ -32,7 +64,15 @@
       You need to enable JavaScript to run this app.
     </noscript>
 
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced by the application on first render. -->
+      <div id="boot">
+        <div style="display:grid;place-items:center">
+          <img src="${appPrefix}assets/static/loading-miller.png" alt="Starting" />
+          <img src="${appPrefix}assets/static/loading-miller_layer2.png" alt="" />
+        </div>
+      </div>
+    </div>
 
     ${foreach jsFiles jsFile}
     <script src="${appPrefix}assets/static/js/${jsFile}"></script>

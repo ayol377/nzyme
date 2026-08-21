@@ -4,6 +4,8 @@ import app.nzyme.core.NzymeNode;
 import app.nzyme.core.events.actions.email.EmailAction;
 import app.nzyme.core.events.actions.email.EmailActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogAction;
+import app.nzyme.core.events.actions.telegram.TelegramAction;
+import app.nzyme.core.events.actions.telegram.TelegramActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogActionConfiguration;
 import app.nzyme.core.events.actions.webhook.WebhookAction;
 import app.nzyme.core.events.actions.webhook.WebhookActionConfiguration;
@@ -24,6 +26,8 @@ public class EventActionFactory {
                 return new WebhookAction(nzyme, om.readValue(ea.configuration(), WebhookActionConfiguration.class));
             case "SYSLOG":
                 return new SyslogAction(om.readValue(ea.configuration(), SyslogActionConfiguration.class));
+            case "TELEGRAM":
+                return new TelegramAction(nzyme, om.readValue(ea.configuration(), TelegramActionConfiguration.class));
             default:
                 throw new NoSuchActionTypeException();
         }

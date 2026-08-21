@@ -19,6 +19,13 @@ public class SyslogAction implements Action {
 
     private static final Logger LOG = LogManager.getLogger(SyslogAction.class);
 
+    /* A detection is a security finding; a system event is operational. That
+       is the only severity distinction the data actually supports —
+       DetectionType carries no severity of its own, so anything finer would
+       be invented rather than reported. */
+    private static final int SEVERITY_WARNING = 4;
+    private static final int SEVERITY_NOTICE = 5;
+
     private final String protocol;
     private final String syslogHostname;
     private final String host;
@@ -42,7 +49,7 @@ public class SyslogAction implements Action {
         payload.put("event_type_category", event.type().getCategory());
         payload.put("event_type_human_readable", event.type().getHumanReadableName());
 
-        return execute(event.timestamp(), payload, "system", event.details());
+        return execute(event.timestamp(), payload, "system", SEVERITY_NOTICE, event.details());
     }
 
     @Override
@@ -55,11 +62,23 @@ public class SyslogAction implements Action {
         payload.put("event_type", event.detectionType().name());
         payload.put("event_type_subsystem", event.detectionType().getSubsystem().name());
         payload.put("event_type_human_readable", event.detectionType().getTitle());
+        payload.put("alert_id", event.alertId().toString());
 
-        return execute(event.timestamp(), payload, "detection", event.details());
+        // The alert's own attributes — BSSID, channel, tap and so on. Prefixed
+        // so they cannot collide with the event metadata above, and so a
+        // parser can tell nzyme's framing from the detection's own fields.
+        for (Map.Entry<String, String> attribute : event.attributes().entrySet()) {
+            payload.put("attr_" + attribute.getKey(), attribute.getValue());
+        }
+
+        return execute(event.timestamp(), payload, "detection", SEVERITY_WARNING, event.details());
     }
 
-    private ActionExecutionResult execute(DateTime timestamp, Map<String, Object> payload, String eventIdentifier, String messageDetails) {
+    private ActionExecutionResult execute(DateTime timestamp,
+                                          Map<String, Object> payload,
+                                          String eventIdentifier,
+                                          int severity,
+                                          String messageDetails) {
         if (!protocol.equals("UDP_RFC5424")) {
             throw new IllegalArgumentException("Unsupported protocol: " + protocol);
         }
@@ -69,7 +88,6 @@ public class SyslogAction implements Action {
         }
 
         int facility = 16; // Local0.
-        int severity = 5;  // Notice.
         int pri = facility * 8 + severity;
 
         String version = "1";

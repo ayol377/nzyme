@@ -31,6 +31,8 @@ import app.nzyme.core.ethernet.dhcp.db.DHCPTransactionMapper;
 import app.nzyme.core.ethernet.dns.db.*;
 import app.nzyme.core.ethernet.l4.db.L4AddressDataMapper;
 import app.nzyme.core.ethernet.l4.db.L4NumbersMapper;
+import app.nzyme.core.ethernet.l4.db.TrafficMapFlowMapper;
+import app.nzyme.core.ethernet.l4.db.TrafficMapSiteTotalsMapper;
 import app.nzyme.core.ethernet.l4.db.L4SessionMapper;
 import app.nzyme.core.ethernet.l4.db.L4StatisticsBucketMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryEntryMapper;
@@ -208,6 +210,8 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new EngagementLogEntryMapper())
                 .registerRowMapper(new L4StatisticsBucketMapper())
                 .registerRowMapper(new L4NumbersMapper())
+                .registerRowMapper(new TrafficMapFlowMapper())
+                .registerRowMapper(new TrafficMapSiteTotalsMapper())
                 .registerRowMapper(new NumberNumberAggregationResultMapper())
                 .registerRowMapper(new StringNumberAggregationResultMapper())
                 .registerRowMapper(new NumberNumberNumberAggregationResultMapper())

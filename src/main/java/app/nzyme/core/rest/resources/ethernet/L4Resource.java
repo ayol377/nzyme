@@ -9,6 +9,8 @@ import app.nzyme.core.database.generic.NumberNumberNumberAggregationResult;
 import app.nzyme.core.database.generic.StringNumberNumberAggregationResult;
 import app.nzyme.core.ethernet.L4Type;
 import app.nzyme.core.ethernet.l4.L4;
+import app.nzyme.core.ethernet.l4.db.TrafficMapFlow;
+import app.nzyme.core.ethernet.l4.db.TrafficMapSiteTotals;
 import app.nzyme.core.ethernet.l4.db.L4Numbers;
 import app.nzyme.core.ethernet.l4.db.L4Session;
 import app.nzyme.core.ethernet.l4.db.L4StatisticsBucket;
@@ -19,6 +21,7 @@ import app.nzyme.core.rest.responses.ethernet.l4.L4NumbersResponse;
 import app.nzyme.core.rest.responses.ethernet.l4.L4SessionDetailsResponse;
 import app.nzyme.core.rest.responses.ethernet.l4.L4SessionsListResponse;
 import app.nzyme.core.rest.responses.ethernet.l4.L4StatisticsBucketResponse;
+import app.nzyme.core.rest.responses.ethernet.l4.trafficmap.*;
 import app.nzyme.core.rest.responses.shared.*;
 import app.nzyme.core.util.Bucketing;
 import app.nzyme.core.util.TimeRange;
@@ -49,6 +52,8 @@ import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParamete
 @Produces(MediaType.APPLICATION_JSON)
 @RESTSecured(PermissionLevel.ANY)
 public class L4Resource extends TapDataHandlingResource  {
+
+    private static final int TRAFFIC_MAP_FLOW_LIMIT = 500;
 
     @Inject
     private NzymeNode nzyme;
@@ -479,6 +484,156 @@ public class L4Resource extends TapDataHandlingResource  {
                 session.tags(),
                 session.fingerprint()
         );
+    }
+
+
+    /**
+     * Country-resolution traffic map.
+     *
+     * Internal endpoints cannot be geolocated, so each one is reported at the
+     * site whose tap observed it; external endpoints sit on their country's
+     * centroid, which is the precision the stored geo columns carry. Flows are
+     * aggregated to (site, country, autonomous system) — `l4_sessions` is far
+     * too large to hand back per session.
+     */
+    @GET
+    @Path("/trafficmap")
+    public Response trafficMap(@Context SecurityContext sc,
+                               @QueryParam("organization_id") UUID organizationId,
+                               @QueryParam("tenant_id") UUID tenantId,
+                               @QueryParam("time_range") @Valid String timeRangeParameter,
+                               @QueryParam("taps") String tapIds) {
+        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+
+        List<TrafficMapFlow> flows = nzyme.getEthernet().trafficMap()
+                .getFlows(timeRange, taps, TRAFFIC_MAP_FLOW_LIMIT);
+        List<TrafficMapSiteTotals> siteTotals = nzyme.getEthernet().trafficMap()
+                .getSiteTotals(timeRange, taps);
+
+        List<TrafficMapFlowDetailsResponse> flowsResponse = Lists.newArrayList();
+        for (TrafficMapFlow flow : flows) {
+            flowsResponse.add(TrafficMapFlowDetailsResponse.create(
+                    flow.siteId(),
+                    flow.siteName(),
+                    flow.siteLatitude(),
+                    flow.siteLongitude(),
+                    flow.direction(),
+                    flow.countryCode(),
+                    flow.city(),
+                    flow.latitude(),
+                    flow.longitude(),
+                    flow.asnNumber(),
+                    flow.asnName(),
+                    flow.asnDomain(),
+                    flow.bytes(),
+                    flow.bytesRx(),
+                    flow.sessions()
+            ));
+        }
+
+        // Roll the flows up a second time for the country and network rankings.
+        Map<String, TrafficMapCountryDetailsResponse> countries = Maps.newHashMap();
+        Map<Integer, TrafficMapAsnDetailsResponse> asns = Maps.newHashMap();
+        Map<UUID, Long> egressBytesBySite = Maps.newHashMap();
+        Map<UUID, Long> ingressBytesBySite = Maps.newHashMap();
+        Map<UUID, Long> externalSessionsBySite = Maps.newHashMap();
+
+        long egressBytes = 0;
+        long ingressBytes = 0;
+        long externalSessions = 0;
+
+        for (TrafficMapFlow flow : flows) {
+            boolean egress = "EGRESS".equals(flow.direction());
+
+            if (egress) {
+                egressBytes += flow.bytes();
+            } else {
+                ingressBytes += flow.bytes();
+            }
+
+            externalSessions += flow.sessions();
+
+            TrafficMapCountryDetailsResponse country = countries.get(flow.countryCode());
+            countries.put(flow.countryCode(), TrafficMapCountryDetailsResponse.create(
+                    flow.countryCode(),
+                    flow.city(),
+                    flow.latitude(),
+                    flow.longitude(),
+                    (country == null ? 0 : country.bytes()) + flow.bytes(),
+                    (country == null ? 0 : country.sessions()) + flow.sessions()
+            ));
+
+            if (flow.asnNumber() != null) {
+                TrafficMapAsnDetailsResponse asn = asns.get(flow.asnNumber());
+                asns.put(flow.asnNumber(), TrafficMapAsnDetailsResponse.create(
+                        flow.asnNumber(),
+                        flow.asnName(),
+                        flow.asnDomain(),
+                        (asn == null ? 0 : asn.bytes()) + flow.bytes(),
+                        (asn == null ? 0 : asn.sessions()) + flow.sessions()
+                ));
+            }
+
+            if (flow.siteId() != null) {
+                if (egress) {
+                    egressBytesBySite.merge(flow.siteId(), flow.bytes(), Long::sum);
+                } else {
+                    ingressBytesBySite.merge(flow.siteId(), flow.bytes(), Long::sum);
+                }
+
+                externalSessionsBySite.merge(flow.siteId(), flow.sessions(), Long::sum);
+            }
+        }
+
+        List<TrafficMapSiteDetailsResponse> sitesResponse = Lists.newArrayList();
+        long internalBytes = 0;
+        long internalSessions = 0;
+
+        for (TrafficMapSiteTotals site : siteTotals) {
+            internalBytes += site.internalBytes();
+            internalSessions += site.internalSessions();
+
+            sitesResponse.add(TrafficMapSiteDetailsResponse.create(
+                    site.siteId(),
+                    site.siteName(),
+                    site.siteLatitude(),
+                    site.siteLongitude(),
+                    site.tapCount(),
+                    site.internalBytes(),
+                    site.internalSessions(),
+                    site.siteId() == null ? 0 : egressBytesBySite.getOrDefault(site.siteId(), 0L),
+                    site.siteId() == null ? 0 : ingressBytesBySite.getOrDefault(site.siteId(), 0L),
+                    site.siteId() == null ? 0 : externalSessionsBySite.getOrDefault(site.siteId(), 0L)
+            ));
+        }
+
+        List<TrafficMapCountryDetailsResponse> countriesResponse = Lists.newArrayList(countries.values());
+        countriesResponse.sort((a, b) -> Long.compare(b.bytes(), a.bytes()));
+
+        List<TrafficMapAsnDetailsResponse> asnsResponse = Lists.newArrayList(asns.values());
+        asnsResponse.sort((a, b) -> Long.compare(b.bytes(), a.bytes()));
+
+        return Response.ok(TrafficMapResponse.create(
+                DateTime.now(),
+                sitesResponse,
+                flowsResponse,
+                countriesResponse,
+                asnsResponse,
+                TrafficMapTotalsResponse.create(
+                        egressBytes,
+                        ingressBytes,
+                        externalSessions,
+                        internalBytes,
+                        internalSessions,
+                        countriesResponse.size(),
+                        sitesResponse.size()
+                )
+        )).build();
     }
 
 }

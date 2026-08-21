@@ -7,6 +7,7 @@ import app.nzyme.core.events.EventEngineImpl;
 import app.nzyme.core.events.actions.EventActionUtilities;
 import app.nzyme.core.events.actions.email.EmailActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogActionConfiguration;
+import app.nzyme.core.events.actions.telegram.TelegramActionConfiguration;
 import app.nzyme.core.events.actions.webhook.WebhookActionConfiguration;
 import app.nzyme.core.events.db.EventActionEntry;
 import app.nzyme.core.events.types.EventActionType;
@@ -386,5 +387,100 @@ public class EventActionsResource extends UserAuthenticatedResource {
 
 
 
+
+
+    @POST
+    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+    @Path("/telegram")
+    public Response createTelegramAction(@Context SecurityContext sc, @Valid CreateTelegramEventActionRequest req) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        // Check permissions.
+        if (!authenticatedUser.isSuperAdministrator()) {
+            if (req.organizationId() == null || !req.organizationId().equals(authenticatedUser.getOrganizationId())) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        }
+
+        String encryptedBotToken;
+        try {
+            encryptedBotToken = BaseEncoding.base64()
+                    .encode(nzyme.getCrypto().encryptWithClusterKey(req.botToken().getBytes()));
+        } catch (Crypto.CryptoOperationException e) {
+            LOG.error("Could not encrypt Telegram bot token.", e);
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        String config;
+        try {
+            config = om.writeValueAsString(TelegramActionConfiguration.create(
+                    encryptedBotToken, req.chatId(), req.messageThreadId()
+            ));
+        } catch (JacksonException e) {
+            LOG.error("Could not create action configuration.", e);
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        ((EventEngineImpl) nzyme.getEventEngine()).createEventAction(
+                req.organizationId(),
+                EventActionType.TELEGRAM,
+                req.name(),
+                req.description(),
+                config
+        );
+
+        return Response.ok().build();
+    }
+
+    @PUT
+    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+    @Path("/telegram/{actionId}")
+    public Response updateTelegramAction(@Context SecurityContext sc,
+                                         @Valid UpdateTelegramEventActionRequest req,
+                                         @PathParam("actionId") UUID actionId) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        // Find action.
+        Optional<EventActionEntry> action = ((EventEngineImpl) nzyme.getEventEngine()).findEventAction(actionId);
+
+        if (action.isEmpty()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        // Check permissions.
+        if (!authenticatedUser.isSuperAdministrator()) {
+            if (!action.get().organizationId().equals(authenticatedUser.getOrganizationId())) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        }
+
+        String encryptedBotToken;
+        try {
+            encryptedBotToken = BaseEncoding.base64()
+                    .encode(nzyme.getCrypto().encryptWithClusterKey(req.botToken().getBytes()));
+        } catch (Crypto.CryptoOperationException e) {
+            LOG.error("Could not encrypt Telegram bot token.", e);
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        String config;
+        try {
+            config = om.writeValueAsString(TelegramActionConfiguration.create(
+                    encryptedBotToken, req.chatId(), req.messageThreadId()
+            ));
+        } catch (JacksonException e) {
+            LOG.error("Could not create action configuration.", e);
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        ((EventEngineImpl) nzyme.getEventEngine()).updateAction(
+                action.get().uuid(),
+                req.name(),
+                req.description(),
+                config
+        );
+
+        return Response.ok().build();
+    }
 
 }
