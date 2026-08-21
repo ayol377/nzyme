@@ -10,6 +10,7 @@ import { Presets } from '../../../shared/timerange/TimeRange'
 import CardTitleWithControls from '../../../shared/CardTitleWithControls'
 import ApiRoutes from '../../../../util/ApiRoutes'
 import LoadingSpinner from '../../../misc/LoadingSpinner'
+import { countryName } from '../../../../util/CountryNames'
 import { hasLandNear } from './landPresence'
 import { projectToCell, CELL_SIZE } from './projection'
 import {
@@ -142,7 +143,7 @@ export default function TrafficMapPage () {
                                       r={2.0 + strength * 2.0}
                                       fill={shade}
                                       opacity={0.95}>
-                                <title>{`${c.country_name || c.country_code} — ${bytes(c.bytes)}`}</title>
+                                <title>{`${countryName(c.country_code)} — ${bytes(c.bytes)}`}</title>
                               </circle>
                             )
                           })}
@@ -192,7 +193,7 @@ export default function TrafficMapPage () {
 
                 <RankTable columns={['#', 'Country', 'Traffic']}
                            rows={countries.slice(0, 10).map((c) => ({
-                             name: c.country_name,
+                             name: countryName(c.country_code),
                              value: bytes(c.bytes)
                            }))} />
               </div>
@@ -206,7 +207,7 @@ export default function TrafficMapPage () {
 
                 <RankTable columns={['#', 'Autonomous system', 'Traffic']}
                            rows={asns.slice(0, 10).map((a) => ({
-                             name: a.asn_name,
+                             name: `AS${a.asn_number} · ${a.asn_name}`,
                              value: bytes(a.bytes)
                            }))} />
               </div>
@@ -276,7 +277,7 @@ export default function TrafficMapPage () {
                         <Td>{f.site_name}</Td>
                         <Td strong>
                           <span className={`fi fi-${f.country_code.toLowerCase()} flag-inline`} />{' '}
-                          {f.country_name}
+                          {countryName(f.country_code)}
                         </Td>
                         <Td mono>AS{f.asn_number} · {f.asn_name}</Td>
                         <Td>

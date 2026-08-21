@@ -462,7 +462,6 @@ export function trafficMap () {
         tap_count: tapsHere.length,
 
         country_code: country.code,
-        country_name: country.name,
         latitude: country.lat,
         longitude: country.lon,
 
@@ -510,7 +509,6 @@ export function trafficMap () {
   flows.forEach((f) => {
     const c = countries[f.country_code] || (countries[f.country_code] = {
       country_code: f.country_code,
-      country_name: f.country_name,
       latitude: f.latitude,
       longitude: f.longitude,
       bytes: 0,
