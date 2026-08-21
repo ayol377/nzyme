@@ -45,9 +45,10 @@ export default function DNSTransactionLogTableRow(props) {
                              field="query_value"
                              value={log.query.data_value} />&nbsp;&nbsp;
 
-            <a href="#" title="Show Responses" onClick={toggleVisibility}>
-              <i className="fa-solid fa-chevron-down"></i>
-            </a>
+            {log.query.transaction_id !== null && log.query.transaction_id !== undefined &&
+              <a href="#" title="Show Responses" onClick={toggleVisibility}>
+                <i className="fa-solid fa-chevron-down"></i>
+              </a>}
           </td>
           <td>
             {log.query.data_type}

@@ -13,7 +13,11 @@ public abstract class DNSLogEntry {
     public abstract long id();
     public abstract UUID uuid();
     public abstract UUID tapUUID();
-    public abstract int transactionId();
+    // Nullable since the make_dns_log_transaction_id_nullable changeset. A row
+    // without one cannot be correlated into a transaction at all, so it must
+    // stay distinguishable from a real transaction 0.
+    @Nullable
+    public abstract Integer transactionId();
     public abstract L4AddressData client();
     public abstract L4AddressData server();
     public abstract String dataValue();
@@ -24,7 +28,7 @@ public abstract class DNSLogEntry {
     public abstract DateTime timestamp();
     public abstract DateTime createdAt();
 
-    public static DNSLogEntry create(long id, UUID uuid, UUID tapUUID, int transactionId, L4AddressData client, L4AddressData server, String dataValue, String dataValueEtld, String dataType, String dnsType, DateTime timestamp, DateTime createdAt) {
+    public static DNSLogEntry create(long id, UUID uuid, UUID tapUUID, Integer transactionId, L4AddressData client, L4AddressData server, String dataValue, String dataValueEtld, String dataType, String dnsType, DateTime timestamp, DateTime createdAt) {
         return builder()
                 .id(id)
                 .uuid(uuid)
@@ -53,7 +57,7 @@ public abstract class DNSLogEntry {
 
         public abstract Builder tapUUID(UUID tapUUID);
 
-        public abstract Builder transactionId(int transactionId);
+        public abstract Builder transactionId(Integer transactionId);
 
         public abstract Builder client(L4AddressData client);
 

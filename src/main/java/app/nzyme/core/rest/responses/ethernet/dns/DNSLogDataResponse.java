@@ -18,7 +18,8 @@ public abstract class DNSLogDataResponse {
     public abstract UUID tapUUID();
 
     @JsonProperty("transaction_id")
-    public abstract int transactionId();
+    @Nullable
+    public abstract Integer transactionId();
 
     @JsonProperty("client")
     public abstract L4AddressResponse clientAddress();
@@ -45,7 +46,7 @@ public abstract class DNSLogDataResponse {
     @JsonProperty("created_at")
     public abstract DateTime createdAt();
 
-    public static DNSLogDataResponse create(UUID uuid, UUID tapUUID, int transactionId, L4AddressResponse clientAddress, L4AddressResponse serverAddress, String dataValue, String dataValueEtld, String dataType, String dnsType, DateTime timestamp, DateTime createdAt) {
+    public static DNSLogDataResponse create(UUID uuid, UUID tapUUID, Integer transactionId, L4AddressResponse clientAddress, L4AddressResponse serverAddress, String dataValue, String dataValueEtld, String dataType, String dnsType, DateTime timestamp, DateTime createdAt) {
         return builder()
                 .uuid(uuid)
                 .tapUUID(tapUUID)
@@ -71,7 +72,7 @@ public abstract class DNSLogDataResponse {
 
         public abstract Builder tapUUID(UUID tapUUID);
 
-        public abstract Builder transactionId(int transactionId);
+        public abstract Builder transactionId(Integer transactionId);
 
         public abstract Builder clientAddress(L4AddressResponse clientAddress);
 

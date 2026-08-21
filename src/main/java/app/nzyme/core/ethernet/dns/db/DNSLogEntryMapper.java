@@ -17,7 +17,7 @@ public class DNSLogEntryMapper implements RowMapper<DNSLogEntry> {
                 rs.getLong("id"),
                 UUID.fromString(rs.getString("uuid")),
                 UUID.fromString(rs.getString("tap_uuid")),
-                rs.getInt("transaction_id"),
+                rs.getObject("transaction_id", Integer.class),
                 L4MapperTools.fieldsToAddressData("client", rs),
                 L4MapperTools.fieldsToAddressData("server", rs),
                 rs.getString("data_value"),
