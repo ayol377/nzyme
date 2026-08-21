@@ -462,8 +462,10 @@ export function trafficMap () {
         tap_count: tapsHere.length,
 
         country_code: country.code,
-        latitude: country.lat,
-        longitude: country.lon,
+        // The bundled GeoIP database returns no coordinates, so neither does
+        // the real endpoint. The map resolves a centroid from the country code.
+        latitude: null,
+        longitude: null,
 
         asn_number: asn.number,
         asn_name: asn.name,

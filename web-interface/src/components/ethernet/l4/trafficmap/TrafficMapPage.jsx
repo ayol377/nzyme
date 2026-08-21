@@ -11,6 +11,7 @@ import CardTitleWithControls from '../../../shared/CardTitleWithControls'
 import ApiRoutes from '../../../../util/ApiRoutes'
 import LoadingSpinner from '../../../misc/LoadingSpinner'
 import { countryName } from '../../../../util/CountryNames'
+import { countryCentroid } from '../../../../util/CountryCentroids'
 import { hasLandNear } from './landPresence'
 import { projectToCell, CELL_SIZE } from './projection'
 import {
@@ -83,17 +84,33 @@ export default function TrafficMapPage () {
 
     const maxBytes = countries[0].bytes
 
+    /* The GeoIP database nzyme ships carries no coordinates, so the API
+       returns a country code and nothing to plot it with. Fall back to the
+       country's centroid, and keep whatever the lookup did return in case a
+       future database supplies real positions. */
+    const located = countries
+      .map((c) => {
+        const centroid = countryCentroid(c.country_code)
+
+        return {
+          ...c,
+          longitude: c.longitude == null ? (centroid ? centroid[0] : null) : c.longitude,
+          latitude: c.latitude == null ? (centroid ? centroid[1] : null) : c.latitude
+        }
+      })
+      .filter((c) => c.longitude != null && c.latitude != null)
+
     /* The base map is built from Natural Earth's 110m land layer, which has
        no geometry at all for very small territories — the Maldives is simply
        absent from it. Left alone, such a destination's falloff would light up
        the nearest coastline instead and hand its traffic to the wrong
        country, so those are held back and reported on their own. */
-    const mappable = countries.filter((c) => hasLandNear(c.longitude, c.latitude))
+    const mappable = located.filter((c) => hasLandNear(c.longitude, c.latitude))
 
     /* Too small to survive the rasterisation, so a dot is drawn for them.
        The projection and the cell lattice are the map's own, so an added dot
        is indistinguishable from one the map produced itself. */
-    const pinned = countries
+    const pinned = located
       .filter((c) => !hasLandNear(c.longitude, c.latitude))
       .map((c) => ({ ...c, at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS) }))
 
@@ -311,8 +328,10 @@ export default function TrafficMapPage () {
         <div className="fi-col-12">
           <Alert kind="info">
             Internal addresses cannot be geolocated, so each one is placed at the site whose tap
-            observed it. External endpoints use the coordinates the GeoIP lookup returned, which
-            resolve to a city where it has one. IPv6 flows are not captured and do not appear here.
+            observed it. The bundled GeoIP database resolves country and network only, with no
+            coordinates, so external endpoints are drawn at the centre of the country they resolve
+            to — a destination is placed to the country, not to a city. IPv6 flows are not captured
+            and do not appear here.
           </Alert>
         </div>
       </div>
