@@ -105,17 +105,17 @@ function ClientsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={CLIENTS_MENU_ITEMS}
                             activeRoute={ApiRoutes.DOT11.CLIENTS.DISCONNECTED} />
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title={disconnectedTitle() + " Filters"}
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange} />
@@ -131,10 +131,10 @@ function ClientsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title={disconnectedTitle()} slim={true} timeRange={timeRange} />
 
                 <ClientHistogram histogram={histogram} setTimeRange={setTimeRange} monitorsReady={monitorsReady} />
@@ -143,18 +143,18 @@ function ClientsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title={disconnectedTitle()} timeRange={timeRange} />
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   <em>Disconnected</em> clients are currently not connected to any WiFi network but still making their
                   presence known by transmitting probe request frames.
                 </p>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   It should be noted that many modern WiFi devices utilize MAC address randomization when they are not
                   connected to a network. This practice improves privacy by complicating tracking efforts, resulting in
                   a wide range of distinct MAC addresses being captured by nzyme. The advertised SSIDs of BSSIDs are
@@ -163,14 +163,14 @@ function ClientsPage() {
                   <HelpBubble link="https://go.nzyme.org/kb-mac-randomization" />
                 </p>
 
-                <div className="form-check form-switch mb-3">
-                  <input className="form-check-input"
+                <div className="fi-form-check fi-form-switch fi-mb-3">
+                  <input className="fi-checkbox"
                          type="checkbox"
                          role="switch"
                          id="skipRandomized"
                          onChange={onDisconnectedClientsSkipRandomizedChange}
                          checked={skipRandomized}/>
-                  <label className="form-check-label"
+                  <label className="fi-form-check-label"
                          htmlFor="skipRandomized">
                     Exclude Clients with Randomized MAC Address
                   </label>

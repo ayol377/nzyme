@@ -55,17 +55,17 @@ export default function EthernetAssetsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={ASSETS_MENU_ITEMS}
                             activeRoute={ApiRoutes.ETHERNET.ASSETS.INDEX} />
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Active Assets"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -81,10 +81,10 @@ export default function EthernetAssetsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Asset Filters"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange} />
@@ -97,10 +97,10 @@ export default function EthernetAssetsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Newest Assets"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -115,9 +115,9 @@ export default function EthernetAssetsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Recently Disappeared Assets"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -133,10 +133,10 @@ export default function EthernetAssetsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Assets"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}

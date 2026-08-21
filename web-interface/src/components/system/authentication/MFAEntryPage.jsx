@@ -1,5 +1,4 @@
 import React, {useState} from "react";
-import AssetStylesheet from "../../misc/AssetStylesheet";
 import MFAEntryStep from "./MFAEntryStep";
 import MFARecoveryCodeStep from "./MFARecoveryCodeStep";
 import LoginImage from "./LoginImage";
@@ -24,18 +23,9 @@ function MFASetupPage(props) {
   }
 
   return (
-      <React.Fragment>
-        <AssetStylesheet filename="onebox.css"/>
-
-        <section className="vh-100 start">
-          <div className="container py-5 h-100 mb-5">
-            <div className="row d-flex justify-content-center align-items-center h-100">
-              <div className="col col-xl-10">
-                <div className="card main-card">
-                  <div className="row g-0 vh-100">
-
-                    <div className="col-md-5 d-flex align-items-center">
-                      <div className="card-body p-4 p-lg-5 text-black">
+      <div className="fi-scene fi-auth">
+        <div className="fi-auth-card">
+          <div className="fi-auth-form">
 
                         <MFAEntryStep show={!recoveryEnabled}
                                       mfaEntryExpiresAt={mfaEntryExpiresAt}
@@ -45,20 +35,13 @@ function MFASetupPage(props) {
                         <MFARecoveryCodeStep show={recoveryEnabled}
                                              onAbort={onAbortRecovery}
                                              onActionCompleted={onActionCompleted} />
-                      </div>
-                    </div>
-
-                    <div className="col-md-7 d-none d-md-block justify-content-center right-half">
-                      <LoginImage customImage={customImage} />
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
-        </section>
-      </React.Fragment>
+
+          <div className="fi-auth-visual">
+            <LoginImage customImage={customImage} />
+          </div>
+        </div>
+      </div>
   )
 
 }

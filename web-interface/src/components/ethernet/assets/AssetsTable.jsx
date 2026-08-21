@@ -36,16 +36,16 @@ export default function AssetsTable(props) {
   }
 
   if (assets.assets.length === 0) {
-    return <div className="alert alert-info mb-0">No Ethernet Assets discovered yet.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No Ethernet Assets discovered yet.</div>
   }
 
   return (
       <React.Fragment>
-        <p className="mb-2 mt-0">
+        <p className="fi-mb-2 fi-mt-0">
           <strong>Total:</strong> {numeral(assets.total).format("0,0")}
         </p>
 
-        <table className="table table-sm table-hover table-striped mb-4 mt-3">
+        <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
           <thead>
           <tr>
             <th style={{width: 170}}>MAC Address {columnSorting("mac")}</th>
@@ -67,9 +67,9 @@ export default function AssetsTable(props) {
                                         href={ApiRoutes.ETHERNET.ASSETS.DETAILS(a.uuid)}
                                         hideActiveIndicator={true} />
                   </td>
-                  <td>{a.oui ? truncate(a.oui, 30, false) : <span className="text-muted">Unknown</span>}</td>
+                  <td>{a.oui ? truncate(a.oui, 30, false) : <span className="fi-text-muted">Unknown</span>}</td>
                   <td><AssetActiveIndicator active={a.is_active} /></td>
-                  <td>{a.name ? <span className="context-name">{a.name}</span> : <span className="text-muted">None</span>}</td>
+                  <td>{a.name ? <span className="context-name">{a.name}</span> : <span className="fi-text-muted">None</span>}</td>
                   <td><AssetHostnames hostnames={a.hostnames} /></td>
                   <td><AssetIpAddresses addresses={a.ip_addresses} /></td>
                   <td title={moment(a.first_seen).format()}>{moment(a.first_seen).fromNow()}</td>

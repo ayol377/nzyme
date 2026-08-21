@@ -57,10 +57,10 @@ function WildcardAlertSubscriptions() {
                                  subscriptions={subscriptions}
                                  onUnsubscribeClick={onUnsubscribeClick} />
 
-        <h4 className="mt-4 mb-0">Subscribe Action</h4>
+        <h4 className="fi-mt-4 fi-mb-0">Subscribe Action</h4>
 
         <WithExactRole role="SUPERADMIN">
-          <div className="alert alert-warning mt-2 mb-2">
+          <div className="fi-note fi-note-warn fi-mt-2 fi-mb-2">
             You are logged in as super administrator. Remember that only organization actions can be subscribed to
             alerts. You will not find super administrator actions here. Create organization actions in the organization
             settings.

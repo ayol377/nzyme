@@ -5,7 +5,7 @@ export default function ASN(props) {
   const geo = props.geo;
 
   if (!geo || !geo.asn_number) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   return (

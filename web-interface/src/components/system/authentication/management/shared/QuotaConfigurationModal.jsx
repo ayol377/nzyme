@@ -1,4 +1,5 @@
 import React, {useState} from "react";
+import {Modal} from "../../../../../ds-ext";
 import QuotaConfigurationModalSubmitButton from "./QuotaConfigurationModalSubmitButton";
 import {toast} from "react-toastify";
 import FormSubmitErrorMessage from "../../../../misc/FormSubmitErrorMessage";
@@ -16,6 +17,7 @@ export default function QuotaConfigurationModal(props) {
   const [submittedSuccessfully, setSubmittedSuccessfully] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState(null);
+  const [open, setOpen] = useState(false);
 
   const onSaved = (e) => {
     e.preventDefault();
@@ -42,61 +44,63 @@ export default function QuotaConfigurationModal(props) {
     return quotaDisabled || (value != null && value >= 0);
   }
 
-  return (
-    <div className="modal" data-bs-keyboard="false"
-         data-bs-backdrop="static" tabIndex="-1" id={"quota-config-" + quota.type}>
-      <div className="modal-dialog">
-        <div className="modal-content">
-          <div className="modal-header">
-            <h5 className="modal-title">Configure Quota</h5>
-          </div>
+  const close = () => {
+    setOpen(false);
+    setSubmittedSuccessfully(false);
+    setErrorMessage(null);
+  }
 
-          <div className="modal-body">
-            <label htmlFor={"quota-config-" + quota.type} className="form-label">
+  return (
+    <React.Fragment>
+      <a href="#" onClick={(e) => { e.preventDefault(); setOpen(true); }}>Configure quota</a>
+
+      <Modal open={open}
+             onClose={close}
+             title="Configure quota"
+             footer={
+               <React.Fragment>
+                 {submittedSuccessfully ? null :
+                     <button type="button"
+                             className="fi-btn fi-btn-ghost"
+                             onClick={close}
+                             disabled={isSubmitting}>
+                       Cancel
+                     </button>
+                 }
+
+                 <QuotaConfigurationModalSubmitButton onClick={onSaved}
+                                                      onFinishedClick={() => { onFinish(); close(); }}
+                                                      disabled={!formReady}
+                                                      submittedSuccessfully={submittedSuccessfully}
+                                                      submitting={isSubmitting} />
+               </React.Fragment>
+             }>
+            <label htmlFor={"quota-config-" + quota.type} className="fi-label">
               Quota for {quota.type_human_readable}
             </label>
 
             <input type="number"
-                   className="form-control"
+                   className="fi-input"
                    autoComplete="off"
                    id={"quota-value-" + quota.type}
                    min={0}
                    disabled={quotaDisabled}
                    value={quotaDisabled ? "" : value} onChange={(e) => setValue(parseInt(e.target.value, 10))}/>
 
-            <div className="mt-2">
-              <input className="form-check-input"
+            <div className="fi-mt-2">
+              <input className="fi-checkbox"
                      id={"quota-config-disable-" + quota.type}
                      type="checkbox"
                      checked={quotaDisabled} onChange={() => { setQuotaDisabled(!quotaDisabled); setValue(null); }} />
 
-              <label className="form-check-label ms-1" htmlFor={"quota-config-disable-" + quota.type}>
+              <label className="fi-form-check-label fi-ms-1" htmlFor={"quota-config-disable-" + quota.type}>
                 {props.noQuotaLabel ? props.noQuotaLabel : "No Quota"}
               </label>
             </div>
 
             <FormSubmitErrorMessage message={errorMessage} />
-          </div>
-
-          <div className="modal-footer">
-            {submittedSuccessfully ? null :
-                <button type="button"
-                        className="btn btn-secondary"
-                      data-bs-dismiss="modal"
-                      disabled={isSubmitting}>
-                Cancel
-              </button>
-            }
-
-            <QuotaConfigurationModalSubmitButton onClick={onSaved}
-                                                 onFinishedClick={onFinish}
-                                                 disabled={!formReady}
-                                                 submittedSuccessfully={submittedSuccessfully}
-                                                 submitting={isSubmitting} />
-          </div>
-        </div>
-      </div>
-    </div>
+      </Modal>
+    </React.Fragment>
   )
 
 }

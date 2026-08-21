@@ -24,6 +24,7 @@ function SSIDSignalWaterfallChart(props) {
 
   const [waterfall, setWaterfall] = useState(null);
   const [revision, setRevision] = useState(0);
+  const [detectorConfigOpen, setDetectorConfigOpen] = useState(false);
 
   const formatData = function(data) {
     const yDates = [];
@@ -137,7 +138,7 @@ function SSIDSignalWaterfallChart(props) {
 
   if (!singleTapSelected(selectedTaps)) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           This chart appears only when a single tap is selected. Feeding data from multiple taps would not yield
           meaningful results.
         </div>
@@ -161,6 +162,8 @@ function SSIDSignalWaterfallChart(props) {
 
         <WithMinimumRole role="ORGADMIN">
           <TrackDetectorConfigModal
+              open={detectorConfigOpen}
+              onClose={() => setDetectorConfigOpen(false)}
               bssid={bssid}
               ssid={ssid}
               frequency={frequency}
@@ -168,10 +171,9 @@ function SSIDSignalWaterfallChart(props) {
               config={waterfall.detector_configuration}
               setRevision={setRevision} />
 
-          <button className="btn btn-sm btn-outline-secondary"
-                  data-bs-toggle="modal"
-                  data-bs-target="#track-detector-config">
-            Configure Track Detector
+          <button className="fi-btn fi-btn-sm fi-btn-ghost"
+                  onClick={() => setDetectorConfigOpen(true)}>
+            Configure track detector
           </button>
         </WithMinimumRole>
       </React.Fragment>

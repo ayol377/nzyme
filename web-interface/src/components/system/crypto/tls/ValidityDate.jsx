@@ -7,7 +7,7 @@ function ValidityDate(props) {
 
   if (validity.isAfter(moment())) {
     return (
-        <span className="text-danger" title="Certificate is not valid yet!">
+        <span className="fi-text-danger" title="Certificate is not valid yet!">
           {validity.format()}
         </span>
     )

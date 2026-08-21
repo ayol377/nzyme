@@ -41,7 +41,7 @@ function DiscoPairsTable(props) {
 
   if (topPairs.total === 0) {
     return (
-        <div className="alert alert-info mb-0 mt-2">
+        <div className="fi-note fi-note-info fi-mb-0 fi-mt-2">
           No disconnection frames recorded.
         </div>
     )

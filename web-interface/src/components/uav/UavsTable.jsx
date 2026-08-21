@@ -32,7 +32,7 @@ export default function UavsTable(props) {
 
   if (uavs.count === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           No UAVs recorded in selected time frame.
         </div>
     )
@@ -40,7 +40,7 @@ export default function UavsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 25}}></th>
@@ -73,7 +73,7 @@ export default function UavsTable(props) {
                   <UavModelType type={uav.uav_model_type} />{' '}
                   {uav.uav_model_model ? <span>({uav.uav_model_model})</span> : null}
                 </td>
-                <td>{uav.uav_model_name ? uav.uav_model_name : <span className="text-muted">n/a</span>}</td>
+                <td>{uav.uav_model_name ? uav.uav_model_name : <span className="fi-text-muted">n/a</span>}</td>
                 <td><UavOperationalStatus status={uav.operational_status} /></td>
                 <td><SignalStrength strength={uav.rssi_average} selectedTapCount={selectedTaps.length}/></td>
                 <td><LongDistance feet={uav.closest_tap_distance} /></td>

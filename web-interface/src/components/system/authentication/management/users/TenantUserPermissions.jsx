@@ -43,7 +43,7 @@ function TenantUserPermissions(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 35}}>&nbsp;</th>
@@ -62,7 +62,7 @@ function TenantUserPermissions(props) {
           </tbody>
         </table>
 
-        <button className="btn btn-sm btn-secondary" onClick={onSubmit}>
+        <button className="fi-btn fi-btn-sm fi-btn-ghost" onClick={onSubmit}>
           {formSubmitting ? "Please wait ..." : "Update Feature Permissions" }
         </button>
       </React.Fragment>

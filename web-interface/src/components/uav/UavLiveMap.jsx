@@ -99,7 +99,7 @@ export default function UavLiveMap(props) {
   }
 
   if (uavs.uavs.length === 0) {
-    return <div className="alert alert-info mb-0">No UAVs recorded in selected time frame.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No UAVs recorded in selected time frame.</div>
   }
 
   return (

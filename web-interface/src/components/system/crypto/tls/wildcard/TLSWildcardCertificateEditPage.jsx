@@ -106,35 +106,35 @@ function TLSWildcardCertificateEditPage(props) {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
-                <li className="breadcrumb-item">TLS</li>
-                <li className="breadcrumb-item active" aria-current="page">Wildcard Certificate #{certificate.id}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
+                <li className="fi-breadcrumb-item">TLS</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Wildcard Certificate #{certificate.id}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>
               TLS Wildcard Certificate #{certificate.id}
             </h1>
           </div>
         </div>
 
-        <div className="row mt-3">
+        <div className="fi-row fi-mt-3">
 
-          <div className="col-md-6">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Node Matcher</h3>
 
                     <p>
@@ -142,20 +142,20 @@ function TLSWildcardCertificateEditPage(props) {
                       certificate.
                     </p>
 
-                    <div className="mb-3">
-                      <label htmlFor="fu-certificate" className="form-label">
+                    <div className="fi-mb-3">
+                      <label htmlFor="fu-certificate" className="fi-label">
                         Node Matcher (Regular Expression)
                       </label>
-                      <div className="input-group mb-3">
-                        <input className="form-control form-control-sm" name="node_matcher"
+                      <div className="fi-inputgroup fi-mb-3">
+                        <input className="fi-input fi-input-sm" name="node_matcher"
                                value={nodeMatcher}
                                onChange={onNodeMatcherUpdate} type="text" />
-                        <button className="btn btn-sm btn-secondary"
+                        <button className="fi-btn fi-btn-sm fi-btn-ghost"
                                 disabled={!testNodeMatcherButtonActive()}
                                 onClick={testNodeMatcher}>
                           Test Regex
                         </button>
-                        <button className="btn btn-sm btn-primary"
+                        <button className="fi-btn fi-btn-sm fi-btn-light"
                                 onClick={saveNodeMatcher}>
                           Save
                         </button>
@@ -164,7 +164,7 @@ function TLSWildcardCertificateEditPage(props) {
 
                     <h4>
                       Matching Nodes {matchingNodesPreview
-                      ? <span className="text-warning">Test Result - Don&apos;t forget to save Regex</span>
+                      ? <span className="fi-text-warn">Test Result - Don&apos;t forget to save Regex</span>
                       : null}
                     </h4>
 
@@ -175,10 +175,10 @@ function TLSWildcardCertificateEditPage(props) {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Replace Certificate</h3>
 
                     <p>
@@ -195,10 +195,10 @@ function TLSWildcardCertificateEditPage(props) {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Delete Certificate</h3>
 
                     <p>
@@ -207,7 +207,7 @@ function TLSWildcardCertificateEditPage(props) {
                       install a new self-signed certificate.
                     </p>
 
-                    <button className="btn btn-sm btn-danger" onClick={deleteCertificate}>Delete Certificate</button>
+                    <button className="fi-btn fi-btn-sm fi-btn-danger" onClick={deleteCertificate}>Delete Certificate</button>
                   </div>
                 </div>
               </div>
@@ -215,11 +215,11 @@ function TLSWildcardCertificateEditPage(props) {
 
           </div>
 
-          <div className="col-md-6">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Certificate Information</h3>
 
                     <TLSCertificateDetails cert={certificate} />

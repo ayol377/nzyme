@@ -58,7 +58,7 @@ function BluetoothMacAddressContextOverlay(props) {
           <div className="context-overlay-actions">
             <WithPermission permission="mac_context_manage">
               <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.CREATE + "?address=" + encodeURIComponent(address)}
-                 className="btn btn-sm btn-outline-primary">
+                 className="fi-btn fi-btn-sm fi-btn-ghost">
                 Add Context
               </a>{' '}
             </WithPermission>
@@ -93,7 +93,7 @@ function BluetoothMacAddressContextOverlay(props) {
 
         <div className="context-overlay-actions">
           <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(ctx.context.uuid)}
-             className="btn btn-sm btn-outline-primary">
+             className="fi-btn fi-btn-sm fi-btn-ghost">
             Context Details
           </a>
         </div>

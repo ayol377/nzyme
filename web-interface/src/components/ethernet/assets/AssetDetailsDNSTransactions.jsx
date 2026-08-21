@@ -39,10 +39,10 @@ export default function AssetDetailsDNSTransactions(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="DNS Transactions"
                                        doNotPersistTimeRange={true}
                                        timeRange={timerange}

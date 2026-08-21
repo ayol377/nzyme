@@ -28,15 +28,15 @@ export default function FilterValueIcon(props) {
 
     return (
         <React.Fragment>
-          <div className="modal-backdrop fade show"></div>
-          <div className="modal filters-modal fade show" style={{display: "block"}}>
-            <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-              <div className="modal-content">
-                <div className="modal-header">
-                  <h1 className="modal-title fs-5">Add Filter</h1>
-                  <button type="button" className="btn-close" onClick={toggleModal}></button>
+          <div className="fi-dialog-backdrop fade show"></div>
+          <div className="fi-dialog filters-modal fade show" style={{display: "block"}}>
+            <div className="fi-dialog-panel fi-dialog-centered fi-dialog-scrollable">
+              <div className="fi-dialog-content">
+                <div className="fi-dialog-header">
+                  <h1 className="fi-dialog-title fi-text-lg">Add Filter</h1>
+                  <button type="button" className="fi-btn-close" onClick={toggleModal}></button>
                 </div>
-                <div className="modal-body">
+                <div className="fi-dialog-body">
                   <Filters fields={fields}
                            setFilters={setFilters}
                            hideAppliedFilters={true}

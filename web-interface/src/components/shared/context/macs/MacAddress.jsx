@@ -47,7 +47,7 @@ function MacAddress(props) {
 
   const assetNameElement = () => {
     if (withAssetName && context && context.name) {
-      return <span className="context-name hide-narrow" style={{marginLeft: 5}}>{context.name}</span>;
+      return <span className="context-name fi-hide-narrow" style={{marginLeft: 5}}>{context.name}</span>;
     }
 
     return null;
@@ -105,7 +105,7 @@ function MacAddress(props) {
   }
 
   if (!address && !addressWithContext) {
-    return <span className="text-muted">n/a</span>;
+    return <span className="fi-text-muted">n/a</span>;
   }
 
   return (

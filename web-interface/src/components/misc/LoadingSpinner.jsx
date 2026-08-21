@@ -1,19 +1,12 @@
 import React from 'react'
+import { Loading } from '../../ds-ext'
 
-function LoadingSpinner(props) {
-
+function LoadingSpinner (props) {
   if (props.show !== undefined && props.show === false) {
-    return null;
+    return null
   }
 
-  return (
-    <div className="row">
-      <div className="col-md-12">
-        loading...
-      </div>
-    </div>
-  )
-
+  return <Loading>{props.children ? props.children : 'Loading'}</Loading>
 }
 
 export default LoadingSpinner

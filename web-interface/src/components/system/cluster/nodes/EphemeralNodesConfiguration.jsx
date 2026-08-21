@@ -38,8 +38,8 @@ function EphemeralNodesConfiguration(props) {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h3>Ephemeral Nodes</h3>
 
             <p>
@@ -58,9 +58,9 @@ function EphemeralNodesConfiguration(props) {
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
-            <table className="table table-sm table-hover table-striped">
+        <div className="fi-row">
+          <div className="fi-col-12">
+            <table className="fi-table fi-table-sm">
               <thead>
               <tr>
                 <th>Configuration</th>

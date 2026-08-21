@@ -18,9 +18,9 @@ function Paginator(props) {
   return (
       <nav>
 
-        <ul className="pagination justify-content-center mb-0">
-          <li className={"page-item " + (page === 1 ? "disabled" : "")}>
-            <a className="page-link" href="#" onClick={(e) => onPageClick(e, 1)}>
+        <ul className="fi-pagination fi-justify-center fi-mb-0">
+          <li className={"fi-page-item " + (page === 1 ? "disabled" : "")}>
+            <a className="fi-page-link" href="#" onClick={(e) => onPageClick(e, 1)}>
               &laquo; First
             </a>
           </li>
@@ -31,8 +31,8 @@ function Paginator(props) {
           <PaginatorPageSelector page={page} toPage={page+1} totalPages={pageCount} onPageClick={onPageClick} />
           <PaginatorPageSelector page={page} toPage={page+2} totalPages={pageCount} onPageClick={onPageClick} />
 
-          <li className={"page-item " + (page === pageCount ? "disabled" : "")}>
-            <a className="page-link" href="#" onClick={(e) => onPageClick(e, pageCount)}>
+          <li className={"fi-page-item " + (page === pageCount ? "disabled" : "")}>
+            <a className="fi-page-link" href="#" onClick={(e) => onPageClick(e, pageCount)}>
               Last &raquo;
             </a>
           </li>

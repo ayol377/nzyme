@@ -15,10 +15,10 @@ export default function L4TagDetails({session}) {
   const ssh = () => {
     if (session.tags.includes("SSH")) {
       return (
-          <div className="row mt-3">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-body card-container">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Encapsulated SSH Session"
                                          internalLink={ApiRoutes.ETHERNET.REMOTE.SSH.SESSION_DETAILS(session.session_key)} />
 
@@ -34,10 +34,10 @@ export default function L4TagDetails({session}) {
   const socks = () => {
     if (session.tags.includes("SOCKS")) {
       return (
-          <div className="row mt-3">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-body card-container">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Encapsulated SOCKS Tunnel"
                                          internalLink={ApiRoutes.ETHERNET.TUNNELS.SOCKS.TUNNEL_DETAILS(session.session_key)} />
 
@@ -53,10 +53,10 @@ export default function L4TagDetails({session}) {
   const ntp = () => {
     if (session.tags.includes("NTP")) {
       return (
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body card-container">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Encapsulated NTP Transaction" />
 
                 <NTPTransactionDetails transactionId={session.session_key} />
@@ -71,10 +71,10 @@ export default function L4TagDetails({session}) {
   const stun = () => {
     if (session.tags.includes("STUN")) {
       return (
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body card-container">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Encapsulated STUN Session" />
 
                 <STUNSessionDetails sessionId={session.session_key} />

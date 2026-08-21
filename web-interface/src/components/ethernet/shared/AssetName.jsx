@@ -5,7 +5,7 @@ export default function AssetName(props) {
   const addressWithContext = props.addressWithContext;
 
   if (!addressWithContext || !addressWithContext.context || !addressWithContext.context.name || addressWithContext.context.name.trim() === "") {
-    return <span className="text-muted">None</span>
+    return <span className="fi-text-muted">None</span>
   }
 
   return <span className="context-name">{addressWithContext.context.name}</span>;

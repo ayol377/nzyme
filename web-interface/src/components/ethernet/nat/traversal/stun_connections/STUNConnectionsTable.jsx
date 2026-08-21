@@ -63,14 +63,14 @@ export default function STUNConnectionsTable({timeRange, filters, setFilters, re
   }
 
   if (data.total === 0) {
-    return <div className="mb-0 alert alert-info">No NAT connection attempts were observed during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No NAT connection attempts were observed during selected time range.</div>
   }
 
   return (
     <React.Fragment>
       <strong>Total:</strong> {numeral(data.total).format("0,0")}
 
-      <table className="table table-sm table-hover table-striped mb-4 mt-3">
+      <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
         <thead>
         <tr>
           <th>{columnSorting("successful")}</th>
@@ -80,9 +80,9 @@ export default function STUNConnectionsTable({timeRange, filters, setFilters, re
           <th>Destination MAC {columnSorting("destination_mac")}</th>
           <th>Destination Address {columnSorting("destination_address")}</th>
           <th>TURN {columnSorting("is_turn")}</th>
-          <th title="Mapped Addresses" className="hide-narrow">M</th>
-          <th title="Peer Addresses" className="hide-narrow">P</th>
-          <th title="Relayed Addresses" className="hide-narrow">R</th>
+          <th title="Mapped Addresses" className="fi-hide-narrow">M</th>
+          <th title="Peer Addresses" className="fi-hide-narrow">P</th>
+          <th title="Relayed Addresses" className="fi-hide-narrow">R</th>
           <th>Bytes {columnSorting("bytes")}</th>
           <th>Initiated At {columnSorting("initiated_at")}</th>
           <th>Last Activity {columnSorting("last_activity")}</th>
@@ -130,10 +130,10 @@ export default function STUNConnectionsTable({timeRange, filters, setFilters, re
                                                                            value={n.destination.address} /> : null } />
               </td>
               <td>{n.is_turn ? "True" : "False"}</td>
-              <td className="hide-narrow">{numeral(n.mapped_addresses.length).format("0,0")}</td>
-              <td className="hide-narrow">{numeral(n.peer_addresses.length).format("0,0")}</td>
-              <td className="hide-narrow">{numeral(n.relayed_addresses.length).format("0,0")}</td>
-              <td>{n.bytes_exchanged === null ? <span className="text-muted">n/a</span> :
+              <td className="fi-hide-narrow">{numeral(n.mapped_addresses.length).format("0,0")}</td>
+              <td className="fi-hide-narrow">{numeral(n.peer_addresses.length).format("0,0")}</td>
+              <td className="fi-hide-narrow">{numeral(n.relayed_addresses.length).format("0,0")}</td>
+              <td>{n.bytes_exchanged === null ? <span className="fi-text-muted">n/a</span> :
                 (
                   <>
                     {numeral(n.bytes_exchanged).format("0b")}

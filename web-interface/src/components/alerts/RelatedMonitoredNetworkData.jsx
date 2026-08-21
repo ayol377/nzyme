@@ -12,7 +12,7 @@ function RelatedMonitoredNetworkData(props) {
 
   return (
       <React.Fragment>
-        <dl className="mb-0">
+        <dl className="fi-mb-0">
           <dt>Monitored Network</dt>
           <dd>
             <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>

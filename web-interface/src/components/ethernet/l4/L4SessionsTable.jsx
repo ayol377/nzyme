@@ -102,16 +102,16 @@ export default function L4SessionsTable(props) {
   }
 
   if (sessions.sessions.length === 0) {
-    return <div className="mb-0 alert alert-info">No sessions were observed during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No sessions were observed during selected time range.</div>
   }
 
   return (
       <React.Fragment>
-        <p className="mb-2 mt-0">
+        <p className="fi-mb-2 fi-mt-0">
           <strong>Total:</strong> {numeral(sessions.total).format("0,0")}
         </p>
 
-        <table className="table table-sm table-hover table-striped mb-4 mt-3">
+        <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
           <thead>
           <tr>
             <th>Session {columnSorting("session_key")}</th>

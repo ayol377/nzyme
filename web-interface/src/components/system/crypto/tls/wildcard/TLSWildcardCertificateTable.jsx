@@ -15,14 +15,14 @@ function TLSWildcardCertificateTable(props) {
 
   if (certificates.length === 0) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           No wildcard TLS certificates installed.
         </div>
     )
   }
 
   return (
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Node Matcher</th>

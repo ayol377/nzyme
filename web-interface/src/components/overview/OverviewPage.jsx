@@ -75,7 +75,7 @@ export default function OverviewPage() {
     if (!user.is_superadmin && !userHasPermission(user, "alerts_view")
         && !userHasSubsystem(user, "ethernet") && !userHasSubsystem(user, "dot11")) {
       return (
-          <div className="alert alert-info mt-3">
+          <div className="fi-note fi-note-info fi-mt-3">
             Please enable at least one nzyme subsystem to display data on this dashboard.
           </div>
       )
@@ -84,8 +84,8 @@ export default function OverviewPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>System Dashboard</h1>
           </div>
         </div>
@@ -93,10 +93,10 @@ export default function OverviewPage() {
         {noContentInfo()}
 
         <WithExactRole role="SUPERADMIN">
-          <div className="row mt-3">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="System Health Indicators"
                                          slim={true}
                                          internalLink={ApiRoutes.SYSTEM.HEALTH.INDEX}/>
@@ -109,23 +109,23 @@ export default function OverviewPage() {
         </WithExactRole>
 
         <WithPermission permission="alerts_view">
-          <div className="row mt-3">
-            <div className="col-3">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-3">
               <NumberCard title="Active Alerts (All Subsystems)"
                           internalLink={ApiRoutes.ALERTS.INDEX}
                           value={alerts ? alerts.total_active : 0}
                           numberFormat="0,0"
                           fullHeight={true}
-                          className={(alerts ? (alerts.total_active > 0 ? "bg-danger" : null) : null)}/>
+                          className={(alerts ? (alerts.total_active > 0 ? "fi-badge-danger" : null) : null)}/>
             </div>
           </div>
         </WithPermission>
 
         <WithPermission permission="alerts_view">
-          <div className="row mt-3">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="All Alerts"
                                          slim={true}
                                          internalLink={ApiRoutes.ALERTS.INDEX} />
@@ -138,16 +138,16 @@ export default function OverviewPage() {
         </WithPermission>
 
         <WithSubsystem subsystem="dot11">
-          <div className="row mt-5">
-            <div className="col-12">
+          <div className="fi-row fi-mt-5">
+            <div className="fi-col-12">
               <h2>802.11/WiFi Overview</h2>
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-4">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-4">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Access Points"
                                          slim={true}
                                          internalLink={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}/>
@@ -157,9 +157,9 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="col-4">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-4">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Networks"
                                          slim={true}
                                          internalLink={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}/>
@@ -169,9 +169,9 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="col-4">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-4">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Disconnections"
                                          slim={true}
                                          internalLink={ApiRoutes.DOT11.DISCO.INDEX}/>
@@ -184,16 +184,16 @@ export default function OverviewPage() {
         </WithSubsystem>
 
         <WithSubsystem subsystem="ethernet">
-          <div className="row mt-5">
-            <div className="col-12">
+          <div className="fi-row fi-mt-5">
+            <div className="fi-col-12">
               <h2>Ethernet Overview</h2>
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-4">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-4">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="DNS Query Traffic"
                                          slim={true}
                                          internalLink={ApiRoutes.ETHERNET.DNS.INDEX}/>
@@ -205,9 +205,9 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="col-4">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-4">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="DNS Response Traffic"
                                          slim={true}
                                          internalLink={ApiRoutes.ETHERNET.DNS.INDEX}/>
@@ -219,9 +219,9 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            <div className="col-4">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-4">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="DNS NXDOMAIN Responses"
                                          slim={true}
                                          internalLink={ApiRoutes.ETHERNET.DNS.INDEX}/>

@@ -25,7 +25,7 @@ export default function BluetoothDevicesTable(props) {
 
   if (devices.count === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           No Bluetooth devices recorded in selected time frame.
         </div>
     )
@@ -33,7 +33,7 @@ export default function BluetoothDevicesTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Address</th>
@@ -53,7 +53,7 @@ export default function BluetoothDevicesTable(props) {
                   <td>
                     <BluetoothMacAddress addressWithContext={d.mac} href={ApiRoutes.BLUETOOTH.DEVICES.DETAILS((d.mac.address))} />
                   </td>
-                  <td>{d.mac.oui ? d.mac.oui : <span className="text-muted">Unknown</span>}</td>
+                  <td>{d.mac.oui ? d.mac.oui : <span className="fi-text-muted">Unknown</span>}</td>
                   <td><GroupedParameterList list={d.companies}/></td>
                   <td><SignalStrength strength={d.average_rssi} selectedTapCount={selectedTaps.length}/></td>
                   <td><GroupedParameterList list={d.tags} valueTransform={transformTag} /></td>

@@ -80,43 +80,43 @@ function SSIDDetailsPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
-              <li className="breadcrumb-item">{ssid.bssid.address}</li>
-              <li className="breadcrumb-item">SSIDs</li>
-              <li className="breadcrumb-item active" aria-current="page">{ssid.ssid}</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
+              <li className="fi-breadcrumb-item">{ssid.bssid.address}</li>
+              <li className="fi-breadcrumb-item">SSIDs</li>
+              <li className="fi-breadcrumb-item active" aria-current="page">{ssid.ssid}</li>
             </ol>
           </nav>
         </div>
       </div>
 
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <SectionMenuBar items={SSID_MENU_ITEMS(ssid.bssid.address, ssid.ssid, frequencyParam)}
                           activeRoute={ApiRoutes.DOT11.NETWORKS.SSIDS.DETAILS(ssid.bssid.address, ssid.ssid, frequencyParam)}/>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
           <h1>
             Network Details
           </h1>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="SSID Information"
                                      fixedAppliedTimeRange={ssidTimeRange} />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>BSSID</dt>
                 <dd>
                   <Dot11MacAddress addressWithContext={ssid.bssid}
@@ -139,15 +139,15 @@ function SSIDDetailsPage() {
           </div>
         </div>
 
-        <div className="col-md-6">
-          <div className="row">
-            <div className="col-md-12">
-              <div className="card">
-                <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-row">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Security & Encryption"
                                          fixedAppliedTimeRange={ssidTimeRange} />
 
-                  <dl className="mb-0">
+                  <dl className="fi-mb-0">
                     <dt>Protocol</dt>
                     <dd><Dot11SecurityProtocolList protocols={ssid.security_protocols} /></dd>
                     <dt>WPS</dt>
@@ -159,15 +159,15 @@ function SSIDDetailsPage() {
               </div>
             </div>
           </div>
-          <div className="row mt-2">
-            <div className="col-md-12">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-2">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Fingerprints"
                                          helpLink="https://go.nzyme.org/wifi-fingerprinting"
                                          fixedAppliedTimeRange={ssidTimeRange} />
 
-                  <ul className="mb-0">
+                  <ul className="fi-mb-0">
                   {ssid.fingerprints.map(function (fp) {
                     return <li key={"fp-" +fp}>{fp}</li>
                   })}
@@ -181,15 +181,15 @@ function SSIDDetailsPage() {
 
       <SSIDMonitoredInformation ssid={ssid} />
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="SSID Advertisements"
                                      timeRange={advertisementHistogramTimeRange}
                                      setTimeRange={setAdvertisementHistogramTimeRange} />
 
-              <select className="form-select form-select-sm" style={{width: 250}}
+              <select className="fi-select fi-input-sm" style={{width: 250}}
                       onChange={(e) => { setHistogramAdvertisementType(e.target.value) }}
                       value={advertisementHistogramType}>
                 <option value="beacon_count">Beacon Count</option>
@@ -206,15 +206,15 @@ function SSIDDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Disconnection Activity"
                                      smallText="All SSIDs"
                                      timeRange={discoActivityTimeRange}
                                      setTimeRange={setDiscoActivityTimeRange} />
-              <p className="text-muted">
+              <p className="fi-text-muted">
                 All deauthentication and disassociation frames indicating a disconnection from this access point. This
                 includes disconnections initiated by access point as well as clients.
               </p>
@@ -228,14 +228,14 @@ function SSIDDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="row">
-            <div className="col-md-8">
-              <div className="row">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-row">
+            <div className="fi-col-8">
+              <div className="fi-row">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <CardTitleWithControls title="Average Signal Strength"
                                              smallText="All SSIDs, All Channels"
                                              fixedAppliedTimeRange={ssidTimeRange} />
@@ -246,10 +246,10 @@ function SSIDDetailsPage() {
                 </div>
               </div>
 
-              <div className="row mt-3">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+              <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <CardTitleWithControls title="Active Channels"
                                              timeRange={channelUsageHistogramTimeRange}
                                              setTimeRange={setChannelUsageHistogramTimeRange} />
@@ -261,10 +261,10 @@ function SSIDDetailsPage() {
                   </div>
                 </div>
               </div>
-              <div className="row mt-3">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+              <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <CardTitleWithControls title={signalWaterfallTitle()}
                                              timeRange={signalWaterfallTimeRange}
                                              setTimeRange={setSignalWaterfallTimeRange} />
@@ -282,16 +282,16 @@ function SSIDDetailsPage() {
                 </div>
               </div>
             </div>
-            <div className="col-md-4">
-              <div className="row">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+            <div className="fi-col-4">
+              <div className="fi-row">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <CardTitleWithControls title="Clients connected to BSSID"
                                              smallText="All SSIDs"
                                              fixedAppliedTimeRange={ssidTimeRange} />
 
-                      <p className="text-muted">
+                      <p className="fi-text-muted">
                         Please note that recording clients generally demands closer proximity, as
                         well as more precise matching of transmission-related parameters compared to recording access
                         points. Additionally, many modern devices will randomize their MAC addresses and hide vendor

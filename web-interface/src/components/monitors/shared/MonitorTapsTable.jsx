@@ -7,16 +7,16 @@ export default function MonitorTapsTable({allTaps, selectedTaps}) {
   }
 
   if (selectedTaps === null || (selectedTaps.length === 1 && selectedTaps[0] === "*")) {
-    return <div className="alert alert-info mb-0">This monitor will always use data from all your taps.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">This monitor will always use data from all your taps.</div>
   }
 
   if (filteredTaps().length === 0) {
-    return <div className="alert alert-danger mb-0">All taps selected for this monitor have been deleted
+    return <div className="fi-note fi-note-danger fi-mb-0">All taps selected for this monitor have been deleted
       since the monitor was created. Please select new taps.</div>
   }
 
   return (
-    <table className="table table-sm table-hover table-striped mt-0">
+    <table className="fi-table fi-table-sm fi-mt-0">
       <thead>
       <tr>
         <th>Name</th>
@@ -29,8 +29,8 @@ export default function MonitorTapsTable({allTaps, selectedTaps}) {
           <tr key={i}>
             <td>{tap.name}</td>
             <td>{tap.is_online ?
-              <span className="text-success">Online</span>
-              : <span className="text-warning">Offline</span>}
+              <span className="fi-text-ok">Online</span>
+              : <span className="fi-text-warn">Offline</span>}
             </td>
           </tr>
         )

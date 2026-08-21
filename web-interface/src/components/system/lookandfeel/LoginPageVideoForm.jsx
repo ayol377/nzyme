@@ -46,19 +46,19 @@ export default function LoginPageVideoForm() {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="file" className="form-label">
+        <div className="fi-mb-3">
+          <label htmlFor="file" className="fi-label">
             Image File (JPG or PNG, maximum file size 1MB, must be 700x600px)
           </label>
-          <input className="form-control form-control-sm" name="file" id="file" type="file"
+          <input className="fi-input fi-input-sm" name="file" id="file" type="file"
                  onChange={(e) => setImageFiles(e.target.files)}/>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={imageFiles.length === 0}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={imageFiles.length === 0}>
           {isUploading ? "Please Wait ..." : "Upload"}
         </button>&nbsp;
 
-        <button className="btn btn-sm btn-danger" onClick={reset}>Reset Login Page Image to Default</button>
+        <button className="fi-btn fi-btn-sm fi-btn-danger" onClick={reset}>Reset Login Page Image to Default</button>
 
         <FormSubmitErrorMessage message={errorMessage} />
       </form>

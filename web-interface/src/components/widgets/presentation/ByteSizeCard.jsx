@@ -22,8 +22,8 @@ function ByteSizeCard (props) {
   }
 
   return (
-        <div className="card">
-            <div className="card-body card-number">
+        <div className="fi-card">
+            <div className="fi-card-body card-number">
               <CardTitleWithControls title={title}
                                      slim={true}
                                      timeRange={timeRange}

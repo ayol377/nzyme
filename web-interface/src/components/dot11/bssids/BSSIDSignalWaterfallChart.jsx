@@ -44,7 +44,7 @@ function BSSIDSignalWaterfallChart(props) {
 
   if (!singleTapSelected(selectedTaps)) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           This chart appears only when a single tap is selected. Feeding data from multiple taps would not yield
           meaningful results.
         </div>

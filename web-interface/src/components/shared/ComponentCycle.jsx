@@ -10,19 +10,19 @@ export default function ComponentCycle({components}) {
   }
 
   return (
-      <div className="row">
-        <div className="col-md-2">
-          <div className="list-group list-group-flush">
+      <div className="fi-row">
+        <div className="fi-col-2">
+          <div className="fi-list">
           {components.map((component, i) => {
             return (
-                <a key={i} href="#"  className={"list-group-item list-group-item-action " + (shownComponent.name === component.name ? "active" : null)} onClick={(e) => showComponent(e, component)}>
+                <a key={i} href="#"  className={"fi-list-item " + (shownComponent.name === component.name ? "active" : null)} onClick={(e) => showComponent(e, component)}>
                   {component.name}
                 </a>
             )
           })}
           </div>
         </div>
-        <div className="col-md-10">
+        <div className="fi-col-10">
           {shownComponent.element}
         </div>
       </div>

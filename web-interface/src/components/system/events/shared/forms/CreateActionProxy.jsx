@@ -2,6 +2,7 @@ import React from "react";
 import CreateEmailAction from "../forms/email/CreateEmailAction";
 import CreateWebhookAction from "./webhook/CreateWebhookAction";
 import CreateSyslogAction from "./syslog/CreateSyslogAction";
+import CreateTelegramAction from "./telegram/CreateTelegramAction";
 
 function CreateActionProxy(props) {
 
@@ -20,6 +21,8 @@ function CreateActionProxy(props) {
       return <CreateWebhookAction setComplete={setComplete} organizationId={organizationId} />
     case "syslog":
       return <CreateSyslogAction setComplete={setComplete} organizationId={organizationId} />
+    case "telegram":
+      return <CreateTelegramAction setComplete={setComplete} organizationId={organizationId} />
     default:
       return "TYPE NOT IMPLEMENTED."
   }

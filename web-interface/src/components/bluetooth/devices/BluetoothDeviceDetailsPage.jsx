@@ -51,7 +51,7 @@ export default function BluetoothDeviceDetailsPage() {
 
   const deviceTags = () => {
     if (!device.device.tags || device.device.tags.length === 0 || device.device.tags[0] == null) {
-      return <div className="alert alert-info mt-2 mb-0">The make or model of this device was not identified because
+      return <div className="fi-note fi-note-info fi-mt-2 fi-mb-0">The make or model of this device was not identified because
         nzyme could not determine any specific properties.</div>
     }
 
@@ -59,7 +59,7 @@ export default function BluetoothDeviceDetailsPage() {
         <React.Fragment>
           This device has been identified as:
 
-          <ul className="mb-0 mt-2">
+          <ul className="fi-mb-0 fi-mt-2">
             {device.device.tags.map((t, i) => {
               return <li key={i}>{transformTag(t)}</li>
             })}
@@ -74,35 +74,35 @@ export default function BluetoothDeviceDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">Bluetooth</li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.BLUETOOTH.DEVICES.INDEX}>Clients</a></li>
-                <li className="breadcrumb-item">{device.device.mac.address}</li>
-                <li className="breadcrumb-item active" aria-current="page">Details</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">Bluetooth</li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.BLUETOOTH.DEVICES.INDEX}>Clients</a></li>
+                <li className="fi-breadcrumb-item">{device.device.mac.address}</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Details</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-12">
+          <div className="fi-col-12">
             <h1>
               Bluetooth Device &quot;{device.device.mac.address}&quot;
             </h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-6">
-            <div className="row">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Device Information"
                                            fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-                    <dl className="mb-0">
+                    <dl className="fi-mb-0">
                       <dt>MAC Address</dt>
                       <dd>
                         <BluetoothMacAddress addressWithContext={device.device.mac}/>
@@ -130,10 +130,10 @@ export default function BluetoothDeviceDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Signal Strength by Tap"
                                            urlKey="tap_rssi"
                                            timeRange={tapRssiTimerange}
@@ -146,18 +146,18 @@ export default function BluetoothDeviceDetailsPage() {
             </div>
           </div>
 
-          <div className="col-6">
-            <div className="row">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Activity" fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-                    <dl className="mb-0">
+                    <dl className="fi-mb-0">
                       <dt>First Seen</dt>
                       <dd>
                         {moment(device.device.first_seen).format()}{' '}
-                        <span className="text-muted">
+                        <span className="fi-text-muted">
                           (Note: This value is affected by data retention times.)
                         </span>
                       </dd>
@@ -169,10 +169,10 @@ export default function BluetoothDeviceDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Tags"
                                            fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -184,10 +184,10 @@ export default function BluetoothDeviceDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Signal Strength"
                                        urlKey="rssi"
                                        timeRange={rssiHistogramTimerange}
@@ -199,14 +199,14 @@ export default function BluetoothDeviceDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Physical Location / Trilateration"
                                        fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-                <div className="alert alert-info mb-0">Not implemented yet.</div>
+                <div className="fi-note fi-note-info fi-mb-0">Not implemented yet.</div>
               </div>
             </div>
           </div>

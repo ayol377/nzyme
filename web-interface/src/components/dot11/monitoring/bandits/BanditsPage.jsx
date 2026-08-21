@@ -13,24 +13,24 @@ export default function BanditsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <SectionMenuBar items={MONITORING_MENU_ITEMS}
                             activeRoute={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX} />
           </div>
 
-          <div className="col-md-2">
-            <a href="https://go.nzyme.org/wifi-bandits" className="btn btn-secondary float-end">Help</a>
+          <div className="fi-col-2">
+            <a href="https://go.nzyme.org/wifi-bandits" className="fi-btn fi-btn-ghost fi-float-end">Help</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Bandits</h3>
 
-                <p className="text-muted mb-0">
+                <p className="fi-text-muted fi-mb-0">
                   All nzyme taps are constantly looking for known attack platforms, called <i>bandits</i>. Once a bandit
                   is detected, an alarm is raised.
                 </p>
@@ -39,13 +39,13 @@ export default function BanditsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Built-In Bandits</h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   The built-in bandits ship with nzyme by default.
                 </p>
 
@@ -55,20 +55,20 @@ export default function BanditsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Custom Bandits</h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   You can define and manage your own bandit definitions.
                 </p>
 
                 <CustomBanditsTable />
 
                 <a href={ApiRoutes.DOT11.MONITORING.BANDITS.CREATE}
-                   className="btn btn-sm btn-secondary">
+                   className="fi-btn fi-btn-sm fi-btn-ghost">
                   Create Custom Bandit
                 </a>
               </div>

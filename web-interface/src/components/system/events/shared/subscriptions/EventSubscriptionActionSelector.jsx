@@ -10,11 +10,11 @@ function EventSubscriptionActionSelector(props) {
 
   if (!actions || actions.length === 0) {
     return (
-      <div className="input-group mt-3">
-        <select id="action" className="form-select" disabled={true}>
+      <div className="fi-inputgroup fi-mt-3">
+        <select id="action" className="fi-select" disabled={true}>
           <option value="">No actions have been created yet.</option>
         </select>
-        <button className="btn btn-primary" type="button" disabled={true}>
+        <button className="fi-btn fi-btn-light" type="button" disabled={true}>
           Subscribe Action
         </button>
       </div>
@@ -23,9 +23,9 @@ function EventSubscriptionActionSelector(props) {
 
   return (
       <React.Fragment>
-        <div className="input-group mt-3">
+        <div className="fi-inputgroup fi-mt-3">
           <select id="action"
-                  className="form-select"
+                  className="fi-select"
                   value={selectedAction}
                   name="action"
                   onChange={(e) => setSelectedAction(e.target.value)}>
@@ -38,7 +38,7 @@ function EventSubscriptionActionSelector(props) {
               )
             })}
           </select>
-          <button className="btn btn-primary"
+          <button className="fi-btn fi-btn-light"
                   type="button"
                   disabled={selectedAction === ""}
                   onClick={() => onSubmit(selectedAction)}>
@@ -46,7 +46,7 @@ function EventSubscriptionActionSelector(props) {
           </button>
         </div>
 
-        {subscriptionError ? <div className="alert alert-danger mt-2 mb-0">Could not subscribe action: {subscriptionError}</div> : null }
+        {subscriptionError ? <div className="fi-note fi-note-danger fi-mt-2 fi-mb-0">Could not subscribe action: {subscriptionError}</div> : null }
       </React.Fragment>
   )
 

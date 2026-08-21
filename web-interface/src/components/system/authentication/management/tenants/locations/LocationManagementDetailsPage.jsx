@@ -81,69 +81,69 @@ function LocationManagementDetailsPage() {
   }
 
   return (
-      <div className="row">
-        <div className="col-md-9">
+      <div className="fi-row">
+        <div className="fi-col-9">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item">
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item">
                 <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
               </li>
-              <li className="breadcrumb-item">Organizations</li>
-              <li className="breadcrumb-item">
+              <li className="fi-breadcrumb-item">Organizations</li>
+              <li className="fi-breadcrumb-item">
                 <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                   {organization.name}
                 </a>
               </li>
-              <li className="breadcrumb-item">
+              <li className="fi-breadcrumb-item">
                 <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                   Tenants
                 </a>
               </li>
-              <li className="breadcrumb-item">
+              <li className="fi-breadcrumb-item">
                 <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DETAILS(organization.id, tenant.id)}>
                 {tenant.name}
                 </a>
               </li>
-              <li className="breadcrumb-item">
+              <li className="fi-breadcrumb-item">
                 <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS_PAGE(organization.id, tenant.id)}>
                   Locations
                 </a>
               </li>
-              <li className="breadcrumb-item active" aria-current="page">{location.name}</li>
+              <li className="fi-breadcrumb-item active" aria-current="page">{location.name}</li>
             </ol>
           </nav>
         </div>
 
-        <div className="col-md-3">
-          <span className="float-end">
-            <a className="btn btn-secondary"
+        <div className="fi-col-3">
+          <span className="fi-float-end">
+            <a className="fi-btn fi-btn-ghost"
                href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS_PAGE(organization.id, tenant.id)}>
               Back
             </a>{' '}
-            <a className="btn btn-primary"
+            <a className="fi-btn fi-btn-light"
                href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.EDIT(organization.id, tenant.id, location.id)}>
                 Edit Location
             </a>
           </span>
         </div>
 
-        <div className="col-md-12">
+        <div className="fi-col-12">
           <h1>Location &quot;{location.name}&quot;</h1>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Description" slim={true} />
 
                     <p>
                       {location.description ? location.description : <em>No Description.</em>}
                     </p>
 
-                    <dl className="mb-0">
+                    <dl className="fi-mb-0">
                       <dt>Taps placed at this location</dt>
                       <dd>{numeral(location.tap_count).format("0,0")}</dd>
                     </dl>
@@ -152,10 +152,10 @@ function LocationManagementDetailsPage() {
               </div>
             </div>
 
-            { location.latitude && location.longitude ? <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            { location.latitude && location.longitude ? <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Position" slim={true} />
 
                      <LatLonMap editMode={false}
@@ -165,7 +165,7 @@ function LocationManagementDetailsPage() {
                                 latitude={location.latitude}
                                 longitude={location.longitude} />
 
-                    <dl className="mt-3 mb-0">
+                    <dl className="fi-mt-3 fi-mb-0">
                       <dt>Latitude, Longitude</dt>
                       <dd>
                         <LatitudeLongitude latitude={location.latitude}
@@ -178,15 +178,15 @@ function LocationManagementDetailsPage() {
               </div>
             </div> : null }
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Floors" slim={true} />
 
                     <FloorsTable organizationId={organizationId} tenantId={tenantId} locationId={locationId} />
 
-                    <a className="btn btn-sm btn-secondary" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.FLOORS.CREATE(organization.id, tenant.id, location.id)}>
+                    <a className="fi-btn fi-btn-sm fi-btn-ghost" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.FLOORS.CREATE(organization.id, tenant.id, location.id)}>
                       Create Floor
                     </a>
                   </div>
@@ -194,21 +194,21 @@ function LocationManagementDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Environmental Monitoring"
                                            slim={true}
                                            helpLink="https://go.nzyme.org/environmental-monitoring" />
 
-                    <div className="form-check form-switch mt-2">
-                      <input className="form-check-input"
+                    <div className="fi-form-check fi-form-switch fi-mt-2">
+                      <input className="fi-checkbox"
                              checked={environmentalAlertEventingEnabled}
                              onChange={onEnvironmentalAlertEventingToggle}
                              type="checkbox"
                              id="enableEnvironmentalAlertEventing"/>
-                      <label className="form-check-label" htmlFor="enableEnvironmentalAlertEventing">
+                      <label className="fi-form-check-label" htmlFor="enableEnvironmentalAlertEventing">
                         Create detection events for severe environmental alerts
                       </label>
                     </div>
@@ -218,18 +218,18 @@ function LocationManagementDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Delete Location" slim={true} />
 
                     <p>
                       You can only delete a location if it has no floors.
                     </p>
 
-                    <button className="btn btn-sm btn-danger" onClick={deleteLocation} disabled={location.floor_count !== 0}>
+                    <button className="fi-btn fi-btn-sm fi-btn-danger" onClick={deleteLocation} disabled={location.floor_count !== 0}>
                       Delete Location
                     </button>
                   </div>
@@ -237,13 +237,13 @@ function LocationManagementDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Metadata" slim={true} />
 
-                    <dl className="mb-0">
+                    <dl className="fi-mb-0">
                       <dt>Created At</dt>
                       <dd title={moment(location.created_at).format()}>{moment(location.created_at).fromNow()}</dd>
                       <dt>Updated At</dt>

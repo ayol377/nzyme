@@ -70,24 +70,24 @@ export default function SSIDMonitoringPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <SectionMenuBar items={MONITORING_MENU_ITEMS}
                             activeRoute={ApiRoutes.DOT11.MONITORING.SSIDS.INDEX}/>
           </div>
 
-          <div className="col-md-2">
-            <a href="https://go.nzyme.org/wifi-ssid-monitoring" className="btn btn-secondary float-end">Help</a>
+          <div className="fi-col-2">
+            <a href="https://go.nzyme.org/wifi-ssid-monitoring" className="fi-btn fi-btn-ghost fi-float-end">Help</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>SSID / Network Name Monitoring</h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   Monitoring SSIDs (wireless network names) in range provides situational awareness, allowing you to
                   manually verify that no potentially malicious networks are nearby—especially those that
                   similar-sounding or restricted SSID monitoring might miss. It also enables you to detect new,
@@ -96,13 +96,13 @@ export default function SSIDMonitoringPage() {
                   knowledge.
                 </p>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   The <i>minimum dwell time</i> sets how many minutes a SSID must be observed within the past 24 hours
                   before it is considered active. This prevents alerts for SSIDs of passing devices that were only
                   briefly visible. Set it to <i>0</i> to alert on any SSID, no matter how long it has been seen.
                 </p>
 
-                <p className="text-muted mb-0">
+                <p className="fi-text-muted fi-mb-0">
                   Newly detected networks should be treated as informational, not as critical alerts, until further
                   investigated and properly classified to ensure they don&apos;t pose a security risk.
                 </p>
@@ -112,10 +112,10 @@ export default function SSIDMonitoringPage() {
         </div>
 
         <React.Fragment>
-          <div className="row mt-3">
-            <div className="col-xl-12 col-xxl-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12 fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <h3>Monitor Configuration</h3>
 
                   <SSIDMonitoringConfiguration organizationUUID={organizationId}
@@ -125,29 +125,29 @@ export default function SSIDMonitoringPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-xl-12 col-xxl-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12 fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <h3 style={{display: "inline-block"}}>Known SSIDs/Networks</h3>
 
-                  <span className="float-end">
-                    <button className="btn btn-secondary btn-sm me-1"
+                  <span className="fi-float-end">
+                    <button className="fi-btn fi-btn-ghost fi-btn-sm fi-me-1"
                             onClick={() => setApprovalDialogShown(true)}>
                       Approve by Pattern
                     </button>
-                    <button className="btn btn-secondary btn-sm me-1" onClick={onApproveAll}>Approve All</button>
-                    <button className="btn btn-danger btn-sm" onClick={onDeleteAll}>Delete All</button>
+                    <button className="fi-btn fi-btn-ghost fi-btn-sm fi-me-1" onClick={onApproveAll}>Approve All</button>
+                    <button className="fi-btn fi-btn-danger fi-btn-sm" onClick={onDeleteAll}>Delete All</button>
                   </span>
 
                   <br style={{clear: "both"}}/>
 
-                  <div className="row">
-                    <div className="col-auto">
-                      <label className="col-form-label">Per Page:</label>
+                  <div className="fi-row">
+                    <div className="fi-col-auto">
+                      <label className="fi-col-form-label">Per Page:</label>
                     </div>
-                    <div className="col-auto">
-                      <select className="form-select"
+                    <div className="fi-col-auto">
+                      <select className="fi-select"
                               onChange={(e) => {e.preventDefault(); setPage(1); setPerPage(Number(e.target.value))}}>
                         <option value={25}>25</option>
                         <option value={50}>50</option>

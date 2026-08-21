@@ -60,27 +60,27 @@ export default function Dot11OverviewPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h1>WiFi Overview</h1>
         </div>
       </div>
 
-      <div className="row mt-3">
+      <div className="fi-row fi-mt-3">
         <WithPermission permission="alerts_view">
-          <div className={"col-" + topRowColWidth()}>
+          <div className={"fi-col-" + topRowColWidth()}>
             <NumberCard title="Active Alerts"
                         internalLink={ApiRoutes.ALERTS.INDEX}
                         value={alerts ? alerts.total_active : 0}
                         numberFormat="0,0"
                         fullHeight={true}
-                        className={(alerts ? (alerts.total_active > 0 ? "bg-danger" : null) : null)}/>
+                        className={(alerts ? (alerts.total_active > 0 ? "fi-badge-danger" : null) : null)}/>
           </div>
         </WithPermission>
 
-        <div className={"col-" + topRowColWidth()}>
-          <div className="card">
-            <div className="card-body">
+        <div className={"fi-col-" + topRowColWidth()}>
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Access Points"
                                      slim={true}
                                      internalLink={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX} />
@@ -90,9 +90,9 @@ export default function Dot11OverviewPage() {
           </div>
         </div>
 
-        <div className={"col-" + topRowColWidth()}>
-          <div className="card">
-            <div className="card-body">
+        <div className={"fi-col-" + topRowColWidth()}>
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Networks"
                                      slim={true}
                                      internalLink={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX} />
@@ -102,9 +102,9 @@ export default function Dot11OverviewPage() {
           </div>
         </div>
 
-        <div className={"col-" + topRowColWidth()}>
-          <div className="card">
-            <div className="card-body">
+        <div className={"fi-col-" + topRowColWidth()}>
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Disconnections"
                                      slim={true}
                                      internalLink={ApiRoutes.DOT11.DISCO.INDEX} />
@@ -116,10 +116,10 @@ export default function Dot11OverviewPage() {
       </div>
 
       <WithPermission permission="alerts_view">
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="All Alerts"
                                        slim={true}
                                        internalLink={ApiRoutes.ALERTS.INDEX} />

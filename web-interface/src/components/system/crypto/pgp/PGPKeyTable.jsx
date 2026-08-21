@@ -16,7 +16,7 @@ function PGPKeyTable (props) {
       <React.Fragment>
         <PGPKeysOutOfSyncWarning show={!crypto.pgp_keys_in_sync} />
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
             <tr>
               <th>Node</th>

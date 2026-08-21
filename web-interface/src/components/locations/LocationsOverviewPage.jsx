@@ -9,16 +9,16 @@ export default function LocationsOverviewPage() {
 
   return (
     <>
-      <div className="row">
-        <div className="col-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h1>Locations</h1>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="All Locations"
                                      helpLink="https://go.nzyme.org/locations"
                                      slim={true} />

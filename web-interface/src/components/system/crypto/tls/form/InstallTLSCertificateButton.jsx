@@ -11,13 +11,13 @@ function InstallTLSCertificateButton(props) {
 
   if (!submitting) {
     return (
-        <button className={"btn btn-primary tls-cert-install"} onClick={submit}>
+        <button className={"fi-btn fi-btn-light tls-cert-install"} onClick={submit}>
           Install Certificate
         </button>
     )
   } else {
     return (
-        <button className={"btn btn-primary tls-cert-install"} disabled={true}>
+        <button className={"fi-btn fi-btn-light tls-cert-install"} disabled={true}>
           <span><i className="fa-solid fa-circle-notch fa-spin"></i> &nbsp;Installing ...</span>
         </button>
     )

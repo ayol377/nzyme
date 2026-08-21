@@ -59,62 +59,62 @@ function EmailActionForm(props) {
   }
 
   return (
-      <form className="mt-3">
-        <div className="mb-3">
-          <label htmlFor="name" className="form-label">Action Name</label>
+      <form className="fi-mt-3">
+        <div className="fi-mb-3">
+          <label htmlFor="name" className="fi-label">Action Name</label>
           <input type="text"
-                 className="form-control"
+                 className="fi-input"
                  id="name"
                  value={name}
                  onChange={(e) => setName(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             A short description of this action to help others quickly identify it.
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="description" className="form-label">Description</label>
-          <textarea className="form-control" id="description" rows="3"
+        <div className="fi-mb-3">
+          <label htmlFor="description" className="fi-label">Description</label>
+          <textarea className="fi-input" id="description" rows="3"
                     value={description} onChange={(e) => setDescription(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             A short description of this action to help others understand what it does.
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="subjectPrefix" className="form-label">Subject Prefix</label>
+        <div className="fi-mb-3">
+          <label htmlFor="subjectPrefix" className="fi-label">Subject Prefix</label>
           <input type="text"
-                 className="form-control"
+                 className="fi-input"
                  id="subjectPrefix"
                  placeholder="[nzyme]"
                  value={subjectPrefix}
                  onChange={(e) => setSubjectPrefix(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             The subject of emails is always automatically generated, but you can set a prefix here.
           </div>
         </div>
 
-        <div className="mb-3">
+        <div className="fi-mb-3">
           <h4>Receiver Email Addresses</h4>
           <EmailReceiverList receivers={receivers} onDelete={removeReceiver} />
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="addReceiver" className="form-label">Add Receiver Email Address</label>
-          <div className="input-group">
+        <div className="fi-mb-3">
+          <label htmlFor="addReceiver" className="fi-label">Add Receiver Email Address</label>
+          <div className="fi-inputgroup">
             <input type="text"
-                   className="form-control"
+                   className="fi-input"
                    id="addReceiver"
                    value={newReceiverInput}
                    onChange={(e) => setNewReceiverInput(e.target.value)} />
-            <button className="btn btn-secondary" type="button" onClick={addReceiver} disabled={!addReceiverReady()}>
+            <button className="fi-btn fi-btn-ghost" type="button" onClick={addReceiver} disabled={!addReceiverReady()}>
               Add
             </button>
           </div>
         </div>
 
         <button type="button"
-                className="btn btn-primary"
+                className="fi-btn fi-btn-light"
                 disabled={!formReady()}
                 onClick={submit}>
           {submitText}

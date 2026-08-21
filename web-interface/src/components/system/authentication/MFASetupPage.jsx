@@ -1,5 +1,4 @@
 import React, {useEffect, useState} from "react";
-import AssetStylesheet from "../../misc/AssetStylesheet";
 import AuthenticationService from "../../../services/AuthenticationService";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import MFASetupStep1 from "./MFASetupStep1";
@@ -46,23 +45,14 @@ function MFASetupPage(props) {
   }
 
   return (
-      <React.Fragment>
-        <AssetStylesheet filename="onebox.css"/>
-
-        <section className="vh-100 start">
-          <div className="container py-5 h-100 mb-5">
-            <div className="row d-flex justify-content-center align-items-center h-100">
-              <div className="col col-xl-10">
-                <div className="card main-card">
-                  <div className="row g-0 vh-100">
-
-                    <div className="col-md-5 d-flex align-items-center">
-                      <div className="card-body p-4 p-lg-5 text-black">
-                        <h1 className="mb-3 pb-3">Multi-Factor Authentication</h1>
+      <div className="fi-scene fi-auth">
+        <div className="fi-auth-card">
+          <div className="fi-auth-form">
+                        <h1 className="fi-mb-3 fi-pb-3">Multi-Factor Authentication</h1>
 
                         <p>Setup required before you can proceed.</p>
 
-                        <hr className="mb-4"/>
+                        <hr className="fi-mb-4"/>
 
                         <MFASetupStep1 show={stage === 1}
                                        onAdvance={advanceToStage2}
@@ -72,20 +62,13 @@ function MFASetupPage(props) {
                                        onAdvance={finishSetup}
                                        recoveryCodes={recoveryCodes}
                                        completionInProgress={completionInProgress} />
-                      </div>
-                    </div>
-
-                    <div className="col-md-7 d-none d-md-block justify-content-center right-half">
-                      <LoginImage customImage={customImage} />
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
-        </section>
-      </React.Fragment>
+
+          <div className="fi-auth-visual">
+            <LoginImage customImage={customImage} />
+          </div>
+        </div>
+      </div>
   )
 
 }

@@ -125,6 +125,27 @@ class EventActionsService {
     }, successCallback);
   }
 
+  createTelegramAction(organizationId, name, description, botToken, chatId, messageThreadId, successCallback) {
+    RESTClient.post("/system/events/actions/telegram", {
+      "organization_id": organizationId,
+      "name": name,
+      "description": description,
+      "bot_token": botToken,
+      "chat_id": chatId,
+      "message_thread_id": messageThreadId
+    }, successCallback);
+  }
+
+  updateTelegramAction(actionId, name, description, botToken, chatId, messageThreadId, successCallback) {
+    RESTClient.put("/system/events/actions/telegram/" + actionId, {
+      "name": name,
+      "description": description,
+      "bot_token": botToken,
+      "chat_id": chatId,
+      "message_thread_id": messageThreadId
+    }, successCallback);
+  }
+
   createSyslogAction(organizationId, name, description, protocol, syslogHostname, host, port, successCallback) {
     RESTClient.post("/system/events/actions/syslog", {
       "organization_id": organizationId,

@@ -35,22 +35,22 @@ export default function UDPSessionDetailsPage() {
   }
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</a></li>
-                <li className="breadcrumb-item">TCP/UDP</li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.ETHERNET.L4.OVERVIEW}>Sessions</a></li>
-                <li className="breadcrumb-item">UDP</li>
-                <li className="breadcrumb-item active" aria-current="page">{sessionKey}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</a></li>
+                <li className="fi-breadcrumb-item">TCP/UDP</li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.L4.OVERVIEW}>Sessions</a></li>
+                <li className="fi-breadcrumb-item">UDP</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{sessionKey}</li>
               </ol>
             </nav>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
             <h1>
               UDP Session &quot;{sessionKey}&quot;
             </h1>

@@ -5,7 +5,7 @@ function ActionDetails(props) {
   const action = props.action;
 
   return (
-      <dl className="mb-0">
+      <dl className="fi-mb-0">
         <dt>Type</dt>
         <dd title={action.action_type}>{action.action_type_human_readable}</dd>
         <dt>Created at</dt>

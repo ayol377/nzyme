@@ -15,7 +15,7 @@ export default function DHCPNotes(props) {
     }
 
     return (
-        <div className="mt-3 mb-0">
+        <div className="fi-mt-3 fi-mb-0">
           <h3>{title}</h3>
           <ul>
             {data.map((x, i) => {
@@ -34,10 +34,10 @@ export default function DHCPNotes(props) {
     }
 
     return (
-        <div className="mt-3 mb-0">
+        <div className="fi-mt-3 fi-mb-0">
           <h3>{title}</h3>
 
-          <ul className="mb-0">
+          <ul className="fi-mb-0">
             {data.map((x, i) => {
               return (
                   <li key={i}><span className="machine-data">{x.join(",")}</span></li>
@@ -54,10 +54,10 @@ export default function DHCPNotes(props) {
     }
 
     return (
-        <div className="mt-3 mb-0">
+        <div className="fi-mt-3 fi-mb-0">
           <h3>{title}</h3>
 
-          <ul className="mb-0">
+          <ul className="fi-mb-0">
             {data.map((x, i) => {
               return (
                   <li key={i}><span className="machine-data">{x}</span></li>
@@ -69,7 +69,7 @@ export default function DHCPNotes(props) {
   }
 
   if (notes == null || notes.length === 0) {
-    return <div className="alert alert-success mb-0">No notes for this transaction. Everything looks OK!</div>
+    return <div className="fi-note fi-note-ok fi-mb-0">No notes for this transaction. Everything looks OK!</div>
   }
 
   return (
@@ -107,7 +107,7 @@ export default function DHCPNotes(props) {
               break;
           }
           return (
-              <div className="alert alert-danger" key={index}>{text}</div>
+              <div className="fi-note fi-note-danger" key={index}>{text}</div>
           );
         })}
 

@@ -45,6 +45,20 @@ const offlineTapIcon = L.icon({
   tooltipAnchor: [0, -52]
 });
 
+/**
+ * A plan can only be drawn if it has real pixel dimensions. Without this,
+ * a missing or zero dimension reaches Leaflet as NaN bounds and it throws
+ * ("Invalid LatLng object"), taking the whole page down rather than leaving
+ * an empty plan.
+ */
+function planIsDrawable(plan) {
+  return Boolean(plan)
+      && Number.isFinite(Number(plan.length_pixels))
+      && Number.isFinite(Number(plan.width_pixels))
+      && Number(plan.length_pixels) > 0
+      && Number(plan.width_pixels) > 0;
+}
+
 function FloorPlan(props) {
 
   // Always required.
@@ -96,7 +110,7 @@ function FloorPlan(props) {
   }, [localRevision]);
 
   useEffect(() => {
-    if (!plan) return;
+    if (!planIsDrawable(plan)) return;
 
     const bounds = [[0, 0], [plan.length_pixels, plan.width_pixels]];
 
@@ -123,7 +137,7 @@ function FloorPlan(props) {
 
   useEffect(() => {
     // Map was (re-) initialized.
-    if (map) {
+    if (map && planIsDrawable(plan)) {
       const bounds = [[0, 0], [plan.length_pixels, plan.width_pixels]];
       L.imageOverlay("data:image/png;base64," + plan.image_base64, bounds).addTo(map);
       map.fitBounds(bounds);
@@ -388,7 +402,7 @@ function FloorPlan(props) {
 
   const tapTooltip = (tap) => {
     return "<span class='floorplan-tooltip-title'>Tap</span><strong>&quot;" + sanitizeHtml(tap.name) + "&quot;</strong> " +
-        (tap.active ? "<span class='text-success'>(Online)</span>" : "<span class='text-danger'>(Offline)</span>") +
+        (tap.active ? "<span class='fi-text-ok'>(Online)</span>" : "<span class='fi-text-danger'>(Offline)</span>") +
         "<br/>Last Report: " + (tap.last_report ? moment(tap.last_report).fromNow() : "Never")
   }
 
@@ -405,7 +419,7 @@ function FloorPlan(props) {
     }
 
     return (
-        <button className="btn btn-sm btn-primary" disabled={localRevision === 0}
+        <button className="fi-btn fi-btn-sm fi-btn-light" disabled={localRevision === 0}
                 onClick={(e) => {
                   e.preventDefault();
                   onRevisionSaved(newPositions);
@@ -421,7 +435,7 @@ function FloorPlan(props) {
     }
 
     return (
-        <button className="btn btn-sm btn-danger"
+        <button className="fi-btn fi-btn-sm fi-btn-danger"
                 onClick={(e) => {
                   e.preventDefault();
                   onPlanDeleted();
@@ -433,7 +447,7 @@ function FloorPlan(props) {
 
   if (!floorHasPlan) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           No floor plan uploaded for this floor.
         </div>
     )
@@ -447,7 +461,7 @@ function FloorPlan(props) {
       <React.Fragment>
         <div id="floorplan" style={{height: containerHeight, backgroundColor: "#FFFFFF"}}/>
 
-        <div className="mt-2">{saveButton()} {deleteButton()}</div>
+        <div className="fi-mt-2">{saveButton()} {deleteButton()}</div>
       </React.Fragment>
   )
 

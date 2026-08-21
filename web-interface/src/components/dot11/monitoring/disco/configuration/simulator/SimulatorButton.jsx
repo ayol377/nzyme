@@ -11,13 +11,13 @@ function SimulatorButton(props) {
 
   if (isToggled) {
     return (
-        <button className="btn btn-secondary" onClick={() => setToggled(false)}>
+        <button className="fi-btn fi-btn-ghost" onClick={() => setToggled(false)}>
           Hide Simulator
         </button>
     )
   } else {
     return (
-        <button className="btn btn-secondary" onClick={() => setToggled(true)}>
+        <button className="fi-btn fi-btn-ghost" onClick={() => setToggled(true)}>
           Simulate
         </button>
     )

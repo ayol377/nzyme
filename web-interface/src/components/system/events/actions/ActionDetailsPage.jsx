@@ -46,44 +46,44 @@ function ActionDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</a></li>
-                <li className="breadcrumb-item">Actions</li>
-                <li className="breadcrumb-item active" aria-current="page">{action.name}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</a></li>
+                <li className="fi-breadcrumb-item">Actions</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{action.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-3">
-            <span className="float-end">
-              <a className="btn btn-secondary" href={ApiRoutes.SYSTEM.EVENTS.INDEX}>
+          <div className="fi-col-3">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.SYSTEM.EVENTS.INDEX}>
                 Back
               </a>{' '}
-              <a className="btn btn-primary" href={ApiRoutes.SYSTEM.EVENTS.ACTIONS.EDIT(action.id)}>
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.SYSTEM.EVENTS.ACTIONS.EDIT(action.id)}>
                 Edit Action
               </a>
             </span>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Event Action &quot;{action.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Description</h3>
 
-                    <p className="mb-0">
+                    <p className="fi-mb-0">
                       {action.description}
                     </p>
                   </div>
@@ -91,10 +91,10 @@ function ActionDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Details</h3>
 
                     <ActionDetails action={action} />
@@ -103,10 +103,10 @@ function ActionDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Configuration</h3>
 
                     <ActionDetailsProxy action={action} />
@@ -115,10 +115,10 @@ function ActionDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Subscriptions</h3>
 
                     <p>This action is subscribed to the following events:</p>
@@ -126,8 +126,8 @@ function ActionDetailsPage() {
                     <h4>System Events</h4>
                     <SystemSubscriptionsOfActionTable subscriptions={action.subscribed_to_system_events} />
 
-                    <h4 className="mt-4">Detection Events</h4>
-                    <div className="alert alert-info mb-0">
+                    <h4 className="fi-mt-4">Detection Events</h4>
+                    <div className="fi-note fi-note-info fi-mb-0">
                       Superadministrator actions cannot be subscribed to detection events. Please use organization
                       actions.
                     </div>
@@ -137,11 +137,11 @@ function ActionDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Delete Action</h3>
 
                     <p>
@@ -150,7 +150,7 @@ function ActionDetailsPage() {
                     </p>
 
                     <button type="button"
-                            className="btn btn-danger"
+                            className="fi-btn fi-btn-danger"
                             onClick={onDelete}
                             disabled={action.subscribed_to_system_events.length > 0 || action.subscribed_to_detection_events.length > 0}>
                       Delete Action

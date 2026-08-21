@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from "react";
+import {Modal} from "../../../../../ds-ext";
 import SystemService from "../../../../../services/SystemService";
 import {toast} from "react-toastify";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
@@ -16,6 +17,7 @@ export default function TenantDatabaseTable(props) {
   const [sizes, setSizes] = useState(null);
 
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [retentionDialogOpen, setRetentionDialogOpen] = useState(false);
   const [retentionTimeDays, setRetentionTimeDays] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccessfully, setSubmittedSuccessfully] = useState(false);
@@ -40,6 +42,7 @@ export default function TenantDatabaseTable(props) {
 
     setSelectedCategory(category);
     setRetentionTimeDays(currentRetentionTimeDays);
+    setRetentionDialogOpen(true);
   }
 
   const readyToSubmit = () => {
@@ -80,7 +83,7 @@ export default function TenantDatabaseTable(props) {
 
   return (
     <React.Fragment>
-      <table className="table table-sm table-hover table-striped mb-0">
+      <table className="fi-table fi-table-sm fi-mb-0">
         <thead>
         <tr>
           <th>Data Category</th>
@@ -98,9 +101,7 @@ export default function TenantDatabaseTable(props) {
               <td>
                 <a href="#"
                    onClick={(e) => openRetentionTimeDialog(e, key, sizes.categories[key].retention_days)}
-                   data-bs-toggle="modal"
-                   data-bs-target="#retention-time-configuration-modal"
-                   title="Configure Retention Time">
+                   title="Configure retention time">
                   {numeral(sizes.categories[key].retention_days).format("0,0")} Days
                 </a>
               </td>
@@ -111,43 +112,34 @@ export default function TenantDatabaseTable(props) {
         </tbody>
       </table>
 
-      <div className="modal" id="retention-time-configuration-modal"
-           data-bs-keyboard="false" data-bs-backdrop="static">
-        <div className="modal-dialog">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title">Edit Retention Time</h5>
-            </div>
+      <Modal open={retentionDialogOpen}
+             onClose={() => setRetentionDialogOpen(false)}
+             title="Edit retention time"
+             footer={
+               <React.Fragment>
+                 <ConfigurationCloseButton submittedSuccessfully={submittedSuccessfully}
+                                           onClick={() => {}}
+                                           submitting={submitting} />
 
-            <div className="modal-body">
-              <label className="mb-2" htmlFor="retention-time-days">
+                 <ConfigurationSubmitButton onFinishedClick={onFinishedClick}
+                                            onClick={submit}
+                                            disabled={!readyToSubmit()}
+                                            submitting={submitting}
+                                            submittedSuccessfully={submittedSuccessfully} />
+               </React.Fragment>
+             }>
+              <label className="fi-mb-2" htmlFor="retention-time-days">
                 Retention time of data category <em>{humanReadableDatabaseCategoryName(selectedCategory)}</em>:
               </label>
-              <div className="input-group">
+              <div className="fi-inputgroup">
                 <input type="number"
-                       className="form-control"
+                       className="fi-input"
                        autoComplete="off"
                        id="retention-time-days"
                        value={retentionTimeDays} onChange={(e) => setRetentionTimeDays(e.target.value)}/>
-                <span className="input-group-text">Days</span>
+                <span className="fi-inputgroup-text">Days</span>
               </div>
-            </div>
-
-            <div className="modal-footer">
-              <ConfigurationCloseButton submittedSuccessfully={submittedSuccessfully}
-                                        onClick={() => {}}
-                                        submitting={submitting} />
-
-              <ConfigurationSubmitButton onFinishedClick={onFinishedClick}
-                                         onClick={submit}
-                                         disabled={!readyToSubmit()}
-                                         submitting={submitting}
-                                         submittedSuccessfully={submittedSuccessfully} />
-
-            </div>
-          </div>
-        </div>
-      </div>
+      </Modal>
     </React.Fragment>
   )
 

@@ -33,71 +33,71 @@ export default function WebhookActionForm(props) {
   }
 
   return (
-    <form className="mt-3">
-      <div className="mb-3">
-        <label htmlFor="name" className="form-label">Action Name</label>
+    <form className="fi-mt-3">
+      <div className="fi-mb-3">
+        <label htmlFor="name" className="fi-label">Action Name</label>
         <input type="text"
-               className="form-control"
+               className="fi-input"
                id="name"
                value={name}
                onChange={(e) => setName(e.target.value)} />
-        <div className="form-text">
+        <div className="fi-help">
           A short description of this action to help others quickly identify it.
         </div>
       </div>
 
-      <div className="mb-3">
-        <label htmlFor="description" className="form-label">Description</label>
-        <textarea className="form-control" id="description" rows="3"
+      <div className="fi-mb-3">
+        <label htmlFor="description" className="fi-label">Description</label>
+        <textarea className="fi-input" id="description" rows="3"
                   value={description} onChange={(e) => setDescription(e.target.value)} />
-        <div className="form-text">
+        <div className="fi-help">
           A short description of this action to help others understand what it does.
         </div>
       </div>
 
-      <div className="mb-3">
-        <label htmlFor="url" className="form-label">Webhook URL</label>
+      <div className="fi-mb-3">
+        <label htmlFor="url" className="fi-label">Webhook URL</label>
         <input type="text"
-               className="form-control"
+               className="fi-input"
                id="url"
                value={url}
                onChange={(e) => setUrl(e.target.value)} />
-        <div className="form-text">
+        <div className="fi-help">
           Event payloads will be sent to this URL via HTTP POST request.
           Must start with <code>http://</code> or <code>https://</code>.
         </div>
       </div>
 
-      <div className="mb-3">
-        <div className="form-check">
+      <div className="fi-mb-3">
+        <div className="fi-form-check">
           <input type="checkbox"
-                 className="form-check-input"
+                 className="fi-checkbox"
                  id="allowInsecure"
                  checked={allowInsecure}
                  onChange={(e) => setAllowInsecure(e.target.checked)} />
-          <label htmlFor="allowInsecure" className="form-check-label">Allow Insecure Connections</label>
-          <div className="form-text">
+          <label htmlFor="allowInsecure" className="fi-form-check-label">Allow Insecure Connections</label>
+          <div className="fi-help">
             Allow insecure HTTPS connections (e.g., self-signed or invalid certificates)?
           </div>
         </div>
       </div>
 
-      <div className="mb-3">
-        <label htmlFor="bearerToken" className="form-label">Bearer Token <small>Optional</small></label>
+      <div className="fi-mb-3">
+        <label htmlFor="bearerToken" className="fi-label">Bearer Token <small>Optional</small></label>
         <input type="text"
-               className="form-control"
+               className="fi-input"
                id="bearerToken"
                onChange={(e) => setBearerToken(e.target.value)} />
-        <div className="form-text">
+        <div className="fi-help">
           Bearer token for authentication. Sent as HTTP header: <code>Authorization: Bearer &lt;token&gt;</code>.
           This value is encrypted in the Nzyme database.
         </div>
       </div>
 
-      { action ? <div className="alert alert-warning">For security reasons, and, because the bearer token is encrypted in the Nzyme database, you must re-enter the token. Leaving the field blank will remove the token from this action.</div> : null}
+      { action ? <div className="fi-note fi-note-warn">For security reasons, and, because the bearer token is encrypted in the Nzyme database, you must re-enter the token. Leaving the field blank will remove the token from this action.</div> : null}
 
       <button type="button"
-              className="btn btn-primary"
+              className="fi-btn fi-btn-light"
               disabled={!formReady()}
               onClick={submit}>
         {submitText}

@@ -25,19 +25,19 @@ function CryptoSummaryPage () {
 
   return (
         <div>
-          <div className="row">
-              <div className="col-md-12">
+          <div className="fi-row">
+              <div className="fi-col-12">
                   <h1>Keys &amp; Certificates</h1>
               </div>
           </div>
 
-          <div className="row">
-            <div className="col-md-6">
+          <div className="fi-row">
+            <div className="fi-col-6">
 
-              <div className="row">
-                  <div className="col-md-12">
-                      <div className="card">
-                          <div className="card-body">
+              <div className="fi-row">
+                  <div className="fi-col-12">
+                      <div className="fi-card">
+                          <div className="fi-card-body">
                               <h3>PGP Keys</h3>
 
                               <p>
@@ -52,10 +52,10 @@ function CryptoSummaryPage () {
                   </div>
               </div>
 
-              <div className="row mt-3">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+              <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <h3>PGP Configuration</h3>
 
                       <p>
@@ -73,10 +73,10 @@ function CryptoSummaryPage () {
                 </div>
               </div>
 
-              <div className="row mt-3">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+              <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <h3>Wildcard TLS Certificates</h3>
 
                       <p>
@@ -87,8 +87,8 @@ function CryptoSummaryPage () {
 
                       <TLSWildcardCertificateTable crypto={crypto} />
 
-                      <div className="mt-3">
-                        <a href={ApiRoutes.SYSTEM.CRYPTO.TLS.WILDCARD.UPLOAD} className="btn btn-sm btn-primary">
+                      <div className="fi-mt-3">
+                        <a href={ApiRoutes.SYSTEM.CRYPTO.TLS.WILDCARD.UPLOAD} className="fi-btn fi-btn-sm fi-btn-light">
                           Upload Wildcard Certificate
                         </a>
                       </div>
@@ -97,10 +97,10 @@ function CryptoSummaryPage () {
                 </div>
               </div>
 
-              <div className="row mt-3">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+              <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <h3>TLS Certificates in Use</h3>
 
                       <p>
@@ -116,11 +116,11 @@ function CryptoSummaryPage () {
               </div>
             </div>
 
-            <div className="col-md-6">
-              <div className="row">
-                <div className="col-md-12">
-                  <div className="card">
-                    <div className="card-body">
+            <div className="fi-col-6">
+              <div className="fi-row">
+                <div className="fi-col-12">
+                  <div className="fi-card">
+                    <div className="fi-card-body">
                       <h3 style={{display: "inline-block"}}>PGP Metrics</h3>
 
                       <PGPMetrics metrics={pgpMetrics} />

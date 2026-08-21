@@ -79,47 +79,47 @@ function UploadFloorPlanForm(props) {
 
   return (
       <React.Fragment>
-        <div className="mb-3">
-          <label htmlFor="plan" className="form-label">
+        <div className="fi-mb-3">
+          <label htmlFor="plan" className="fi-label">
             Floor Plan Image File (JPG or PNG, maximum file size 5MB)
           </label>
-          <input className="form-control form-control-sm" name="plan" id="plan" type="file"
+          <input className="fi-input fi-input-sm" name="plan" id="plan" type="file"
                  onChange={(e) => setPlanFiles(e.target.files)}/>
         </div>
 
-        <div className="row">
-          <div className="col-6">
-            <label htmlFor="width_meters" className="form-label">
+        <div className="fi-row">
+          <div className="fi-col-6">
+            <label htmlFor="width_meters" className="fi-label">
               Width (X Axis)
             </label>
 
-            <div className="input-group mb-3">
-              <input className="form-control" name="width_meters" id="width_meters" type="number"
+            <div className="fi-inputgroup fi-mb-3">
+              <input className="fi-input" name="width_meters" id="width_meters" type="number"
                      min={1} onChange={(e) => setWidth(e.target.value)}/>
-              <button className="btn btn-outline-secondary" type="button" onClick={toggleUnit}>
+              <button className="fi-btn fi-btn-ghost" type="button" onClick={toggleUnit}>
                 {unit} &nbsp;<small><i className="fa-solid fa-repeat"></i></small>
               </button>
             </div>
           </div>
-          <div className="col-6">
-            <label htmlFor="length_meters" className="form-label">
+          <div className="fi-col-6">
+            <label htmlFor="length_meters" className="fi-label">
               Length (Y Axis)
             </label>
-            <div className="input-group mb-3">
-              <input className="form-control" name="length_meters" id="length_meters" type="number" min={1}
+            <div className="fi-inputgroup fi-mb-3">
+              <input className="fi-input" name="length_meters" id="length_meters" type="number" min={1}
                      onChange={(e) => setLength(e.target.value)}/>
-              <button className="btn btn-outline-secondary" type="button" onClick={toggleUnit}>
+              <button className="fi-btn fi-btn-ghost" type="button" onClick={toggleUnit}>
                 {unit} &nbsp;<small><i className="fa-solid fa-repeat"></i></small>
               </button>
             </div>
           </div>
         </div>
 
-        <p className="text-muted mt-0">
+        <p className="fi-text-muted fi-mt-0">
           Dimension values are converted to rounded meters internally.
         </p>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady()}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady()}>
           {isUploading ? "Please Wait ..." : submitText}
         </button>
 

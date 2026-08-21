@@ -56,7 +56,7 @@ export default function DHCPTransactionDetailsPage() {
   }, [transactionId, transactionTime, organizationId, tenantId])
 
   if (!transactionTime) {
-    return <div className="alert alert-danger">No Transaction Time passed.</div>
+    return <div className="fi-note fi-note-danger">No Transaction Time passed.</div>
   }
 
   if (!tx) {
@@ -65,27 +65,27 @@ export default function DHCPTransactionDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={ASSETS_MENU_ITEMS}
                             activeRoute={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} />
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
             <h1>DHCP Transaction <span className="machine-data">{transactionId}</span> <small>at {moment(transactionTime).format()}</small></h1>
           </div>
 
-          <div className="col-md-4 text-end">
-            <a href={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} className="btn btn-primary">Back to Transactions</a>
+          <div className="fi-col-4 fi-text-end">
+            <a href={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} className="fi-btn fi-btn-light">Back to Transactions</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Transaction" />
 
                 <dl>
@@ -94,8 +94,8 @@ export default function DHCPTransactionDetailsPage() {
                   <dt>Type</dt>
                   <dd>{tx.transaction_type}</dd>
                   <dt>Complete</dt>
-                  <dd>{tx.is_complete ? <span className="text-success">Complete</span>
-                      : <span className="text-warning">Incomplete</span>}</dd>
+                  <dd>{tx.is_complete ? <span className="fi-text-ok">Complete</span>
+                      : <span className="fi-text-warn">Incomplete</span>}</dd>
                   <dt>Successful</dt>
                   <dd><DHCPTransactionSuccess success={tx.is_successful} /></dd>
                 </dl>
@@ -103,9 +103,9 @@ export default function DHCPTransactionDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Devices" />
 
                 <dl>
@@ -116,16 +116,16 @@ export default function DHCPTransactionDetailsPage() {
                   <dt>Server</dt>
                   <dd>
                     {tx.server_mac ? <EthernetMacAddress addressWithContext={tx.server_mac} withAssetLink withAssetName />
-                        : <span className="text-muted">n/a</span>}
+                        : <span className="fi-text-muted">n/a</span>}
                   </dd>
                 </dl>
               </div>
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Timing" />
 
                 <dl>
@@ -145,10 +145,10 @@ export default function DHCPTransactionDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Notes" />
 
                 <DHCPNotes tx={tx} />
@@ -157,32 +157,32 @@ export default function DHCPTransactionDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Fingerprint" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Transaction Fingerprint</dt>
                   <dd><span className="machine-data">{tx.fingerprint}</span></dd>
                   <dt>DHCP Options</dt>
                   <dd>{tx.options != null && tx.options.length > 0 ?
                       <span className="machine-data">{tx.options.join(",")}</span>
-                      : <span className="text-muted">None</span>}</dd>
+                      : <span className="fi-text-muted">None</span>}</dd>
                   <dt>Vendor Class</dt>
                   <dd>{tx.vendor_class ? <span className="machine-data">{tx.vendor_class}</span>
-                      : <span className="text-muted">None</span>}</dd>
+                      : <span className="fi-text-muted">None</span>}</dd>
                 </dl>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Transaction Steps" />
 
                 <dl>
@@ -190,11 +190,11 @@ export default function DHCPTransactionDetailsPage() {
                   <dd><DHCPOfferedIpAddresses ips={tx.offered_ip_addresses} /></dd>
                   <dt>Requested IP Address</dt>
                   <dd>
-                    {tx.requested_ip_address ? tx.requested_ip_address.address : <span className="text-muted">n/a</span>}
+                    {tx.requested_ip_address ? tx.requested_ip_address.address : <span className="fi-text-muted">n/a</span>}
                   </dd>
                 </dl>
 
-                <table className="table table-sm table-hover table-striped">
+                <table className="fi-table fi-table-sm">
                   <thead>
                   <tr>
                     <th>Timestamp</th>

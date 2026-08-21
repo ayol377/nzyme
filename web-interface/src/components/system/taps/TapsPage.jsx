@@ -21,22 +21,22 @@ function TapsPage () {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-10">
+      <div className="fi-row">
+        <div className="fi-col-10">
           <h1>Taps</h1>
         </div>
-        <div className="col-md-2">
+        <div className="fi-col-2">
           <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.CREATE(organizationId, tenantId)}
-             className="btn btn-primary float-end">
+             className="fi-btn fi-btn-light fi-float-end">
             Add Tap
           </a>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <TapsTable taps={taps} />
             </div>
           </div>

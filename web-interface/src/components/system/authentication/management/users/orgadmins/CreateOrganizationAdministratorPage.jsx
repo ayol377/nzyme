@@ -48,45 +48,45 @@ function CreateOrganizationAdministratorPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
                 </li>
-                <li className="breadcrumb-item">Organizations</li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">Organizations</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                     {organization.name}
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.ADMINS_PAGE(organization.id)}>
                     Organization Administrators
                   </a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Create</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Create</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-2">
-            <a className="btn btn-secondary float-end"
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-ghost fi-float-end"
                href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.ADMINS_PAGE(organization.id)}>
               Back
             </a>
           </div>
 
-          <div className="col-12">
+          <div className="fi-col-12">
             <h1>Create Organization Administrator</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CreateUserForm onClick={onFormSubmitted} errorMessage={errorMessage} submitText="Create Organization Administrator" />
               </div>
             </div>

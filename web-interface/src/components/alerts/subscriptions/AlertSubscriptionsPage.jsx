@@ -9,22 +9,22 @@ function AlertSubscriptionsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <h1>Alert Subscriptions</h1>
           </div>
 
-          <div className="col-md-2">
-            <a href="https://go.nzyme.org/detection-alerts-subscriptions" className="btn btn-secondary float-end">
+          <div className="fi-col-2">
+            <a href="https://go.nzyme.org/detection-alerts-subscriptions" className="fi-btn fi-btn-ghost fi-float-end">
               Help
             </a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Alert Subscriptions</h3>
 
                 <AlertSubscriptionsTable />
@@ -33,13 +33,13 @@ function AlertSubscriptionsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Wildcard Alert Subscriptions</h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   You can use <i>Wildcard Alert Subscriptions</i> to subscribe an action to all detection alert
                   types. By using this method, you don&apos;t have to manually assign the action to all alert types.
                 </p>

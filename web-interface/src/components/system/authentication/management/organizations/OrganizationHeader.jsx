@@ -9,22 +9,22 @@ export default function OrganizationHeader(props) {
   const user = useContext(UserContext);
 
   return (
-      <div className="row">
-        <div className="col-md-9">
+      <div className="fi-row">
+        <div className="fi-col-9">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item">
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item">
                 <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
               </li>
-              <li className="breadcrumb-item">Organizations</li>
-              <li className="breadcrumb-item active" aria-current="page">{organization.name}</li>
+              <li className="fi-breadcrumb-item">Organizations</li>
+              <li className="fi-breadcrumb-item active" aria-current="page">{organization.name}</li>
             </ol>
           </nav>
         </div>
-        <div className="col-md-3">
-            <span className="float-end">
+        <div className="fi-col-3">
+            <span className="fi-float-end">
               {user.is_superadmin ?
-                  <a className="btn btn-primary"
+                  <a className="fi-btn fi-btn-light"
                      href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EDIT(organization.id)}>
                     Edit Organization
                   </a> : null}

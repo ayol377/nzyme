@@ -17,7 +17,7 @@ function ActionsTable(props) {
 
   if (actions.actions.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           No event actions configured.
         </div>
     )
@@ -25,7 +25,7 @@ function ActionsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>

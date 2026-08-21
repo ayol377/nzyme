@@ -5,13 +5,13 @@ export default function DHCPTransactionSuccess(props) {
   const success = props.success;
 
   if (success == null) {
-    return <span className="text-muted">n/a</span>;
+    return <span className="fi-text-muted">n/a</span>;
   }
 
   if (success) {
-    return <span className="text-success">Success</span>;
+    return <span className="fi-text-ok">Success</span>;
   } else {
-    return <span className="text-danger">Failure</span>;
+    return <span className="fi-text-danger">Failure</span>;
   }
 
 }

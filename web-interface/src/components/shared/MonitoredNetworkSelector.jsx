@@ -28,7 +28,7 @@ function MonitoredNetworkSelector(props) {
 
   const reset = () => {
     if (monitoredNetworkContext.network) {
-      return <a href="#" className="btn btn-outline-secondary"
+      return <a href="#" className="fi-btn fi-btn-ghost"
                 onClick={() => {
                   monitoredNetworkContext.setNetwork("");
                   deleteMonitoredNetworkSearchParam();
@@ -51,7 +51,7 @@ function MonitoredNetworkSelector(props) {
 
   if (!networks) {
     return (
-        <select className="monitored-network-selector form-select" disabled={true}>
+        <select className="monitored-network-selector fi-select" disabled={true}>
           <option value="">Loading Monitored Network Filter ...</option>
         </select>
     )
@@ -59,9 +59,9 @@ function MonitoredNetworkSelector(props) {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
-            <select className="monitored-network-selector form-select"
+        <div className="fi-row">
+          <div className="fi-col-12">
+            <select className="monitored-network-selector fi-select"
                     value={monitoredNetworkContext.network}
                     onChange={(e) => onChange(e, e.target.value)}>
               <option value="">Filter by Monitored Network</option>

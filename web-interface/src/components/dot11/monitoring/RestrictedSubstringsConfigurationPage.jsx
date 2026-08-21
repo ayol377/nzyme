@@ -67,47 +67,47 @@ function RestrictedSubstringsConfigurationPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-7">
+        <div className="fi-row">
+          <div className="fi-col-7">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item">Monitored Networks</li>
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item">Monitored Networks</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Restricted SSID Substrings</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Restricted SSID Substrings</li>
               </ol>
             </nav>
           </div>
-          <div className="col-md-5">
-            <a className="btn btn-primary float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
+          <div className="fi-col-5">
+            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
           </div>
         </div>
 
-        <div className="col-md-12">
+        <div className="fi-col-12">
           <h1>
             Restricted SSID Substring Monitor
           </h1>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Configure Restricted Substrings</h3>
 
-                <p className="mb-3">
+                <p className="fi-mb-3">
                   Note that other monitored networks never trigger a restricted substring alarm because they are
                   considered known and not malicious.
                 </p>
 
-                <label htmlFor="substring" className="form-label">Substring (case-insensitive)</label>
-                <div className="input-group mb-3">
-                  <input type="text" className="form-control" id="substring"
+                <label htmlFor="substring" className="fi-label">Substring (case-insensitive)</label>
+                <div className="fi-inputgroup fi-mb-3">
+                  <input type="text" className="fi-input" id="substring"
                          onChange={(e) => setSubstring(e.target.value)}/>
-                  <button className="btn btn-primary" type="button"
+                  <button className="fi-btn fi-btn-light" type="button"
                           disabled={!formIsReady()}
                           onClick={onCreateSubstring}>
                     Add Substring

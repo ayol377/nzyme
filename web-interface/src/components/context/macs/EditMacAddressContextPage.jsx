@@ -45,33 +45,33 @@ function MacAddressContextDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">Context</li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>MAC Addresses</a></li>
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">Context</li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>MAC Addresses</a></li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(context.uuid)}>
                     {context.mac_address}
                   </a>
                 </li>
-                <li className="breadcrumb-item active">Edit</li>
+                <li className="fi-breadcrumb-item active">Edit</li>
               </ol>
             </nav>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <h1>
               Edit Context of MAC Address &quot;{context.mac_address}&quot;
             </h1>
           </div>
 
-          <div className="col-md-4">
-            <span className="float-end">
-              <a className="btn btn-primary"
+          <div className="fi-col-4">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-light"
                  href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(context.uuid)}>
                 Back
               </a>
@@ -79,10 +79,10 @@ function MacAddressContextDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Edit MAC Address Context</h3>
 
                 <MacAddressContextForm submitText={"Update Context"}

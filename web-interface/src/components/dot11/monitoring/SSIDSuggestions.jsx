@@ -23,7 +23,7 @@ function SSIDSuggestions(props) {
 
   if (!input) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           Start typing an SSID in the input field above to see suggestions.
         </div>
     )
@@ -31,7 +31,7 @@ function SSIDSuggestions(props) {
 
   if (!ssidNames || ssidNames.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           Cannot suggest SSIDs, because nzyme has not recorded any yet.
         </div>
     )
@@ -42,7 +42,7 @@ function SSIDSuggestions(props) {
         <React.Fragment>
           <h4>Suggested SSIDs</h4>
 
-          <p className="text-muted">
+          <p className="fi-text-muted">
             Click on a suggested SSID to use it.
           </p>
 
@@ -63,7 +63,7 @@ function SSIDSuggestions(props) {
         <h4>Suggested SSIDs</h4>
 
         <ul>
-          <li className="text-muted">
+          <li className="fi-text-muted">
             Could not determine any suggested SSIDs. You can still type any network name you wish
             into the input box above.
           </li>

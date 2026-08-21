@@ -8,7 +8,7 @@ function TapClockWarning(props) {
   }
 
   return (
-      <div className="alert alert-danger">
+      <div className="fi-note fi-note-danger">
         <i className="fa-solid fa-triangle-exclamation"></i> The local system clock of this tap appears to be not
         synchronized with world reference time. Please follow instructions in the{' '}
         <a href={ApiRoutes.SYSTEM.HEALTH.INDEX}>Health Console</a> to fix this issue.

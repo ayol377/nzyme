@@ -28,18 +28,18 @@ function BSSIDsTable(props) {
   }
 
   if (bssids.length === 0) {
-    return <div className="alert alert-info mb-0">
+    return <div className="fi-note fi-note-info fi-mb-0">
       No access points discovered yet. Make sure a WiFi-enabled nzyme tap is connected and configured properly.
     </div>
   }
 
   return (
     <React.Fragment>
-      <div className="mb-1">
+      <div className="fi-mb-1">
         Total: {numeral(bssids.total).format("0,0")}
       </div>
 
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th style={{width: 195}}>BSSID {columnSorting("bssid")}</th>

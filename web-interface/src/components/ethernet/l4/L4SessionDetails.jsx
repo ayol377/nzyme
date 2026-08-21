@@ -14,13 +14,13 @@ export default function L4SessionDetails({type, session}) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Overview" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Source MAC</dt>
                   <dd>
                     <InternalAddressOnlyWrapper
@@ -51,12 +51,12 @@ export default function L4SessionDetails({type, session}) {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Data" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>L4 Type</dt>
                   <dd>{type}</dd>
                   <dt>Total Traffic Exchanged</dt>
@@ -72,17 +72,17 @@ export default function L4SessionDetails({type, session}) {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Timing" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Start Time</dt>
                   <dd>{moment(session.start_time).format()} ({moment(session.start_time).fromNow()})</dd>
                   <dt>End Time</dt>
                   <dd>
-                    {session.end_time ? moment(session.end_time).format() : <span className="text-muted">n/a</span>}
+                    {session.end_time ? moment(session.end_time).format() : <span className="fi-text-muted">n/a</span>}
                     {session.end_time ? <span> ({moment(session.end_time).fromNow()})</span> : null}
                   </dd>
                   <dt>Duration</dt>

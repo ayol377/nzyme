@@ -118,7 +118,7 @@ function AlertsTable(props) {
 
   if (alerts.alerts.length === 0) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           No alerts recorded yet.
         </div>
     )
@@ -126,8 +126,8 @@ function AlertsTable(props) {
 
   return (
       <React.Fragment>
-        <div className="mb-2">
-          <div className="float-start">
+        <div className="fi-mb-2">
+          <div className="fi-float-start">
             <AlertActionMultiSelector
                 show={userHasPermission(user, "alerts_manage") && !hideControls}
                 selectedRows={selectedRows}
@@ -136,7 +136,7 @@ function AlertsTable(props) {
           </div>
 
           <RenderConditionally render={!hideControls}>
-            <div className="float-end">
+            <div className="fi-float-end">
               <AutoRefreshSelector isAutoRefresh={isAutoRefresh}
                                    setIsAutoRefresh={setIsAutoRefresh}
                                    lastUpdated={lastUpdated}/>
@@ -146,12 +146,12 @@ function AlertsTable(props) {
           <div style={{clear: "both"}}/>
         </div>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <RenderConditionally render={!hideControls}>
               <th>
-                <input className="form-check-input"
+                <input className="fi-checkbox"
                        type="checkbox"
                        checked={allRowsSelected}
                        onChange={handleAllRowsSelected}/>

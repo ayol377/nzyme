@@ -39,7 +39,7 @@ export default function TenantDatabaseUsageTableRows(props) {
               </a>
             </span>
           </td>
-          {skipSizeColumns ? null : <td className="text-muted" title="Data size not available for individual organizations and tenants.">n/a</td> }
+          {skipSizeColumns ? null : <td className="fi-text-muted" title="Data size not available for individual organizations and tenants.">n/a</td> }
           <td>{numeral(tenant.categories[category].rows).format("0,0")}</td>
           <td>{numeral(tenant.categories[category].retention_days).format("0,0")} Days</td>
           <td>

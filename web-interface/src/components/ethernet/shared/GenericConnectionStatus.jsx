@@ -6,13 +6,13 @@ export default function GenericConnectionStatus(props) {
 
   switch (status) {
     case "Active":
-      return <span className="badge bg-success">Active</span>
+      return <span className="fi-badge fi-badge-ok">Active</span>
     case "Inactive":
-      return <span className="badge bg-warning">Inactive</span>
+      return <span className="fi-badge fi-badge-warn">Inactive</span>
     case "InactiveTimeout":
-      return <span className="badge bg-warning">TCP Timeout</span>
+      return <span className="fi-badge fi-badge-warn">TCP Timeout</span>
     default:
-      return <span className="badge bg-secondary">Invalid</span>
+      return <span className="fi-badge fi-badge-neutral">Invalid</span>
   }
 
 }

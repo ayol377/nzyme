@@ -38,7 +38,7 @@ function MessageBusMessagesTable() {
 
   if (messages.messages.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           The message bus has not processed any messages. (Note that retention cleaning deletes old messages)
         </div>
     )
@@ -46,11 +46,11 @@ function MessageBusMessagesTable() {
 
   return (
       <React.Fragment>
-        <button className="btn btn-sm btn-secondary mb-2" onClick={markAllAck}>
+        <button className="fi-btn fi-btn-sm fi-btn-ghost fi-mb-2" onClick={markAllAck}>
           Mark all failed messages as acknowledged
         </button>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>ID</th>

@@ -119,36 +119,36 @@ function ClientDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.CLIENTS.INDEX}>Clients</a></li>
-                <li className="breadcrumb-item active" aria-current="page">{client.mac.address}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.CLIENTS.INDEX}>Clients</a></li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{client.mac.address}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end" href={ApiRoutes.DOT11.CLIENTS.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.CLIENTS.INDEX}>Back</a>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>
               Client &quot;{client.mac.address} ({client.mac.oui ? client.mac.oui : "Unknown Vendor"})&quot;
             </h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Client Information"
                                        fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>MAC Address</dt>
                   <dd>
                     <Dot11MacAddress addressWithContext={client.mac} showOui={true}/>
@@ -167,17 +167,17 @@ function ClientDetailsPage() {
               </div>
             </div>
           </div>
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Activity"
                                        fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>First Seen</dt>
                   <dd>
                     {moment(client.first_seen).format()}{' '}
-                    <span className="text-muted">(Note: This value is affected by data retention times.)</span>
+                    <span className="fi-text-muted">(Note: This value is affected by data retention times.)</span>
                   </dd>
                   <dt>Last Seen</dt>
                   <dd>{moment(client.last_seen).format()}</dd>
@@ -187,10 +187,10 @@ function ClientDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="IP Addresses"
                                        hideTimeRange={true} />
 
@@ -200,10 +200,10 @@ function ClientDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Hostnames"
                                        hideTimeRange={true} />
 
@@ -213,10 +213,10 @@ function ClientDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Observed Connections to BSSIDs"
                                        fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -226,9 +226,9 @@ function ClientDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Observed Probe Requests"
                                        fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -238,12 +238,12 @@ function ClientDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Average Data &amp; Control Frames Signal Strengths By Tap"
                                            fixedAppliedTimeRange={Presets.RELATIVE_MINUTES_15}/>
 
@@ -253,10 +253,10 @@ function ClientDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Physical Location / Trilateration"
                                            helpLink="https://go.nzyme.org/wifi-trilateration"
                                            timeRange={trilaterationTimeRange}
@@ -272,10 +272,10 @@ function ClientDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Data &amp; Control Frames Signal Strength"
                                            timeRange={connectedSignalStrengthHistogramTimeRange}
                                            setTimeRange={setConnectedSignalStrengthHistogramTimeRange} />
@@ -288,11 +288,11 @@ function ClientDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Average Probe Request Frames Signal Strengths By Tap"
                                            fixedAppliedTimeRange={Presets.RELATIVE_MINUTES_15}/>
 
@@ -301,10 +301,10 @@ function ClientDetailsPage() {
                 </div>
               </div>
             </div>
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Probe Request Frames Signal Strength"
                                            timeRange={disconnectedSignalStrengthHistogramTimeRange}
                                            setTimeRange={setDisconnectedSignalStrengthHistogramTimeRange} />
@@ -318,15 +318,15 @@ function ClientDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Recorded Frames"
                                        timeRange={frameCountHistogramTimeRange}
                                        setTimeRange={setFrameCountHistogramTimeRange} />
 
-                <select className="form-select form-select-sm" style={{width: 250}}
+                <select className="fi-select fi-input-sm" style={{width: 250}}
                         onChange={(e) => {
                           setFrameCountHistogramType(e.target.value)
                         }}
@@ -346,10 +346,10 @@ function ClientDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Disconnection Pairs"
                                        timeRange={discoPairsTimeRange}
                                        setTimeRange={setDiscoPairsTimeRange}/>
@@ -357,7 +357,7 @@ function ClientDetailsPage() {
                 <DiscoPairsTable bssids={[client.mac.address]} highlightValue={client.mac.address}
                                  timeRange={discoPairsTimeRange}/>
 
-                <p className="mb-0 mt-3 text-muted">
+                <p className="fi-mb-0 fi-mt-3 fi-text-muted">
                   The MAC address of this client is <span className="highlighted">highlighted.</span>
                 </p>
               </div>

@@ -51,45 +51,45 @@ function ConfigureDiscoDetectionMethodPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-7">
+        <div className="fi-row">
+          <div className="fi-col-7">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item">Monitored Networks</li>
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item">Monitored Networks</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Deauthentication Monitor</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Deauthentication Monitor</li>
               </ol>
             </nav>
           </div>
-          <div className="col-md-5">
-            <a className="btn btn-primary float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
+          <div className="fi-col-5">
+            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
           </div>
         </div>
 
-        <div className="col-md-12">
+        <div className="fi-col-12">
           <h1>
             Disconnection Detection Method
           </h1>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Configure Anomaly Detection Method</h3>
 
-                <select className="form-select"
+                <select className="fi-select"
                         value={selectedMethod}
                         name="method"
                         onChange={(e) => setSelectedMethod(e.target.value)}>
                   <option value="STATIC_THRESHOLD">Static Threshold</option>
                 </select>
 
-                <div className="mt-3">
+                <div className="fi-mt-3">
                   <DetectionMethodDialogProxy type={selectedMethod}
                                               configuration={configuration}
                                               monitoredNetworkId={uuid}
@@ -99,15 +99,15 @@ function ConfigureDiscoDetectionMethodPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
-                <p className="text-muted">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <p className="fi-text-muted">
                   Anomaly detection operates for each tap individually and doesn't use aggregated data. Any triggered
                   alerts will include the specific tap information.
                 </p>
 
-                <p className="text-muted mb-0">
+                <p className="fi-text-muted fi-mb-0">
                   When configuring the anomaly detection method, always assume that data for each tap is processed
                   separately. Use the tap selector on
                   the <a href={ApiRoutes.DOT11.DISCO.INDEX}>deauthentication page</a> to inspect recorded deauthentication

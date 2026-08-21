@@ -24,20 +24,20 @@ export default function LocationsTable() {
 
   const renderAlertCount = (count) => {
     if (count === null) {
-      return <span className="text-muted">n/a</span>
+      return <span className="fi-text-muted">n/a</span>
     }
     if (count === 0) {
-      return <span className="text-muted">None</span>;
+      return <span className="fi-text-muted">None</span>;
     }
-    return <span className="badge text-bg-danger">{numeral(count).format("0,0")}</span>;
+    return <span className="fi-badge fi-badge-danger">{numeral(count).format("0,0")}</span>;
   };
 
   const renderEnvironmentalAlerts = (alerts) => {
     if (alerts === null) {
-      return <span className="text-muted">n/a</span>;
+      return <span className="fi-text-muted">n/a</span>;
     }
     if (alerts.length === 0) {
-      return <span className="text-muted">None</span>;
+      return <span className="fi-text-muted">None</span>;
     }
 
     const shown = alerts.slice(0, 2).map(a => a.event || "Unknown event").join(", ");
@@ -45,8 +45,8 @@ export default function LocationsTable() {
 
     return (
       <span>
-      <span className="text-danger text-bold">{shown}</span>
-        {remaining > 0 && <span className="text-muted"> (+{remaining} more)</span>}
+      <span className="fi-text-danger fi-text-bold">{shown}</span>
+        {remaining > 0 && <span className="fi-text-muted"> (+{remaining} more)</span>}
     </span>
     );
   };
@@ -56,12 +56,12 @@ export default function LocationsTable() {
   }
 
   if (locations.length === 0) {
-    return <div className="alert alert-info mb-0">No locations configured. Learn more about
+    return <div className="fi-note fi-note-info fi-mb-0">No locations configured. Learn more about
       locations in the <a href="https://go.nzyme.org/locations">documentation</a>.</div>
   }
 
   return (
-    <table className="table table-sm table-hover table-striped">
+    <table className="fi-table fi-table-sm">
       <thead>
       <tr>
         <th>Name</th>

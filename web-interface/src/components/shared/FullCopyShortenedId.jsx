@@ -3,7 +3,7 @@ import FullCopy from "./FullCopy";
 
 export default function FullCopyShortenedId({ value }) {
   if (!value) {
-    return <span className="text-muted">None</span>;
+    return <span className="fi-text-muted">None</span>;
   }
 
   const short = value.slice(0, 6);

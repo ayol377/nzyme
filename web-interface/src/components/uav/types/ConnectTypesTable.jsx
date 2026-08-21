@@ -19,7 +19,7 @@ export default function ConnectTypesTable(props) {
   }
 
   if (types.count === 0) {
-    return <div className="alert alert-warning mb-0">
+    return <div className="fi-note fi-note-warn fi-mb-0">
       No built-in types found. Set up <a href="https://connect.nzyme.org/">nzyme Connect</a> if you want to use this
       feature.
     </div>
@@ -27,7 +27,7 @@ export default function ConnectTypesTable(props) {
 
   return (
     <React.Fragment>
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Model</th>

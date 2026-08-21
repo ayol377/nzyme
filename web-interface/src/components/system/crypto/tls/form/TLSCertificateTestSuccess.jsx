@@ -6,7 +6,7 @@ function TLSCertificateTestSuccess(props) {
 
   if (props.result) {
     return (
-      <div className="alert alert-success mt-4 tls-cert-success">
+      <div className="fi-note fi-note-ok fi-mt-4 tls-cert-success">
         <strong>The uploaded certificate and key file were successfully parsed and can be installed.</strong>
 
         <TLSCertificateDetails cert={props.result.certificate} />

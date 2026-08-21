@@ -32,7 +32,7 @@ function MacAddressContextTable() {
   if (context.total === 0) {
     return (
         <React.Fragment>
-          <div className="alert alert-info mb-0">No context has been created yet.</div>
+          <div className="fi-note fi-note-info fi-mb-0">No context has been created yet.</div>
         </React.Fragment>
 
     )
@@ -40,14 +40,14 @@ function MacAddressContextTable() {
 
   return (
       <React.Fragment>
-        <div className="row mb-3">
-          <div className="col-xl-12 col-xxl-8">
-            <div className="input-group">
-              <input type="text" className="form-control" id="macAddress"
+        <div className="fi-row fi-mb-3">
+          <div className="fi-col-12 fi-col-8">
+            <div className="fi-inputgroup">
+              <input type="text" className="fi-input" id="macAddress"
                      autoComplete="off"
                      value={addressFilter} onChange={(e) => { setAddressFilter(e.target.value.toUpperCase()) }} />
-              <div className="input-group-append">
-                <button className="btn btn-outline-secondary"
+              <div className="">
+                <button className="fi-btn fi-btn-ghost"
                         onClick={() => setAddressFilterRevision(prevRev => prevRev + 1)}>
                   Filter MAC Address
                 </button>
@@ -56,7 +56,7 @@ function MacAddressContextTable() {
           </div>
         </div>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>MAC Address</th>
@@ -76,7 +76,7 @@ function MacAddressContextTable() {
                     </a>{' '}
 
                     {m.mac_address_is_randomized ?
-                        <i className="fa-solid fa-triangle-exclamation text-danger cursor-help"
+                        <i className="fa-solid fa-triangle-exclamation fi-text-danger fi-cursor-help"
                            title="This is a randomized MAC address."/>
                         : null}
                   </td>

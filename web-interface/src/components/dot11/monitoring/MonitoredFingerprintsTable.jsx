@@ -6,14 +6,14 @@ function MonitoredFingerprintsTable(props) {
 
   if (!fingerprints || fingerprints.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           No fingerprints are configured for this BSSID yet.
         </div>
     )
   }
 
   return (
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Fingerprint</th>

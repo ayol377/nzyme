@@ -8,10 +8,10 @@ function SimilarLookingSSIDAlertDetails(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Details</h3>
                 <dl>
                   <dt>Similar SSID</dt>
@@ -21,7 +21,7 @@ function SimilarLookingSSIDAlertDetails(props) {
                   <dt>Alert Threshold</dt>
                   <dd>{alert.attributes.similarity_threshold}%</dd>
 
-                  <p className="mb-0 mt-2">
+                  <p className="fi-mb-0 fi-mt-2">
                     A recorded SSID has a name that is too similar to the name of a monitored SSID. The similarity
                     threshold is configured in the monitored network configuration.
                   </p>
@@ -30,16 +30,16 @@ function SimilarLookingSSIDAlertDetails(props) {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Possible false-positives</h3>
 
                 <p>
                   These circumstances can lead to false-positive alerts of this type:
                 </p>
 
-                <ul className="mb-0">
+                <ul className="fi-mb-0">
                   <li>The similarity threshold could be configured inappropriately. You may have to increase it.</li>
                   <li>A legitimate network could have a similar name. For example, if your network is called
                     &quot;Example&quot;, and another network of yours is called &quot;Example_Guest&quot;, some

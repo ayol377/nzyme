@@ -7,11 +7,11 @@ function SystemSubscriptionsOfActionTable(props) {
   const organizationId = props.organizationId;
 
   if (!subscriptions || subscriptions.length === 0) {
-    return <div className="alert alert-info mt-0 mb-0">Action is not subscribed to any system events.</div>
+    return <div className="fi-note fi-note-info fi-mt-0 fi-mb-0">Action is not subscribed to any system events.</div>
   }
 
   return (
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>System Event Name</th>

@@ -47,7 +47,7 @@ function ConnectedClientsTable(props) {
 
   if (clients.total === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           No WiFi clients recorded in selected time frame.
         </div>
     )
@@ -55,9 +55,9 @@ function ConnectedClientsTable(props) {
 
   return (
       <React.Fragment>
-        <p className="mb-1">Total Connected Clients: {numeral(clients.total).format("0,0")}</p>
+        <p className="fi-mb-1">Total Connected Clients: {numeral(clients.total).format("0,0")}</p>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Client MAC {columnSorting("client_mac")}</th>
@@ -81,7 +81,7 @@ function ConnectedClientsTable(props) {
                                                                      field="client_mac"
                                                                      value={client.mac.address} />} />
                   </td>
-                  <td>{client.mac.oui ? client.mac.oui : <span className="text-muted">Unknown</span>}</td>
+                  <td>{client.mac.oui ? client.mac.oui : <span className="fi-text-muted">Unknown</span>}</td>
                   <td>
                     <SignalStrength strength={client.signal_strength_average}
                                     selectedTapCount={selectedTaps === "*" ? null : selectedTaps.length} />
@@ -99,11 +99,11 @@ function ConnectedClientsTable(props) {
                                                                      value={client.connected_bssid.address} />} />
                   </td>
                   <td>{client.connected_bssid.oui ? client.connected_bssid.oui :
-                      <span className="text-muted">Unknown</span>}</td>
+                      <span className="fi-text-muted">Unknown</span>}</td>
                   <td>
                     { client.probe_request_ssids && client.probe_request_ssids.length > 0 ?
                         <SSIDsList ssids={client.probe_request_ssids} />
-                        : <span className="text-muted">None</span> }
+                        : <span className="fi-text-muted">None</span> }
                   </td>
                   <td title={moment(client.last_seen).format()}>{moment(client.last_seen).fromNow()}</td>
                 </tr>

@@ -33,34 +33,34 @@ function TapMetricsDetailsPage () {
 
   return (
         <div>
-            <div className="row">
-                <div className="col-md-10">
+            <div className="fi-row">
+                <div className="fi-col-10">
                     <nav aria-label="breadcrumb">
-                        <ol className="breadcrumb">
-                            <li className="breadcrumb-item"><a href={ApiRoutes.SYSTEM.TAPS.INDEX}>Taps</a></li>
-                            <li className="breadcrumb-item" aria-current="page">
+                        <ol className="fi-breadcrumb">
+                            <li className="fi-breadcrumb-item"><a href={ApiRoutes.SYSTEM.TAPS.INDEX}>Taps</a></li>
+                            <li className="fi-breadcrumb-item" aria-current="page">
                                 <a href={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>{tap.name}</a>
                             </li>
-                            <li className="breadcrumb-item" aria-current="page">Metrics</li>
-                            <li className="breadcrumb-item active" aria-current="page">{metricName}</li>
+                            <li className="fi-breadcrumb-item" aria-current="page">Metrics</li>
+                            <li className="fi-breadcrumb-item active" aria-current="page">{metricName}</li>
                         </ol>
                     </nav>
                 </div>
-                <div className="col-md-2">
-                    <a className="btn btn-primary float-end" href={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>Back</a>
+                <div className="fi-col-2">
+                    <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>Back</a>
                 </div>
             </div>
 
-            <div className="row">
+            <div className="fi-row">
                 <h1>Tap &quot;{tap.name}&quot; / Metric &quot;{metricName}&quot; <small>Type: {metricType}/average</small></h1>
             </div>
 
             <TapInactiveWarning tap={tap} />
 
-            <div className="row mt-3">
-                <div className="col-md-12">
-                    <div className="card">
-                        <div className="card-body">
+            <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                    <div className="fi-card">
+                        <div className="fi-card-body">
                             <h3>Chart</h3>
 
                             <TapMetricsChartProxy type={metricType} name={metricName} tapUuid={tap.uuid} />

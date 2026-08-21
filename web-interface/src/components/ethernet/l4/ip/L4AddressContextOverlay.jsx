@@ -53,7 +53,7 @@ export default function L4AddressContextOverlay(props) {
 
   const asn = () => {
     if (!address.geo || !address.geo.asn_name) {
-      return <span className="text-muted">n/a</span>
+      return <span className="fi-text-muted">n/a</span>
     }
 
     return address.geo.asn_name + " (" + address.geo.asn_number + ")";
@@ -61,7 +61,7 @@ export default function L4AddressContextOverlay(props) {
 
   const country = () => {
     if (!address.geo || !address.geo.country_code) {
-      return <span className="text-muted">n/a</span>
+      return <span className="fi-text-muted">n/a</span>
     }
 
     return countries.getName(address.geo.country_code, "en", {select: "official"}) + " (" + address.geo.country_code +")";
@@ -69,7 +69,7 @@ export default function L4AddressContextOverlay(props) {
 
   const city = () => {
     if (!address.geo || !address.geo.city) {
-      return <span className="text-muted">n/a</span>
+      return <span className="fi-text-muted">n/a</span>
     }
 
     return address.geo.city;
@@ -95,7 +95,7 @@ export default function L4AddressContextOverlay(props) {
             </div>
 
             <div className="context-overlay-actions">
-              <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)} className="btn btn-sm btn-outline-primary">
+              <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)} className="fi-btn fi-btn-sm fi-btn-ghost">
                 Open Address Details
               </a>
             </div>
@@ -115,7 +115,7 @@ export default function L4AddressContextOverlay(props) {
                 <dd>{asn()}</dd>
                 <dt>ASN Domain:</dt>
                 <dd>{address.geo && address.geo.asn_domain ? address.geo.asn_domain :
-                    <span className="text-muted">n/a</span>}</dd>
+                    <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>Country:</dt>
                 <dd>{country()}</dd>
                 <dt>City:</dt>
@@ -124,7 +124,7 @@ export default function L4AddressContextOverlay(props) {
             </div>
 
             <div className="context-overlay-actions">
-              <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)} className="btn btn-sm btn-outline-primary">
+              <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)} className="fi-btn fi-btn-sm fi-btn-ghost">
                 Open Address Details
               </a>
             </div>
@@ -148,7 +148,7 @@ export default function L4AddressContextOverlay(props) {
           </div>
 
           <div className="context-overlay-actions">
-            <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)} className="btn btn-sm btn-outline-primary">
+            <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)} className="fi-btn fi-btn-sm fi-btn-ghost">
               Open Address Details
             </a>
           </div>

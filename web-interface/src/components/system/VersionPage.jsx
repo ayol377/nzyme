@@ -8,16 +8,16 @@ function VersionPage () {
 
   return (
         <div>
-            <div className="row">
-                <div className="col-md-12">
+            <div className="fi-row">
+                <div className="fi-col-12">
                     <h1>Version</h1>
                 </div>
             </div>
 
-            <div className="row">
-                <div className="col-md-12">
-                    <div className="card">
-                        <div className="card-body">
+            <div className="fi-row">
+                <div className="fi-col-12">
+                    <div className="fi-card">
+                        <div className="fi-card-body">
                             <Versioncheck />
                         </div>
                     </div>

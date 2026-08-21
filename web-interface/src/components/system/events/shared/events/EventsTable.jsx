@@ -15,12 +15,12 @@ function EventsTable(props) {
   }
 
   if (events.events.length === 0) {
-    return <div className="alert alert-info mt-1 mb-0">No events found.</div>
+    return <div className="fi-note fi-note-info fi-mt-1 fi-mb-0">No events found.</div>
   }
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Timestamp</th>

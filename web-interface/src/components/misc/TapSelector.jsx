@@ -4,6 +4,7 @@ import TapsService from "../../services/TapsService";
 import {TapContext} from "../../App";
 import {arraysAreEqual} from "../../util/Tools";
 import useSelectedTenant from "../system/tenantselector/useSelectedTenant";
+import {Button, Input} from "../../ds-ext";
 
 export const enableTapSelector = (ctx) => {
   if(ctx) {
@@ -33,7 +34,7 @@ function TapSelectorCheckbox({checked, indeterminate, onToggle}) {
   return (
     <input ref={ref}
            type="checkbox"
-           className="form-check-input tap-selector-check"
+           className="fi-checkbox"
            checked={!!checked}
            onChange={onToggle}
            onClick={(e) => e.stopPropagation()} />
@@ -163,7 +164,7 @@ function TapSelector() {
               setButtonText("1 Tap Selected");
             }
           } else {
-            setButtonText(<span className="text-warning"><i className="fa-solid fa-triangle-exclamation text-warning"></i> No Taps Selected</span>);
+            setButtonText(<span className="fi-text-warn"><i className="fa-solid fa-triangle-exclamation fi-text-warn"></i> No Taps Selected</span>);
           }
         }
       }
@@ -439,67 +440,51 @@ function TapSelector() {
   const padLeft = (level) => ({paddingLeft: 12 + level * 18});
 
   const renderTapRow = (tap, level) => (
-    <div key={"tap:" + tap.uuid} className="tap-selector-row" style={padLeft(level)}>
-      <span className="tap-selector-caret" />
+    <div key={"tap:" + tap.uuid} className="fi-tapsel-row" style={padLeft(level)}>
+      <span className="fi-tapsel-caret" />
       <TapSelectorCheckbox checked={isTapChecked(tap.uuid)} indeterminate={false} onToggle={() => toggleTap(tap.uuid)} />
-      <span className="tap-selector-rowlabel" role="button" onClick={() => toggleTap(tap.uuid)}>
-          {tap.name}
-        {!tap.is_online ? <span className="text-warning"> (Offline)</span> : null}
-        </span>
+      <span className="fi-tapsel-label" role="button" onClick={() => toggleTap(tap.uuid)}>
+        {tap.name}
+        {!tap.is_online ? <span className="fi-tapsel-offline"> (offline)</span> : null}
+      </span>
     </div>
   );
 
   if (!tapContext.selectorEnabled) {
     return (
-      <div className="dropdown" title="No tap selection required on this page">
-        <button className="btn btn-outline-secondary" type="button" disabled={true}>
-          No Tap Selection Required
-        </button>
+      <div className="fi-dropdown" title="No tap selection required on this page">
+        <Button variant="ghost" disabled={true}>No tap selection required</Button>
       </div>
     )
   }
 
   if (availableTaps === null || selectedTaps === null || preSelectedTaps === null) {
     return (
-      <div className="dropdown">
-        <button className="btn btn-outline-secondary dropdown-toggle" type="button" disabled={true}>
-          <i className="fa-solid fa-spinner fa-spin-pulse fa-sm"></i> Tap Selector Loading
-        </button>
+      <div className="fi-dropdown">
+        <Button variant="ghost" disabled={true} icon={<i className="fa-solid fa-spinner fa-spin-pulse fa-sm" />}>
+          Loading taps
+        </Button>
       </div>
     )
   }
 
   return (
     <React.Fragment>
-      <style>{`
-        .tap-selector-menu { min-width: 300px; max-width: 380px; padding-top: 8px; padding-bottom: 8px; }
-        .tap-selector-row { display: flex; align-items: center; gap: 8px; padding: 5px 12px; white-space: nowrap; }
-        .tap-selector-row:hover { background: rgba(0, 0, 0, .06); }
-        .tap-selector-caret { flex: 0 0 16px; width: 16px; text-align: center; color: #9aa0a6; cursor: default; }
-        .tap-selector-caret-btn { cursor: pointer; }
-        .tap-selector-check { flex: 0 0 auto; margin: 0; cursor: pointer; }
-        .tap-selector-rowlabel { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-        .tap-selector-locname { font-weight: 600; }
-        .tap-selector-muted { color: #9aa0a6; }
-        .tap-selector-meta { color: #9aa0a6; font-size: .8em; flex: 0 0 auto; }
-        .tap-selector-scroll { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
-      `}</style>
-      <div className="dropdown">
-        <button className="btn btn-outline-secondary dropdown-toggle"
-                type="button"
-                aria-expanded="false"
-                data-bs-auto-close="false"
+      <div className="fi-dropdown">
+        <Button variant={show ? "light" : "ghost"}
+                aria-expanded={show}
                 onClick={toggleMenu}
                 disabled={availableTaps.length === 0}>
-          {buttonText}{' '}
-          {hasSelectedOfflineTap ? <i className="fa-solid fa-triangle-exclamation text-warning"></i> : null }
-        </button>
-        <ul className="dropdown-menu tap-selector-menu" style={{display: show ? "block" : "none"}}>
+          {buttonText}
+          {hasSelectedOfflineTap
+            ? <i className="fa-solid fa-triangle-exclamation fi-tapsel-offline" title="A selected tap is offline" />
+            : null}
+        </Button>
+        <ul className="fi-menu fi-tapsel-menu" data-align="start" style={{display: show ? "block" : "none", listStyle: "none", margin: 0}}>
           {/* Filter */}
-          <li style={{padding: "0 12px 8px"}}>
-            <input ref={searchRef}
+          <li style={{padding: "0 4px 8px"}}>
+            <Input ref={searchRef}
                    type="text"
-                   className="form-control form-control-sm"
                    placeholder="Filter taps, floors, locations…"
                    value={filter}
                    onChange={(e) => setFilter(e.target.value)}
@@ -508,25 +493,25 @@ function TapSelector() {
 
           {/* All taps master toggle */}
           <li>
-            <div className="tap-selector-row" style={padLeft(0)}>
-              <span className="tap-selector-caret" />
+            <div className="fi-tapsel-row" style={padLeft(0)}>
+              <span className="fi-tapsel-caret" />
               <TapSelectorCheckbox checked={masterState.checked} indeterminate={masterState.indeterminate} onToggle={toggleAllTaps} />
-              <span className="tap-selector-rowlabel tap-selector-locname" role="button" onClick={toggleAllTaps}>
-                All Taps
+              <span className="fi-tapsel-label fi-tapsel-name" role="button" onClick={toggleAllTaps}>
+                All taps
               </span>
-              <span className="tap-selector-meta">{allUuids.length}</span>
+              <span className="fi-tapsel-meta">{allUuids.length}</span>
             </div>
           </li>
 
-          <li><hr className="dropdown-divider" /></li>
+          <li><div className="fi-menu-sep" /></li>
 
           {/* Location -> Floor -> Tap tree */}
           <li>
-            <div className="tap-selector-scroll">
+            <div className="fi-tapsel-scroll">
               {filteredGroups.length === 0 ? (
-                <div className="tap-selector-row" style={{...padLeft(0), color: "#9aa0a6"}}>
-                  <span className="tap-selector-caret" />
-                  <span className="tap-selector-rowlabel">{filterActive ? "No matches" : "No taps configured"}</span>
+                <div className="fi-tapsel-row fi-tapsel-muted" style={padLeft(0)}>
+                  <span className="fi-tapsel-caret" />
+                  <span className="fi-tapsel-label">{filterActive ? "No matches" : "No taps configured"}</span>
                 </div>
               ) : filteredGroups.map((loc) => {
                 const locState = groupCheckState(loc.uuids);
@@ -537,19 +522,19 @@ function TapSelector() {
                 return (
                   <React.Fragment key={loc.key}>
                     {/* Location header */}
-                    <div className="tap-selector-row" style={padLeft(0)}>
-                        <span className="tap-selector-caret tap-selector-caret-btn" onClick={() => toggleExpanded(loc.key)}>
+                    <div className="fi-tapsel-row" style={padLeft(0)}>
+                        <span className="fi-tapsel-caret fi-tapsel-caret-btn" onClick={() => toggleExpanded(loc.key)}>
                           <i className={"fa-solid " + (locOpen ? "fa-chevron-down" : "fa-chevron-right")} style={{fontSize: ".75em"}} />
                         </span>
                       <TapSelectorCheckbox checked={locState.checked} indeterminate={locState.indeterminate} onToggle={() => toggleGroup(loc.uuids)} />
-                      <span className={"tap-selector-rowlabel " + (loc.isNoLocation ? "fst-italic tap-selector-muted" : "tap-selector-locname")}
+                      <span className={"fi-tapsel-label " + (loc.isNoLocation ? "fi-tapsel-muted" : "fi-tapsel-name")}
                             role="button" onClick={() => toggleExpanded(loc.key)}>
-                          <i className="fa-solid fa-location-dot" style={{marginRight: 6, color: "#9aa0a6"}} />
+                          <i className="fa-solid fa-location-dot fi-tapsel-icon" />
                         {locName}
                         </span>
-                      <span className="tap-selector-meta">{loc.total}</span>
+                      <span className="fi-tapsel-meta">{loc.total}</span>
                       {loc.offlineCount > 0
-                        ? <i className="fa-solid fa-triangle-exclamation text-warning" style={{marginLeft: 6}} title={loc.offlineCount + " offline"} />
+                        ? <i className="fa-solid fa-triangle-exclamation fi-tapsel-offline" style={{marginLeft: 6}} title={loc.offlineCount + " offline"} />
                         : null}
                     </div>
 
@@ -561,18 +546,18 @@ function TapSelector() {
                           const flOpen = isExpanded(floor.key);
                           return (
                             <React.Fragment key={floor.key}>
-                              <div className="tap-selector-row" style={padLeft(1)}>
-                                      <span className="tap-selector-caret tap-selector-caret-btn" onClick={() => toggleExpanded(floor.key)}>
+                              <div className="fi-tapsel-row" style={padLeft(1)}>
+                                      <span className="fi-tapsel-caret fi-tapsel-caret-btn" onClick={() => toggleExpanded(floor.key)}>
                                         <i className={"fa-solid " + (flOpen ? "fa-chevron-down" : "fa-chevron-right")} style={{fontSize: ".75em"}} />
                                       </span>
                                 <TapSelectorCheckbox checked={flState.checked} indeterminate={flState.indeterminate} onToggle={() => toggleGroup(floor.uuids)} />
-                                <span className="tap-selector-rowlabel" role="button" onClick={() => toggleExpanded(floor.key)}>
-                                        <i className="fa-solid fa-layer-group" style={{marginRight: 6, color: "#9aa0a6"}} />
+                                <span className="fi-tapsel-label" role="button" onClick={() => toggleExpanded(floor.key)}>
+                                        <i className="fa-solid fa-layer-group fi-tapsel-icon" />
                                   {floor.label}
                                       </span>
-                                <span className="tap-selector-meta">{floor.taps.length}</span>
+                                <span className="fi-tapsel-meta">{floor.taps.length}</span>
                                 {floor.offlineCount > 0
-                                  ? <i className="fa-solid fa-triangle-exclamation text-warning" style={{marginLeft: 6}} title={floor.offlineCount + " offline"} />
+                                  ? <i className="fa-solid fa-triangle-exclamation fi-tapsel-offline" style={{marginLeft: 6}} title={floor.offlineCount + " offline"} />
                                   : null}
                               </div>
                               {flOpen ? floor.taps.map((t) => renderTapRow(t, 2)) : null}
@@ -583,15 +568,15 @@ function TapSelector() {
                         {/* Floor-less taps inside a location that also has real floors */}
                         {loc.showNoFloorSection ? (
                           <React.Fragment>
-                            <div className="tap-selector-row" style={padLeft(1)}>
-                                    <span className="tap-selector-caret tap-selector-caret-btn" onClick={() => toggleExpanded(loc.noFloorKey)}>
+                            <div className="fi-tapsel-row" style={padLeft(1)}>
+                                    <span className="fi-tapsel-caret fi-tapsel-caret-btn" onClick={() => toggleExpanded(loc.noFloorKey)}>
                                       <i className={"fa-solid " + (isExpanded(loc.noFloorKey) ? "fa-chevron-down" : "fa-chevron-right")} style={{fontSize: ".75em"}} />
                                     </span>
                               <TapSelectorCheckbox checked={looseState.checked} indeterminate={looseState.indeterminate} onToggle={() => toggleGroup(loc.looseUuids)} />
-                              <span className="tap-selector-rowlabel fst-italic tap-selector-muted" role="button" onClick={() => toggleExpanded(loc.noFloorKey)}>
+                              <span className="fi-tapsel-label fi-tapsel-muted" role="button" onClick={() => toggleExpanded(loc.noFloorKey)}>
                                       No floor
                                     </span>
-                              <span className="tap-selector-meta">{loc.looseTaps.length}</span>
+                              <span className="fi-tapsel-meta">{loc.looseTaps.length}</span>
                             </div>
                             {isExpanded(loc.noFloorKey) ? loc.looseTaps.map((t) => renderTapRow(t, 2)) : null}
                           </React.Fragment>
@@ -607,10 +592,10 @@ function TapSelector() {
             </div>
           </li>
 
-          <li className="tap-selector-actions" style={{padding: "8px 12px 0"}}>
-            <button className="btn btn-primary btn-sm tap-selector-select w-100" onClick={onSelectTaps}>
-              Select Taps
-            </button>
+          <li style={{padding: "8px 4px 0"}}>
+            <Button variant="light" onClick={onSelectTaps} style={{width: "100%", justifyContent: "center"}}>
+              Select taps
+            </Button>
           </li>
         </ul>
       </div>

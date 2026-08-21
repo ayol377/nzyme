@@ -35,7 +35,7 @@ function SessionsTable(props) {
 
   if (sessions.sessions.length === 0) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           No active sessions.
         </div>
     )
@@ -43,7 +43,7 @@ function SessionsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Username</th>

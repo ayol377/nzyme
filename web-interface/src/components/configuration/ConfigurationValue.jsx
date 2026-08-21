@@ -6,7 +6,7 @@ function ConfigurationValue (props) {
       return (
                 <React.Fragment>
                     <i>{props.value}</i>{' '}
-                    <strong className="text-danger">(restart required)</strong>
+                    <strong className="fi-text-danger">(restart required)</strong>
                 </React.Fragment>
       )
     } else {
@@ -20,7 +20,7 @@ function ConfigurationValue (props) {
         return (
                     <React.Fragment>
                         <i>(none)</i>{' '}
-                        <strong className="text-danger">(required setting)</strong>
+                        <strong className="fi-text-danger">(required setting)</strong>
                     </React.Fragment>
         )
       } else {

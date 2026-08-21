@@ -6,7 +6,7 @@ function LoginFailedMessage(props) {
   const message = props.message;
 
   if (show) {
-    return <div className="alert alert-warning">{message}</div>
+    return <div className="fi-note fi-note-warn">{message}</div>
   }
 
   return null;

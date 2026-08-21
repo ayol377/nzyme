@@ -4,7 +4,7 @@ import numeral from "numeral";
 export default function LongDistance({ feet }) {
 
   if (feet === null) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   const FEET_PER_MILE = 5280;

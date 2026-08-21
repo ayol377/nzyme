@@ -37,21 +37,21 @@ export default function DNSNumbers() {
 
   return (
         <React.Fragment>
-            <div className="col-md-4">
+            <div className="fi-col-4">
                 <NumberCard title="Queries &amp; Responses"
                             setTimeRange={setPacketsTimeRange}
                             timeRange={packetsTimeRange}
                             value={packets} />
             </div>
 
-            <div className="col-md-4">
+            <div className="fi-col-4">
                 <ByteSizeCard title="Traffic"
                               setTimeRange={setTrafficTimeRange}
                               timeRange={trafficTimeRange}
                               value={traffic} />
             </div>
 
-            <div className="col-md-4">
+            <div className="fi-col-4">
                 <NumberCard title="NXDOMAIN Answers"
                             helpLink="https://go.nzyme.org/ethernet-dns-nxdomain"
                             setTimeRange={setNxdomainsTimeRange}

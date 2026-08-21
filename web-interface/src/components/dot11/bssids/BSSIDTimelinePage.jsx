@@ -91,7 +91,7 @@ export default function BSSIDTimelinePage() {
 
   if (notFound) {
     return (
-      <div className="alert alert-warning">BSSID not found. It may have been retention-cleaned.</div>
+      <div className="fi-note fi-note-warn">BSSID not found. It may have been retention-cleaned.</div>
     )
   }
 
@@ -101,33 +101,33 @@ export default function BSSIDTimelinePage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-10">
+      <div className="fi-row">
+        <div className="fi-col-10">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
-              <li className="breadcrumb-item">{bssid.summary.bssid.address}</li>
-              <li className="breadcrumb-item active" aria-current="page">Timeline</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
+              <li className="fi-breadcrumb-item">{bssid.summary.bssid.address}</li>
+              <li className="fi-breadcrumb-item active" aria-current="page">Timeline</li>
             </ol>
           </nav>
         </div>
-        <div className="col-md-2">
-          <a href="https://go.nzyme.org/wifi-timelines" className="btn btn-outline-secondary float-end" target="_blank">
+        <div className="fi-col-2">
+          <a href="https://go.nzyme.org/wifi-timelines" className="fi-btn fi-btn-ghost fi-float-end" target="_blank">
             Help
           </a>
         </div>
       </div>
 
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <SectionMenuBar items={BSSID_MENU_ITEMS(bssid.summary.bssid.address)}
                           activeRoute={ApiRoutes.DOT11.NETWORKS.BSSIDS.TIMELIME(bssid.summary.bssid.address) }/>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
           <h1>
             BSSID &quot;{bssid.summary.bssid.address} ({bssid.summary.bssid.oui ? bssid.summary.bssid.oui : "Unknown Vendor"})&quot;
             Timeline
@@ -135,10 +135,10 @@ export default function BSSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Filters"
                                      slim={true}
                                      timeRange={timeRange}
@@ -150,10 +150,10 @@ export default function BSSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Taps" slim={true} />
 
               <p>The following taps observed the BSSID in the selected timeframe:</p>
@@ -164,10 +164,10 @@ export default function BSSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-5">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-5">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="SSIDs" slim={true} />
 
               <p>SSIDs advertised by the BSSID in the selected timeframe:</p>
@@ -177,9 +177,9 @@ export default function BSSIDTimelinePage() {
           </div>
         </div>
 
-        <div className="col-7">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-7">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Fingerprints" slim={true} />
 
               <p>Fingerprints of the BSSID in the selected timeframe:</p>
@@ -190,10 +190,10 @@ export default function BSSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Activity Histogram"
                                      slim={true}
                                      refreshAction={() => setRevision(new Date())} />
@@ -204,10 +204,10 @@ export default function BSSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Events"
                                      slim={true}
                                      refreshAction={() => setRevision(new Date())} />

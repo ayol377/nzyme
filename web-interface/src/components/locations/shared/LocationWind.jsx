@@ -29,7 +29,7 @@ export default function LocationWind({environment}) {
   }
 
   if (!environment || (environment.wind_speed === null && environment.wind_gust === null)) {
-    return <span className="text-muted">no wind data</span>
+    return <span className="fi-text-muted">no wind data</span>
   }
 
   return <span>{describeWind(environment.wind_speed, environment.wind_gust)}</span>

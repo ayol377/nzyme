@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { Modal } from '../../../ds-ext'
 import DefaultValue from './DefaultValue'
 import RestartRequired from './RestartRequired'
 import ConfigurationInputField from './ConfigurationInputField'
@@ -17,6 +18,7 @@ function ConfigurationModal (props) {
   const [changeWarningAck, setChangeWarningAck] = useState(false)
 
   const [inputValue, setInputValue] = useState(props.config.value)
+  const [open, setOpen] = useState(false)
 
   const config = props.config
 
@@ -133,26 +135,38 @@ function ConfigurationModal (props) {
   }, [setLocalRevision])
 
   if (disabled) {
-    return <span className="text-muted" title={disabledTitle ? disabledTitle : "Value cannot be edited."}>Edit</span>
+    return <span className="fi-text-muted" title={disabledTitle ? disabledTitle : "Value cannot be edited."}>Edit</span>
+  }
+
+  const close = () => {
+    resetOnCancel()
+    setOpen(false)
   }
 
   return (
         <React.Fragment>
-            <a href="#"
-               data-bs-toggle="modal"
-               data-bs-target={'#configuration-dialog-' + key}>
+            <a href="#" onClick={(e) => { e.preventDefault(); setOpen(true) }}>
                 Edit
             </a>
 
-            <div className="modal configuration-dialog" id={'configuration-dialog-' + key}
-                 data-bs-keyboard="false" data-bs-backdrop="static" tabIndex="-1">
-                <div className="modal-dialog">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title">Edit Configuration Value</h5>
-                        </div>
+            <Modal open={open}
+                   onClose={close}
+                   title="Edit configuration value"
+                   footer={
+                     <React.Fragment>
+                       <ConfigurationCloseButton
+                           submitting={formSubmitting}
+                           submittedSuccessfully={formSubmittedSuccessfully}
+                           onClick={close} />
 
-                        <div className="modal-body">
+                       <ConfigurationSubmitButton
+                           onClick={updateValue}
+                           disabled={formDisabled}
+                           submitting={formSubmitting}
+                           submittedSuccessfully={formSubmittedSuccessfully}
+                           onFinishedClick={() => { resetOnFinish(); setOpen(false) }} />
+                     </React.Fragment>
+                   }>
                             <InputLabel config={props.config} />
 
                             <ConfigurationInputField
@@ -164,7 +178,7 @@ function ConfigurationModal (props) {
                                 setValue={setInputValue}
                                 disabled={inputDisabled} />
 
-                            <div className="form-text">
+                            <div className="fi-help">
                                 <DefaultValue value={props.config.default_value} />
                             </div>
 
@@ -176,24 +190,7 @@ function ConfigurationModal (props) {
                                 configKey={key}
                                 changeWarningAck={changeWarningAck}
                                 setChangeWarningAck={setChangeWarningAck} />
-                        </div>
-
-                        <div className="modal-footer">
-                            <ConfigurationCloseButton
-                                submitting={formSubmitting}
-                                submittedSuccessfully={formSubmittedSuccessfully}
-                                onClick={resetOnCancel} />
-
-                            <ConfigurationSubmitButton
-                                onClick={updateValue}
-                                disabled={formDisabled}
-                                submitting={formSubmitting}
-                                submittedSuccessfully={formSubmittedSuccessfully}
-                                onFinishedClick={resetOnFinish} />
-                        </div>
-                    </div>
-                </div>
-            </div>
+            </Modal>
         </React.Fragment>
   )
 }

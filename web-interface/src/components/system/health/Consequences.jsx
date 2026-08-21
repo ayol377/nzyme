@@ -42,7 +42,7 @@ function Consequences(props) {
 
   if (consequences.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           This section will show consequences and resolution steps in case of illuminated indicators above.
         </div>
     )

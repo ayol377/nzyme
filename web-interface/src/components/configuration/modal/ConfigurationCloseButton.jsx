@@ -1,21 +1,28 @@
 import React from 'react'
+import { useDialog } from '../../../ds-ext'
 
 // ATTENTION: This component is not only used in the default configuration modals.
 
 function ConfigurationCloseButton (props) {
+  const dialog = useDialog()
+
   if (props.submittedSuccessfully) {
     return null
-  } else {
-    return (
-            <button type="button"
-                    className="btn btn-secondary"
-                    data-bs-dismiss="modal"
-                    onClick={props.onClick}
-                    disabled={props.submitting}>
-                Cancel
-            </button>
-    )
   }
+
+  const onClick = () => {
+    if (props.onClick) props.onClick()
+    if (dialog) dialog.close()
+  }
+
+  return (
+    <button type="button"
+            className="fi-btn fi-btn-ghost"
+            onClick={onClick}
+            disabled={props.submitting}>
+      Cancel
+    </button>
+  )
 }
 
 export default ConfigurationCloseButton

@@ -48,30 +48,30 @@ function TapDetailsPage () {
 
   return (
     <div>
-      <div className="row">
+      <div className="fi-row">
 
-        <div className="col-md-8">
+        <div className="fi-col-8">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={Routes.SYSTEM.TAPS.INDEX}>Taps</a></li>
-              <li className="breadcrumb-item active" aria-current="page">{tap.name}</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.TAPS.INDEX}>Taps</a></li>
+              <li className="fi-breadcrumb-item active" aria-current="page">{tap.name}</li>
             </ol>
           </nav>
         </div>
 
-        <div className="col-md-4">
-          <span className="float-end">
-            <a className="btn btn-secondary" href={Routes.SYSTEM.TAPS.INDEX}>Back</a>
+        <div className="fi-col-4">
+          <span className="fi-float-end">
+            <a className="fi-btn fi-btn-ghost" href={Routes.SYSTEM.TAPS.INDEX}>Back</a>
             {' '}
-            <a className="btn btn-primary" href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.DETAILS(tap.organization_id, tap.tenant_id, tap.uuid)}>
+            <a className="fi-btn fi-btn-light" href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.DETAILS(tap.organization_id, tap.tenant_id, tap.uuid)}>
               Tap Details &amp; Keys
             </a>
           </span>
         </div>
       </div>
 
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h1>Tap &quot;{tap.name}&quot;</h1>
         </div>
       </div>
@@ -79,13 +79,13 @@ function TapDetailsPage () {
       <TapInactiveWarning tap={tap} />
       <TapClockWarning tap={tap} />
 
-      <div className="row mt-3">
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Throughput</h3>
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Throughput</dt>
                 <dd>
                   {tap.active ? byteAverageToMbit(tap.processed_bytes.average) : "n/a" }{' '}
@@ -99,12 +99,12 @@ function TapDetailsPage () {
           </div>
         </div>
 
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Metrics</h3>
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>CPU Load</dt>
                 <dd>{tap.active ? numeral(tap.cpu_load).format('0.0') + "%" : "n/a"}</dd>
 
@@ -118,12 +118,12 @@ function TapDetailsPage () {
           </div>
         </div>
 
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Details</h3>
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Last Report</dt>
                 <dd>
                   {tap.last_report ?
@@ -147,10 +147,10 @@ function TapDetailsPage () {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Throughput</h3>
 
               <TapMetricsChartProxy type="gauge" name="system.captures.throughput_bit_sec" tapUuid={tap.uuid} />
@@ -160,10 +160,10 @@ function TapDetailsPage () {
       </div>
 
       { tap.rpi ?
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>CPU Temperature</h3>
 
               <TapMetricsChartProxy type="gauge" name="rpi.temperature" tapUuid={tap.uuid} />
@@ -173,10 +173,10 @@ function TapDetailsPage () {
       </div>
       : null }
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Engagement Interface Logs"
                                      slim={true}
                                      helpLink="https://go.nzyme.org/engagement-interfaces"/>
@@ -190,20 +190,20 @@ function TapDetailsPage () {
       </div>
 
       { tap.location_id || (tap.latitude && tap.longitude) ?
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Location" slim={true}/>
-              <dl className="mb-1 tap-location-details">
+              <dl className="fi-mb-1 tap-location-details">
                 <dt>Location</dt>
                 <dd>
-                  {tap.location_id && tap.location_name ? tap.location_name : <span className="text-muted">n/a</span>}
+                  {tap.location_id && tap.location_name ? tap.location_name : <span className="fi-text-muted">n/a</span>}
                 </dd>
                 <dt>Floor</dt>
                 <dd>
                   {tap.location_id && tap.location_name && tap.floor_id && tap.floor_name ? tap.floor_name
-                    : <span className="text-muted">n/a</span>}
+                    : <span className="fi-text-muted">n/a</span>}
                 </dd>
                 <dt>Latitude, Longitude</dt>
                 <dd><LatitudeLongitude latitude={tap.latitude} longitude={tap.longitude} skipAccuracy={true} /></dd>
@@ -220,10 +220,10 @@ function TapDetailsPage () {
         </div>
       </div> : null }
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Capture Configuration</h3>
 
               <CaptureConfiguration tap={tap} />
@@ -232,10 +232,10 @@ function TapDetailsPage () {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Buses &amp; Channels</h3>
 
               <Buses tap={tap} />
@@ -244,10 +244,10 @@ function TapDetailsPage () {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>802.11 / WiFi Channel Coverage</h3>
 
               <TapDot11CoverageMap tap={tap} />
@@ -256,10 +256,10 @@ function TapDetailsPage () {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Configuration</h3>
 
               <TapConfiguration configuration={tap.configuration} />

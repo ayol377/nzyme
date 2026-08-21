@@ -1,31 +1,30 @@
-import React from "react";
+import React from 'react'
+import { Dropdown, MenuItem } from '../../ds-ext'
 
-function LimitSelector(props) {
+const LIMITS = [10, 25, 50, 100]
 
-  const limit = props.limit;
-  const setLimit = props.setLimit;
-  const style = props.style;
-
-  const onSelect = (e, limit) => {
-    e.preventDefault();
-    setLimit(limit);
-  }
+function LimitSelector (props) {
+  const limit = props.limit
+  const setLimit = props.setLimit
+  const style = props.style
 
   return (
-      <div className="btn-group" style={style}>
-        <button className="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-          Limit: {limit}
-        </button>
-        <ul className="dropdown-menu">
-          <li><a className="dropdown-item" href="#" onClick={(e) => onSelect(e, 10)}>Limit 10</a></li>
-          <li><a className="dropdown-item" href="#" onClick={(e) => onSelect(e, 25)}>Limit 25</a></li>
-          <li><a className="dropdown-item" href="#" onClick={(e) => onSelect(e, 50)}>Limit 50</a></li>
-          <li><a className="dropdown-item" href="#" onClick={(e) => onSelect(e, 100)}>Limit 100</a></li>
-        </ul>
-      </div>
+    <span style={style}>
+      <Dropdown
+        trigger={({ open, toggle }) => (
+          <button className="fi-btn fi-btn-ghost fi-btn-sm" type="button" aria-expanded={open} onClick={toggle}>
+            Limit: {limit}
+          </button>
+        )}>
+        {({ close }) => LIMITS.map((l) => (
+          <MenuItem key={l} active={l === limit} onClick={() => { setLimit(l); close() }}>
+            Limit {l}
+          </MenuItem>
+        ))}
+      </Dropdown>
+    </span>
   )
-
 }
 
-export const DEFAULT_LIMIT = 10;
-export default LimitSelector;
+export const DEFAULT_LIMIT = 10
+export default LimitSelector

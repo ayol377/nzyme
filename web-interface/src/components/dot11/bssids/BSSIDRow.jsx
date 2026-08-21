@@ -68,7 +68,7 @@ function BSSIDRow(props) {
             <InfrastructureTypes types={bssid.infrastructure_types} setFilters={setFilters} />
           </td>
           <td>
-            { bssid.has_hidden_ssid_advertisements || bssid.advertised_ssid_names.length === 0 ? <span className="text-muted">&lt;hidden&gt;</span> : null }{ bssid.has_hidden_ssid_advertisements && bssid.advertised_ssid_names.length > 0 ? ", " : null }
+            { bssid.has_hidden_ssid_advertisements || bssid.advertised_ssid_names.length === 0 ? <span className="fi-text-muted">&lt;hidden&gt;</span> : null }{ bssid.has_hidden_ssid_advertisements && bssid.advertised_ssid_names.length > 0 ? ", " : null }
             <SSIDsList ssids={bssid.advertised_ssid_names} setFilters={setFilters} filterFields={BSSID_FILTER_FIELDS} filterFieldName="advertised_ssid" />
           </td>
           <td>
@@ -79,7 +79,7 @@ function BSSIDRow(props) {
                              value={bssid.client_count} />
           </td>
           <td><BSSIDSecurityProtocols bssid={bssid} setFilters={setFilters} /></td>
-          <td>{bssid.bssid.oui ? bssid.bssid.oui : <span className="text-muted">Unknown</span>}</td>
+          <td>{bssid.bssid.oui ? bssid.bssid.oui : <span className="fi-text-muted">Unknown</span>}</td>
           <td title={moment(bssid.last_seen).format()}>
             {moment(bssid.last_seen).fromNow()}
           </td>

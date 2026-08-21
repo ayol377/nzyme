@@ -109,17 +109,17 @@ export default function STUNConnectionDetailsPage() {
 
   const flows = () => {
     if (connection.flows === null || connection.flows.length === 0) {
-      return <div className="alert alert-info mb-0">No Negotiation Flows recorded.</div>
+      return <div className="fi-note fi-note-info fi-mb-0">No Negotiation Flows recorded.</div>
     }
 
     return (
-      <table className="table table-sm table-hover table-striped mb-4 mt-3">
+      <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
         <thead>
         <tr>
           <th><i className="fa fa-regular fa-circle-check" /></th>
-          <th className="hide-narrow">Source MAC</th>
+          <th className="fi-hide-narrow">Source MAC</th>
           <th>Source Address</th>
-          <th className="hide-narrow">Destination MAC</th>
+          <th className="fi-hide-narrow">Destination MAC</th>
           <th>Destination Address</th>
           <th title="Mapped Addresses">Mapped</th>
           <th title="Peer Addresses">Peer</th>
@@ -132,7 +132,7 @@ export default function STUNConnectionDetailsPage() {
           return (
             <tr key={i}>
               <td><STUNConnectionSuccessIndicator successful={f.successful} /></td>
-              <td className="hide-narrow">
+              <td className="fi-hide-narrow">
                 <InternalAddressOnlyWrapper
                   address={f.source}
                   inner={f.source ? <EthernetMacAddress addressWithContext={f.source.mac} withAssetLink withAssetName /> : null} />
@@ -140,7 +140,7 @@ export default function STUNConnectionDetailsPage() {
               <td>
                 <L4Address address={f.source} hidePort={true} />
               </td>
-              <td className="hide-narrow">
+              <td className="fi-hide-narrow">
                 <InternalAddressOnlyWrapper
                   address={f.destination}
                   inner={f.destination ? <EthernetMacAddress addressWithContext={f.destination.mac} withAssetLink withAssetName /> : null} />
@@ -151,7 +151,7 @@ export default function STUNConnectionDetailsPage() {
               <td><L4AddressList addresses={f.mapped_addresses} count={5} asList={true} /></td>
               <td><L4AddressList addresses={f.peer_addresses} count={5} asList={true} /></td>
               <td><L4AddressList addresses={f.relayed_addresses} count={5} asList={true} /></td>
-              <td>{f.bytes_exchanged === null ? <span className="text-muted">n/a</span> : numeral(f.bytes_exchanged).format("0b")}</td>
+              <td>{f.bytes_exchanged === null ? <span className="fi-text-muted">n/a</span> : numeral(f.bytes_exchanged).format("0b")}</td>
             </tr>
           )
         })}
@@ -166,38 +166,38 @@ export default function STUNConnectionDetailsPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-10">
+      <div className="fi-row">
+        <div className="fi-col-10">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={ApiRoutes.ETHERNET.NAT.TRAVERSAL.STUN_CONNECTIONS.INDEX}>STUN Connections</a></li>
-              <li className="breadcrumb-item">Connections</li>
-              <li className="breadcrumb-item active" aria-current="page">{negotiationKey}</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.NAT.TRAVERSAL.STUN_CONNECTIONS.INDEX}>STUN Connections</a></li>
+              <li className="fi-breadcrumb-item">Connections</li>
+              <li className="fi-breadcrumb-item active" aria-current="page">{negotiationKey}</li>
             </ol>
           </nav>
         </div>
-        <div className="col-2">
-          <a href={ApiRoutes.ETHERNET.NAT.TRAVERSAL.STUN_CONNECTIONS.INDEX} className="btn btn-primary float-end">
+        <div className="fi-col-2">
+          <a href={ApiRoutes.ETHERNET.NAT.TRAVERSAL.STUN_CONNECTIONS.INDEX} className="fi-btn fi-btn-light fi-float-end">
             Back
           </a>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
           <h1>
             STUN Connection {<FullCopyShortenedId value={negotiationKey} />}
           </h1>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Details" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Negotiation Key</dt>
                 <dd className="machine-data">{connection.negotiation_key}</dd>
                 <dt>Transport</dt>
@@ -213,12 +213,12 @@ export default function STUNConnectionDetailsPage() {
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Source &amp; Destination" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Bytes Exchanged</dt>
                 <dd>{numeral(connection.bytes_exchanged).format("0b")}</dd>
                 <dt>Client Address</dt>
@@ -246,12 +246,12 @@ export default function STUNConnectionDetailsPage() {
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Metadata" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Initiated At</dt>
                 <dd>
                   {moment(connection.first_seen).format()} ({moment(connection.first_seen).fromNow()})
@@ -272,10 +272,10 @@ export default function STUNConnectionDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Mapped Addresses" />
 
               <L4AddressList addresses={connection.mapped_addresses} count={15} asList={true} />
@@ -283,9 +283,9 @@ export default function STUNConnectionDetailsPage() {
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Peer Addresses" />
 
               <L4AddressList addresses={connection.peer_addresses} count={15} asList={true} />
@@ -293,9 +293,9 @@ export default function STUNConnectionDetailsPage() {
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Relayed Addresses" />
 
               <L4AddressList addresses={connection.relayed_addresses} count={15} asList={true} />
@@ -305,10 +305,10 @@ export default function STUNConnectionDetailsPage() {
       </div>
 
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Summary" />
 
               {summarizeNegotiation(connection)}
@@ -317,10 +317,10 @@ export default function STUNConnectionDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Negotiation Flows" />
 
               {flows()}

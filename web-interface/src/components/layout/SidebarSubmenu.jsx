@@ -1,42 +1,39 @@
-import React from 'react'
+import React, { useState } from 'react'
 
+/** Collapsible sidebar section. Previously Bootstrap's collapse plugin;
+ *  now plain React state, seeded open when the current path is inside the
+ *  section so deep links land with their section already expanded. */
 function SidebarSubmenu (props) {
+  const { show, subhref, icon, title, children } = props
 
-  const show = props.show;
+  const insideSection = (window.location.pathname === '/' && subhref === '/') ||
+    (subhref !== '/' && window.location.pathname.startsWith(subhref))
+
+  const [open, setOpen] = useState(insideSection)
 
   if (!show) {
-    return null;
+    return null
   }
 
-  let className = 'nav-link'
-  let expanded = ''
-  if ((window.location.pathname === '/' && props.subhref === '/') || (props.subhref !== '/' && window.location.pathname.startsWith(props.subhref))) {
-    className += ' nav-link-active'
-    expanded = 'show'
-  }
-
-  const id = props.subhref.replace(/[^a-zA-Z ]/g, '')
+  const id = 'submenu-' + subhref.replace(/[^a-zA-Z ]/g, '')
 
   return (
-        <li className="nav-item nav-item-submenu">
-            <ul className="submenu">
-                <li className="nav-item-submenu">
-                    <a href={'#submenu-' + id} data-bs-toggle="collapse" className={'submenu-headline ' + className}>
-                        <span className="nav-icon">
-                            {props.icon}
-                        </span>
+    <li className="fi-nav-group" data-open={open ? 'true' : undefined}>
+      <button
+        type="button"
+        className="fi-nav-link fi-nav-group-head"
+        data-active={insideSection ? 'true' : undefined}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        title={title}>
+        <span className="fi-nav-icon">{icon}</span>
+        <span className="fi-nav-label">{title}</span>
+        <span className="fi-nav-group-caret" aria-hidden="true">▾</span>
+      </button>
 
-                        {props.title}
-
-                        <i className="float-end fa-solid fa-angle-down" />
-                    </a>
-
-                    <ul className={'collapse nav flex-column ms-1 nav-submenu ' + expanded} id={'submenu-' + id}>
-                        {props.children}
-                    </ul>
-                </li>
-            </ul>
-        </li>
+      {open && <ul className="fi-nav-sub" id={id}>{children}</ul>}
+    </li>
   )
 }
 

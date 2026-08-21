@@ -46,7 +46,7 @@ export default function AssetDetailsAssetName({asset, setRevision}) {
     if (asset.name) {
       return <span className="context-name">{asset.name}</span>
     } else {
-      return <span className="text-muted">n/a</span>
+      return <span className="fi-text-muted">n/a</span>
     }
   }
 
@@ -69,20 +69,20 @@ export default function AssetDetailsAssetName({asset, setRevision}) {
 
     return (
         <>
-          <div className="input-group mt-2 mb-2">
-            <input type="text" className="form-control" id="new-asset-name" maxLength={12}
+          <div className="fi-inputgroup fi-mt-2 fi-mb-2">
+            <input type="text" className="fi-input" id="new-asset-name" maxLength={12}
                    value={newName} onChange={(e) => { setNewName(formatAssetName(e.target.value)) }} />
 
-            <button className="btn btn-sm btn-primary" type="button" disabled={isSaving} onClick={onSubmit}>
+            <button className="fi-btn fi-btn-sm fi-btn-light" type="button" disabled={isSaving} onClick={onSubmit}>
               {saveButtonText}
             </button>
 
-            <button className="btn btn-sm btn-secondary" type="button" onClick={toggleForm} disabled={isSaving}>
+            <button className="fi-btn fi-btn-sm fi-btn-ghost" type="button" onClick={toggleForm} disabled={isSaving}>
               Cancel
             </button>
           </div>
 
-          <p className="text-muted mb-0">Note that it can take a few seconds until the new name updates across the system.</p>
+          <p className="fi-text-muted fi-mb-0">Note that it can take a few seconds until the new name updates across the system.</p>
         </>
     )
   }

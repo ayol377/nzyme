@@ -9,7 +9,7 @@ function ChannelSelector(props) {
   const setFrequency = props.setFrequency;
 
   return (
-      <select className="form-select form-select-sm" style={{width: 215}}
+      <select className="fi-select fi-input-sm" style={{width: 215}}
               onChange={(e) => { setFrequency(parseInt(e.target.value, 10)); }}
               value={currentFrequency}>
         {frequencies.filter(f => f).map(function(frequency) {

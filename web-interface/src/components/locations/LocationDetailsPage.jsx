@@ -57,33 +57,33 @@ export default function LocationDetailsPage() {
 
   return (
     <>
-      <div className="row">
-        <div className="col-md-9">
+      <div className="fi-row">
+        <div className="fi-col-9">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={ApiRoutes.LOCATIONS.INDEX}>Locations</a></li>
-              <li className="breadcrumb-item active" aria-current="page">{location.name}</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.LOCATIONS.INDEX}>Locations</a></li>
+              <li className="fi-breadcrumb-item active" aria-current="page">{location.name}</li>
             </ol>
           </nav>
         </div>
-        <div className="col-md-3">
-              <span className="float-end">
-                <a className="btn btn-secondary" href={ApiRoutes.LOCATIONS.INDEX}>Back</a>
+        <div className="fi-col-3">
+              <span className="fi-float-end">
+                <a className="fi-btn fi-btn-ghost" href={ApiRoutes.LOCATIONS.INDEX}>Back</a>
               </span>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
           <h1>Location &quot;{location.name}&quot;</h1>
         </div>
       </div>
 
       { location.description ?
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Description" slim={true}/>
                 {location.description}
               </div>
@@ -91,10 +91,10 @@ export default function LocationDetailsPage() {
           </div>
         </div> : null }
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Coordinates" slim={true} />
 
               { location.latitude && location.longitude ?
@@ -104,7 +104,7 @@ export default function LocationDetailsPage() {
                              icon={locationIcon}
                            latitude={location.latitude}
                            longitude={location.longitude} />
-                  <dl className="mt-3 mb-0">
+                  <dl className="fi-mt-3 fi-mb-0">
                     <dt>Latitude, Longitude</dt>
                     <dd>
                       <LatitudeLongitude latitude={location.latitude}
@@ -112,27 +112,27 @@ export default function LocationDetailsPage() {
                                          skipAccuracy={true} />
                     </dd>
                   </dl>
-                </> : <span className="text-muted">No coordinates defined for this location.</span>}
+                </> : <span className="fi-text-muted">No coordinates defined for this location.</span>}
             </div>
           </div>
         </div>
       </div>
 
       { location.timezone ?
-        <div className="row mt-3">
+        <div className="fi-row fi-mt-3">
           <Clock title="Local Time" timezone={location.timezone} referenceTimezone={moment.tz.guess()} now={now} />
           <Clock title="Your Time" timezone={moment.tz.guess()} referenceTimezone={moment.tz.guess()} now={now} />
         </div> : null }
 
-      <div className="row mt-3">
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Current Weather Observation"
                                      helpLink="https://go.nzyme.org/environmental-monitoring"
                                      slim={true}/>
 
-              <dl className="mb-0 mt-2">
+              <dl className="fi-mb-0 fi-mt-2">
                 <dt>Condition</dt>
                 <dd><LocationWeatherCondition environment={location.environment} /></dd>
                 <dt>Temperature</dt>
@@ -145,9 +145,9 @@ export default function LocationDetailsPage() {
             </div>
           </div>
         </div>
-        <div className="col-md-8">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-8">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Environmental Alerts"
                                      helpLink="https://go.nzyme.org/environmental-monitoring"
                                      slim={true}/>
@@ -161,31 +161,31 @@ export default function LocationDetailsPage() {
       </div>
 
       { location.environment && location.environment.metar ?
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="METAR"
                                        helpLink="https://go.nzyme.org/environmental-monitoring"
                                        slim={true} />
 
-                <div className="metar mb-0">{location.environment.metar}</div>
+                <div className="metar fi-mb-0">{location.environment.metar}</div>
               </div>
             </div>
           </div>
         </div> : null }
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Taps" slim={true} />
 
               {(location.taps && location.taps.length > 0) ?
                 <>
-                  <p className="text-muted">The following taps are present at this location:</p>
+                  <p className="fi-text-muted">The following taps are present at this location:</p>
 
-                  <table className="table table-sm table-hover table-striped">
+                  <table className="fi-table fi-table-sm">
                     <thead>
                     <tr>
                       <th>Tap</th>
@@ -198,8 +198,8 @@ export default function LocationDetailsPage() {
                         <tr key={i}>
                           <td>{tap.name}</td>
                           <td>
-                            {tap.is_online ? <span className="text-success"><i className="fa fa-circle"></i> Online</span>
-                              : <span className="text-danger"><i className="fa fa-circle"></i> Offline</span>}
+                            {tap.is_online ? <span className="fi-text-ok"><i className="fa fa-circle"></i> Online</span>
+                              : <span className="fi-text-danger"><i className="fa fa-circle"></i> Offline</span>}
                           </td>
                         </tr>
                       )
@@ -207,24 +207,24 @@ export default function LocationDetailsPage() {
                     </tbody>
                   </table>
                 </>
-                : <div className="alert alert-info mb-0">No taps present at this location.</div> }
+                : <div className="fi-note fi-note-info fi-mb-0">No taps present at this location.</div> }
             </div>
           </div>
         </div>
       </div>
 
       <WithPermission permission="alerts_view">
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Detection Alerts at This Location" slim={true} />
 
-                <p className="text-muted">Last 15 active alerts. Note that not all alerts can be limited to a single location. Always check
+                <p className="fi-text-muted">Last 15 active alerts. Note that not all alerts can be limited to a single location. Always check
                 the alerts overview page for all alerts.</p>
 
                 { (location.alerts && location.alerts.length > 0) ?
-                <table className="table table-sm table-hover table-striped">
+                <table className="fi-table fi-table-sm">
                   <thead>
                   <tr>
                     <th>&nbsp;</th>
@@ -242,24 +242,24 @@ export default function LocationDetailsPage() {
                                            alert={alert} />
                   })}
                   </tbody>
-                </table> : <div className="alert alert-info mb-0">No active alerts at this location.</div> }
+                </table> : <div className="fi-note fi-note-info fi-mb-0">No active alerts at this location.</div> }
               </div>
             </div>
           </div>
         </div>
       </WithPermission>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Floors" slim={true} />
 
               {(location.floors && location.floors.length > 0) ?
                 <>
-                  <p className="text-muted">The following floors are configured for this location:</p>
+                  <p className="fi-text-muted">The following floors are configured for this location:</p>
 
-                  <table className="table table-sm table-hover table-striped">
+                  <table className="fi-table fi-table-sm">
                     <thead>
                     <tr>
                       <th>Number</th>
@@ -275,8 +275,8 @@ export default function LocationDetailsPage() {
                           <td>{floor.number}</td>
                           <td>{floor.name}</td>
                           <td>
-                            {floor.has_floor_plan ? <span><i className="fa-solid fa-circle-check text-success"></i> Yes</span>
-                              : <span><i className="fa-solid fa-triangle-exclamation text-warning"></i> No</span>}
+                            {floor.has_floor_plan ? <span><i className="fa-solid fa-circle-check fi-text-ok"></i> Yes</span>
+                              : <span><i className="fa-solid fa-triangle-exclamation fi-text-warn"></i> No</span>}
                           </td>
                           <td>{numeral(floor.tap_count).format()}</td>
                         </tr>
@@ -285,7 +285,7 @@ export default function LocationDetailsPage() {
                     </tbody>
                   </table>
                 </>
-                : <div className="alert alert-info mb-0">No floors configured for this location.</div> }
+                : <div className="fi-note fi-note-info fi-mb-0">No floors configured for this location.</div> }
             </div>
           </div>
         </div>

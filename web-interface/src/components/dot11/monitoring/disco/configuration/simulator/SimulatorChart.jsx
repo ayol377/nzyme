@@ -79,7 +79,7 @@ function SimulatorChart(props) {
 
   if (!histogram || anomalies === null || !tapUuid) {
     return (
-        <div className="mt-3">
+        <div className="fi-mt-3">
           <LoadingSpinner />
         </div>
     )
@@ -95,7 +95,7 @@ function SimulatorChart(props) {
             shapes={formatShapes(anomalies.anomalies)}
         />
 
-        <div className="mt-4">
+        <div className="fi-mt-4">
           <h4>Anomalies</h4>
 
           <AnomaliesTable anomalies={anomalies} />

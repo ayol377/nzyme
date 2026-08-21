@@ -43,10 +43,10 @@ export default function FloorSelector({locationId, floor, onFloorSelected}) {
   }
 
   return (
-    <div className="mt-3">
-      <label htmlFor="floor-select" className="form-label">Floor <small>Optional</small></label>
+    <div className="fi-mt-3">
+      <label htmlFor="floor-select" className="fi-label">Floor <small>Optional</small></label>
 
-      <select className="form-select"
+      <select className="fi-select"
               id="floor-select"
               value={selected}
               onChange={(e) => {

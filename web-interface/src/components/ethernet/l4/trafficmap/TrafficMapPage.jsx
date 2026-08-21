@@ -1,0 +1,322 @@
+import React, { useContext, useEffect, useState } from 'react'
+import numeral from 'numeral'
+
+import TrafficMapService from '../../../../services/ethernet/TrafficMapService'
+import { TapContext } from '../../../../App'
+import useSelectedTenant from '../../../system/tenantselector/useSelectedTenant'
+import usePageTitle from '../../../../util/UsePageTitle'
+import { disableTapSelector, enableTapSelector } from '../../../misc/TapSelector'
+import { Presets } from '../../../shared/timerange/TimeRange'
+import CardTitleWithControls from '../../../shared/CardTitleWithControls'
+import ApiRoutes from '../../../../util/ApiRoutes'
+import LoadingSpinner from '../../../misc/LoadingSpinner'
+import { hasLandNear } from './landPresence'
+import { projectToCell, CELL_SIZE } from './projection'
+import {
+  WorldDotMap, RankTable, BucketLegend, Stat, Alert, Table, Th, Td, EmptyState
+} from '../../../../ds-ext'
+
+const trafficMapService = new TrafficMapService()
+
+/* Grid the dot map is drawn on. One SVG circle is rendered per land cell,
+   twice over, so this trades detail against node count — and no realistic
+   grid resolves a territory the size of the Maldives. Those get a marker
+   instead. */
+const MAP_COLS = 150
+const MAP_ROWS = 75
+
+/* Threat-ramp from the design system: gray → peach → orange → red. Here it
+   reads as volume, not threat — a country is hot because a lot of traffic
+   goes there, which is worth seeing whether or not it is suspicious. */
+const RAMP = ['#606e85', '#9e9a96', '#e2af85', '#f0a95c', '#e8483b']
+
+function bytes (n) {
+  return numeral(n).format('0.0 b')
+}
+
+/** Volume drives dot intensity. Bytes span orders of magnitude, so the
+ *  scale is logarithmic — otherwise one large destination flattens
+ *  everything else to nothing. */
+function strengthFor (value, max) {
+  if (!max || value <= 0) return 0
+  return Math.min(1, Math.log10(value + 1) / Math.log10(max + 1))
+}
+
+export default function TrafficMapPage () {
+  usePageTitle('Traffic Map')
+
+  const [organizationId, tenantId] = useSelectedTenant()
+
+  const tapContext = useContext(TapContext)
+  const selectedTaps = tapContext.taps
+
+  const [timeRange, setTimeRange] = useState(Presets.RELATIVE_HOURS_24)
+  const [trafficMap, setTrafficMap] = useState(null)
+
+  useEffect(() => {
+    enableTapSelector(tapContext)
+    return () => disableTapSelector(tapContext)
+  }, [tapContext])
+
+  useEffect(() => {
+    setTrafficMap(null)
+    if (organizationId && tenantId) {
+      trafficMapService.getTrafficMap(organizationId, tenantId, timeRange, selectedTaps, setTrafficMap)
+    }
+  }, [organizationId, tenantId, timeRange, selectedTaps])
+
+  const body = () => {
+    if (!trafficMap) {
+      return <LoadingSpinner />
+    }
+
+    const { sites, flows, countries, asns, totals } = trafficMap
+
+    if (!countries || countries.length === 0) {
+      return (
+        <EmptyState>
+          No externally-destined traffic was recorded during the selected time range.
+        </EmptyState>
+      )
+    }
+
+    const maxBytes = countries[0].bytes
+
+    /* The base map is built from Natural Earth's 110m land layer, which has
+       no geometry at all for very small territories — the Maldives is simply
+       absent from it. Left alone, such a destination's falloff would light up
+       the nearest coastline instead and hand its traffic to the wrong
+       country, so those are held back and reported on their own. */
+    const mappable = countries.filter((c) => hasLandNear(c.longitude, c.latitude))
+
+    /* Too small to survive the rasterisation, so a dot is drawn for them.
+       The projection and the cell lattice are the map's own, so an added dot
+       is indistinguishable from one the map produced itself. */
+    const pinned = countries
+      .filter((c) => !hasLandNear(c.longitude, c.latitude))
+      .map((c) => ({ ...c, at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS) }))
+
+    const hotspots = mappable.map((c) => ({
+      lon: c.longitude,
+      lat: c.latitude,
+      strength: strengthFor(c.bytes, maxBytes),
+      // Country centroids are coarse, so the falloff is wide enough to read
+      // as a region rather than a point — but not so wide that it spills
+      // across a border and misattributes the traffic.
+      sigma: 4
+    }))
+
+    return (
+      <React.Fragment>
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Destinations"
+                                       timeRange={timeRange}
+                                       setTimeRange={setTimeRange}
+                                       helpLink="https://go.nzyme.org/l4" />
+
+                <div className="fi-row">
+                  <div className="fi-col-9">
+                    <div className="fi-tm-map">
+                      <WorldDotMap base="#1b2331"
+                                   ramp={RAMP}
+                                   glow="rgba(90, 170, 220, 0.16)"
+                                   hotspots={hotspots}
+                                   cols={MAP_COLS}
+                                   rows={MAP_ROWS} />
+
+                      {pinned.some((c) => c.at) && (
+                        <svg className="fi-tm-map-added"
+                             viewBox={`0 0 ${MAP_COLS * CELL_SIZE} ${MAP_ROWS * CELL_SIZE}`}
+                             aria-hidden="true">
+                          {pinned.filter((c) => c.at).map((c) => {
+                            const strength = strengthFor(c.bytes, maxBytes)
+                            const shade = RAMP[Math.min(RAMP.length - 1, Math.floor(strength * RAMP.length))]
+
+                            return (
+                              <circle key={c.country_code}
+                                      cx={c.at.cx}
+                                      cy={c.at.cy}
+                                      r={2.0 + strength * 2.0}
+                                      fill={shade}
+                                      opacity={0.95}>
+                                <title>{`${c.country_name || c.country_code} — ${bytes(c.bytes)}`}</title>
+                              </circle>
+                            )
+                          })}
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="fi-col-3">
+                    <div className="fi-tm-side">
+                      <Stat label="Egress"
+                            value={bytes(totals.egress_bytes)}
+                            size="lg" />
+
+                      <Stat label="Ingress"
+                            value={bytes(totals.ingress_bytes)}
+                            size="lg" />
+
+                      <Stat label="Internal"
+                            value={bytes(totals.internal_bytes)}
+                            size="lg" />
+
+                      <Stat label="Countries reached"
+                            value={String(totals.country_count)}
+                            max={String(totals.site_count) + ' sites'} />
+
+                      <BucketLegend buckets={[
+                        { color: RAMP[4], label: 'Highest volume' },
+                        { color: RAMP[3], label: 'High' },
+                        { color: RAMP[2], label: 'Moderate' },
+                        { color: RAMP[0], label: 'Low' }
+                      ]} />
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Top destination countries" slim={true} hideTimeRange={true} />
+
+                <RankTable columns={['#', 'Country', 'Traffic']}
+                           rows={countries.slice(0, 10).map((c) => ({
+                             name: c.country_name,
+                             value: bytes(c.bytes)
+                           }))} />
+              </div>
+            </div>
+          </div>
+
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Top destination networks" slim={true} hideTimeRange={true} />
+
+                <RankTable columns={['#', 'Autonomous system', 'Traffic']}
+                           rows={asns.slice(0, 10).map((a) => ({
+                             name: a.asn_name,
+                             value: bytes(a.bytes)
+                           }))} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Sites" slim={true} hideTimeRange={true} />
+
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>Site</Th>
+                      <Th numeric>Taps</Th>
+                      <Th numeric>Egress</Th>
+                      <Th numeric>Ingress</Th>
+                      <Th numeric>Internal</Th>
+                      <Th numeric>Sessions</Th>
+                      <Th>Coordinates</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sites.map((s) => (
+                      <tr key={s.id}>
+                        <Td strong>
+                          <a href={ApiRoutes.LOCATIONS.DETAILS(s.id)}>{s.name}</a>
+                        </Td>
+                        <Td numeric mono>{s.tap_count}</Td>
+                        <Td numeric mono>{bytes(s.egress_bytes)}</Td>
+                        <Td numeric mono>{bytes(s.ingress_bytes)}</Td>
+                        <Td numeric mono>{bytes(s.internal_bytes)}</Td>
+                        <Td numeric mono>{numeral(s.external_sessions + s.internal_sessions).format('0,0')}</Td>
+                        <Td mono>{s.latitude.toFixed(4)}, {s.longitude.toFixed(4)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Flows" titleNote="site to country" slim={true} hideTimeRange={true} />
+
+                <Table dense>
+                  <thead>
+                    <tr>
+                      <Th>Site</Th>
+                      <Th>Destination</Th>
+                      <Th>Autonomous system</Th>
+                      <Th>Direction</Th>
+                      <Th numeric>Traffic</Th>
+                      <Th numeric>Sessions</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {flows.map((f, i) => (
+                      <tr key={i}>
+                        <Td>{f.site_name}</Td>
+                        <Td strong>
+                          <span className={`fi fi-${f.country_code.toLowerCase()} flag-inline`} />{' '}
+                          {f.country_name}
+                        </Td>
+                        <Td mono>AS{f.asn_number} · {f.asn_name}</Td>
+                        <Td>
+                          <span className="fi-chip" data-mono="true">
+                            {f.direction === 'EGRESS' ? 'Egress' : 'Ingress'}
+                          </span>
+                        </Td>
+                        <Td numeric mono>{bytes(f.bytes)}</Td>
+                        <Td numeric mono>{numeral(f.sessions).format('0,0')}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </React.Fragment>
+    )
+  }
+
+  return (
+    <React.Fragment>
+      <div className="fi-row">
+        <div className="fi-col-12">
+          <h1>Traffic Map</h1>
+        </div>
+      </div>
+
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <Alert kind="info">
+            Internal addresses cannot be geolocated, so each one is placed at the site whose tap
+            observed it. External endpoints use the coordinates the GeoIP lookup returned, which
+            resolve to a city where it has one. IPv6 flows are not captured and do not appear here.
+          </Alert>
+        </div>
+      </div>
+
+      {body()}
+    </React.Fragment>
+  )
+}

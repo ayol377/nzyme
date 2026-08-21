@@ -42,23 +42,23 @@ function UserProfilePage(props) {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Your User Profile</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>User Data</h3>
 
                     <UserProfile/>
 
-                    <a className="btn btn-sm btn-secondary mt-2" href={ApiRoutes.USERPROFILE.PASSWORD}>
+                    <a className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-2" href={ApiRoutes.USERPROFILE.PASSWORD}>
                       Change Password
                     </a>
                   </div>
@@ -66,19 +66,19 @@ function UserProfilePage(props) {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Unit System</h3>
 
-                    <div className="text-muted">
+                    <div className="fi-text-muted">
                       You can set your preferred unit system that will be used across the web interface.
                     </div>
 
 
-                    <div className="input-group mt-2">
-                      <select className="form-select"
+                    <div className="fi-inputgroup fi-mt-2">
+                      <select className="fi-select"
                               value={unitSystem}
                               onChange={(e) => {
                                 setUnitSystem(e.target.value);
@@ -86,7 +86,7 @@ function UserProfilePage(props) {
                         <option value="imperial">Imperial</option>
                         <option value="metric">Metric</option>
                       </select>
-                      <button className="btn btn-primary" type="button" onClick={onSaveUnitSystem}>Save</button>
+                      <button className="fi-btn fi-btn-light" type="button" onClick={onSaveUnitSystem}>Save</button>
                     </div>
                   </div>
                 </div>
@@ -94,14 +94,14 @@ function UserProfilePage(props) {
             </div>
 
             { user.has_mfa_disabled ? null :
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Multi-Factor Authentication</h3>
 
                     { /* We can show this statically because if you reached this, your MFA is set up and active. */}
-                    <div className="alert alert-success">
+                    <div className="fi-note fi-note-ok">
                       <i className="fa fa-check-circle"/>{' '}
                       Your account is protected by multi-factor authentication.
                     </div>
@@ -114,7 +114,7 @@ function UserProfilePage(props) {
                       prompted to set up a new MFA method after you log in again.
                     </p>
 
-                    <button className="btn btn-sm btn-secondary" onClick={resetMfa}>
+                    <button className="fi-btn fi-btn-sm fi-btn-ghost" onClick={resetMfa}>
                       Reset my MFA configuration
                     </button>
 
@@ -129,7 +129,7 @@ function UserProfilePage(props) {
 
                     <MfaRecoveryCodes show={showRecoveryCodes}/>
 
-                    <button className="btn btn-sm btn-secondary mt-2"
+                    <button className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-2"
                             onClick={() => setShowRecoveryCodes(!showRecoveryCodes)}>
                       {showRecoveryCodes ? "Hide Codes" : "Show Codes"}
                     </button>
@@ -140,11 +140,11 @@ function UserProfilePage(props) {
             }
           </div>
 
-          <div className="col-md-4">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     For security reasons, users can manage their own password and MFA but not edit their name or
                     email address. Please contact your administrator to perform such a change.
                   </div>

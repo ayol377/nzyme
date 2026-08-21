@@ -8,7 +8,7 @@ export default function WebhookActionDetails(props) {
 
   return (
       <React.Fragment>
-        <dl className="mb-0">
+        <dl className="fi-mb-0">
           <dt>Webhook URL</dt>
           <dd>{config.url}</dd>
           <dt>Allow Insecure Connections</dt>

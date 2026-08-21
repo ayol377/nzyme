@@ -2,6 +2,7 @@ import React from "react";
 import EditEmailAction from "./email/EditEmailAction";
 import EditWebhookAction from "./webhook/EditWebhookAction";
 import EditSyslogAction from "./syslog/EditSyslogAction";
+import EditTelegramAction from "./telegram/EditTelegramAction";
 
 function EditActionProxy(props) {
 
@@ -16,6 +17,8 @@ function EditActionProxy(props) {
       return <EditWebhookAction action={action} setComplete={setComplete} />
     case "SYSLOG":
       return <EditSyslogAction action={action} setComplete={setComplete} />
+    case "TELEGRAM":
+      return <EditTelegramAction action={action} setComplete={setComplete} />
     default:
       return <span>Form not implemented.</span>
   }

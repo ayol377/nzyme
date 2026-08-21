@@ -35,47 +35,47 @@ function MacAddressContextForm(props) {
 
   return (
     <React.Fragment>
-      <div className="mb-3">
-        <label htmlFor="macAddress" className="form-label">MAC Address <small>Required</small></label>
-        <input type="text" className="form-control" id="macAddress"
+      <div className="fi-mb-3">
+        <label htmlFor="macAddress" className="fi-label">MAC Address <small>Required</small></label>
+        <input type="text" className="fi-input" id="macAddress"
                disabled={macAddressDisabled}
                value={macAddress} onChange={(e) => { setMacAddress(e.target.value) }} />
-        <div className="form-text">The MAC address you want to add context to.</div>
+        <div className="fi-help">The MAC address you want to add context to.</div>
       </div>
 
       <hr />
 
-      <div className="mb-3">
-        <label htmlFor="name" className="form-label">Name</label>
-        <input type="text" className="form-control" id="name" maxLength={12}
+      <div className="fi-mb-3">
+        <label htmlFor="name" className="fi-label">Name</label>
+        <input type="text" className="fi-input" id="name" maxLength={12}
                value={name} onChange={(e) => { setName(formatAssetName(e.target.value)) }} />
-        <div className="form-text">
+        <div className="fi-help">
           A short name describing the MAC address. This name will appear next to the address. It cannot be longer than
           12 characters, cannot include special characters except underscores and must be uppercase.
         </div>
       </div>
 
-      <div className="mb-3">
-        <label htmlFor="description" className="form-label">Description <small>Optional</small></label>
-        <input type="text" className="form-control" id="description" maxLength={32}
+      <div className="fi-mb-3">
+        <label htmlFor="description" className="fi-label">Description <small>Optional</small></label>
+        <input type="text" className="fi-input" id="description" maxLength={32}
                value={description} onChange={(e) => { setDescription(e.target.value) }} />
-        <div className="form-text">
+        <div className="fi-help">
           A short description of the MAC address, not longer than 32 characters. Longer descriptions should be added
           to the <i>notes</i> field below.
         </div>
       </div>
 
-      <div className="mb-3">
-        <label htmlFor="description" className="form-label">Notes <small>Optional</small></label>
-        <textarea type="text" className="form-control" id="description"
+      <div className="fi-mb-3">
+        <label htmlFor="description" className="fi-label">Notes <small>Optional</small></label>
+        <textarea type="text" className="fi-input" id="description"
                   style={{height: 200}}
                   value={notes} onChange={(e) => { setNotes(e.target.value) }} />
-        <div className="form-text">
+        <div className="fi-help">
           Notes about this MAC address. <strong>Markdown is supported.</strong>
         </div>
       </div>
 
-      <button className="btn btn-primary" onClick={submit} disabled={!formIsReady() || formSubmitting}>
+      <button className="fi-btn fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting}>
         {formSubmitting ? "Please wait ..." : submitText}
       </button>
 

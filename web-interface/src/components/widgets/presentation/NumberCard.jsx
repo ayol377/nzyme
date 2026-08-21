@@ -4,6 +4,15 @@ import numeral from 'numeral'
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import SingleValueCardLoading from "./SingleValueCardLoading";
 
+/* Callers still express state the way the old markup did — by passing a
+   badge class. In this design system a tile never becomes a solid block of
+   colour: the panel stays glass and the numeral carries the state. */
+const TONES = {
+  'fi-badge-danger': 'danger',
+  'fi-badge-warn': 'warn',
+  'fi-badge-ok': 'ok'
+}
+
 function NumberCard (props) {
 
   const title = props.title;
@@ -18,6 +27,9 @@ function NumberCard (props) {
   const setTimeRange = props.setTimeRange;
   const fixedAppliedTimeRange = props.fixedAppliedTimeRange;
 
+  // Accept an explicit tone, or derive one from a legacy badge class.
+  const tone = props.tone || TONES[className];
+
   const format = () => {
     return numeral(value).format(numberFormat)
   }
@@ -31,8 +43,8 @@ function NumberCard (props) {
   }
 
   return (
-      <div className={"card " + (fullHeight ? " card-full-height" : "")}>
-        <div className={"card-body card-number " + (className ? className : "")}>
+      <div className={"fi-card" + (fullHeight ? " card-full-height" : "")} data-tone={tone}>
+        <div className="fi-card-body card-number">
           <CardTitleWithControls title={title}
                                  helpLink={helpLink}
                                  internalLink={internalLink}
@@ -43,7 +55,7 @@ function NumberCard (props) {
 
           <div className="value">{format()}</div>
         </div>
-        </div>
+      </div>
   )
 }
 

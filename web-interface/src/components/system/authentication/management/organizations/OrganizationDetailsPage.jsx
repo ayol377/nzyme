@@ -51,27 +51,27 @@ function OrganizationDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
                 </li>
-                <li className="breadcrumb-item">Organizations</li>
-                <li className="breadcrumb-item active" aria-current="page">{organization.name}</li>
+                <li className="fi-breadcrumb-item">Organizations</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{organization.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-3">
-            <span className="float-end">
+          <div className="fi-col-3">
+            <span className="fi-float-end">
               {user.is_superadmin ?
-                  <a className="btn btn-secondary" href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Back</a>
+                  <a className="fi-btn fi-btn-ghost" href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Back</a>
                   : null}{' '}
 
               {user.is_superadmin ?
-                  <a className="btn btn-primary"
+                  <a className="fi-btn fi-btn-light"
                      href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EDIT(organization.id)}>
                     Edit Organization
                   </a> : null}
@@ -79,28 +79,28 @@ function OrganizationDetailsPage() {
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={ORGANIZATION_MENU_ITEMS(organization.id)}
                             activeRoute={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}/>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
             <h1>Organization &quot;{organization.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Description" slim={true} />
 
-                    <p className="mb-0">
+                    <p className="fi-mb-0">
                       {organization.description}
                     </p>
                   </div>
@@ -110,12 +110,12 @@ function OrganizationDetailsPage() {
 
           </div>
 
-          <div className="col-md-6">
+          <div className="fi-col-6">
             {user.is_superadmin ?
-                <div className="row">
-                  <div className="col-md-12">
-                    <div className="card">
-                      <div className="card-body">
+                <div className="fi-row">
+                  <div className="fi-col-12">
+                    <div className="fi-card">
+                      <div className="fi-card-body">
                         <CardTitleWithControls title="Delete Organization" slim={true} />
 
                         <p>
@@ -123,7 +123,7 @@ function OrganizationDetailsPage() {
                           one.
                         </p>
 
-                        <button className="btn btn-sm btn-danger" disabled={!organization.is_deletable}
+                        <button className="fi-btn fi-btn-sm fi-btn-danger" disabled={!organization.is_deletable}
                                 onClick={deleteOrganization}>
                           Delete Organization
                         </button>
@@ -135,10 +135,10 @@ function OrganizationDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="All Active Sessions of Organization" slim={true} />
 
                 <OrganizationSessions organizationId={organization.id}/>

@@ -65,7 +65,7 @@ export default function NTPTransactionsTable({ filters, setFilters, timeRange, r
   }
 
   if (transactions.total === 0) {
-    return <div className="alert alert-info mb-0">No NTP transactions recorded.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No NTP transactions recorded.</div>
   }
 
   const columnSorting = (columnName) => {
@@ -82,8 +82,8 @@ export default function NTPTransactionsTable({ filters, setFilters, timeRange, r
         <strong>Total: </strong> {numeral(transactions.total).format(0,0)}
       </div>
 
-      <div className="table-responsive">
-        <table className="table table-sm table-hover table-striped mt-2">
+      <div className="fi-table-scroll">
+        <table className="fi-table fi-table-sm fi-mt-2">
           <thead>
           <tr>
             <th>ID {columnSorting("transaction_key")}</th>
@@ -118,8 +118,8 @@ export default function NTPTransactionsTable({ filters, setFilters, timeRange, r
                                    field="transaction_key"
                                    value={tx.transaction_key} />
                 </td>
-                <td>{tx.complete ? <span className="text-success">Complete</span>
-                  : <span className="text-warning">Incomplete</span>}</td>
+                <td>{tx.complete ? <span className="fi-text-ok">Complete</span>
+                  : <span className="fi-text-warn">Incomplete</span>}</td>
                 <td>
                   <InternalAddressOnlyWrapper
                     address={tx.client}
@@ -159,27 +159,27 @@ export default function NTPTransactionsTable({ filters, setFilters, timeRange, r
                                                                          value={tx.server.address} /> : null} />
                 </td>
                 <td>
-                  {tx.stratum ? tx.stratum : <span className="text-muted">n/a</span>}
+                  {tx.stratum ? tx.stratum : <span className="fi-text-muted">n/a</span>}
                   <FilterValueIcon setFilters={setFilters}
                                    fields={NTP_FILTER_FIELDS}
                                    field="stratum"
                                    value={tx.stratum} />
                 </td>
                 <td>
-                  {tx.reference_id ? tx.reference_id : <span className="text-muted">n/a</span>}
+                  {tx.reference_id ? tx.reference_id : <span className="fi-text-muted">n/a</span>}
                   <FilterValueIcon setFilters={setFilters}
                                    fields={NTP_FILTER_FIELDS}
                                    field="reference_id"
                                    value={tx.reference_id} />
                 </td>
                 <td>{tx.rtt_seconds ? <span>{formatSubMicro(tx.rtt_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</td>
+                  : <span className="fi-text-muted">n/a</span>}</td>
                 <td>{tx.server_processing_seconds ? <span>{formatSubMicro(tx.server_processing_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</td>
+                  : <span className="fi-text-muted">n/a</span>}</td>
                 <td>{tx.root_delay_seconds ? <span>{formatSubMicro(tx.root_delay_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</td>
+                  : <span className="fi-text-muted">n/a</span>}</td>
                 <td>{tx.root_dispersion_seconds ? <span>{formatSubMicro(tx.root_dispersion_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</td>
+                  : <span className="fi-text-muted">n/a</span>}</td>
                 <td title={moment(initiated_at).fromNow()}>
                   {moment(initiated_at).format()}
                 </td>

@@ -35,7 +35,7 @@ export default function ApproveKnownNetworksDialog({onClose, onComplete}) {
   const submitButton = () => {
     if (complete) {
       return (
-        <button type="button" className="btn btn-success w-100" onClick={onClose}>
+        <button type="button" className="fi-btn fi-btn-ok fi-w-full" onClick={onClose}>
           Done! Close dialog.
         </button>
       )
@@ -43,7 +43,7 @@ export default function ApproveKnownNetworksDialog({onClose, onComplete}) {
       return (
         <button type="button"
                 disabled={!formReady() || isSubmitting}
-                className="btn btn-primary"
+                className="fi-btn fi-btn-light"
                 onClick={onSubmit}>
           { isSubmitting ? <span><i className="fa-solid fa-circle-notch fa-spin"></i> &nbsp;Approving ...</span> : "Approve All Matching SSIDs" }
         </button>
@@ -63,13 +63,13 @@ export default function ApproveKnownNetworksDialog({onClose, onComplete}) {
 
   const matchedTable = () => {
     if (matchedSsids === null) {
-      return <div className="alert alert-info">
+      return <div className="fi-note fi-note-info">
         Click the <em>Test</em> button to test the regular expression. <em>(Optional)</em>
       </div>
     }
 
     if (matchedSsids.networks.length === 0) {
-      return <div className="alert alert-warning">No SSIDs matched.</div>
+      return <div className="fi-note fi-note-warn">No SSIDs matched.</div>
     }
 
     return (
@@ -114,33 +114,33 @@ export default function ApproveKnownNetworksDialog({onClose, onComplete}) {
 
   return (
     <>
-      <div className="modal-backdrop fade show"></div>
-      <div className="modal fade show" style={{display: "block"}}>
-        <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h1 className="modal-title fs-5">Approve Known SSIDs/Networks by Pattern</h1>
-              <button type="button" className="btn-close" onClick={onClose}></button>
+      <div className="fi-dialog-backdrop fade show"></div>
+      <div className="fi-dialog fade show" style={{display: "block"}}>
+        <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-centered fi-dialog-scrollable">
+          <div className="fi-dialog-content">
+            <div className="fi-dialog-header">
+              <h1 className="fi-dialog-title fi-text-lg">Approve Known SSIDs/Networks by Pattern</h1>
+              <button type="button" className="fi-btn-close" onClick={onClose}></button>
             </div>
-            <div className="modal-body">
+            <div className="fi-dialog-body">
 
-              <div className="mb-3">
-                <label htmlFor="regex" className="form-label">Regular Expression</label>
+              <div className="fi-mb-3">
+                <label htmlFor="regex" className="fi-label">Regular Expression</label>
 
-                <div className="input-group">
+                <div className="fi-inputgroup">
                   <input type="text"
-                         className="form-control"
+                         className="fi-input"
                          id="regex"
                          value={regex}
                          onChange={e => setRegex(e.target.value)}/>
-                  <button className="btn btn-primary"
+                  <button className="fi-btn fi-btn-light"
                           type="button"
                           onClick={test}
                           disabled={!testReady() || isSubmitting}>
                     Test
                   </button>
                 </div>
-                <div className="form-text" onClick={test}>
+                <div className="fi-help" onClick={test}>
                   All SSIDs matching this regular expression will be approved.
                 </div>
               </div>
@@ -149,13 +149,13 @@ export default function ApproveKnownNetworksDialog({onClose, onComplete}) {
               {matchedTable()}
 
               {showError ?
-                <div className="alert alert-danger mb-0" role="alert">
+                <div className="fi-note fi-note-danger fi-mb-0" role="alert">
                   Test failed. Make sure that the regular expression is valid. Try <code>.*</code> to match all networks.
                 </div> : null}
             </div>
-            <div className="modal-footer">
+            <div className="fi-dialog-footer">
               {complete ? null :
-                <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
+                <button type="button" className="fi-btn fi-btn-ghost" onClick={onClose} disabled={isSubmitting}>
                   Close</button>}
               {submitButton()}
             </div>

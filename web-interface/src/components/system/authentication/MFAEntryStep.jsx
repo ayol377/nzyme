@@ -167,58 +167,58 @@ function MFAEntryStep(props) {
 
   return (
     <React.Fragment>
-      <h1 className="mb-3 pb-3">Multi-Factor Authentication</h1>
+      <h1 className="fi-mb-3 fi-pb-3">Multi-Factor Authentication</h1>
 
       <p>Enter your multi-factor authentication code to proceed.</p>
 
-      <hr className="mb-4"/>
+      <hr className="fi-mb-4"/>
 
-      <form className="row align-items-center totp-validation mb-4">
-        <input type="number" className="form-control" ref={refs.code1} placeholder={"0"}
+      <form className="totp-validation fi-mb-4">
+        <input type="number" className="fi-input" ref={refs.code1} placeholder={"0"}
                value={code1}
                onPaste={onPaste}
                onChange={(e) => onChange(e, setCode1)}
                onKeyUp={(e) => onKeyUp(e, 1)} />
-        <input type="number" className="form-control" ref={refs.code2} placeholder={"0"}
+        <input type="number" className="fi-input" ref={refs.code2} placeholder={"0"}
                value={code2}
                onPaste={onPaste}
                onChange={(e) => onChange(e, setCode2)}
                onKeyUp={(e) => onKeyUp(e,2)} />
-        <input type="number" className="form-control" ref={refs.code3} placeholder={"0"}
+        <input type="number" className="fi-input" ref={refs.code3} placeholder={"0"}
                value={code3}
                onPaste={onPaste}
                onChange={(e) => onChange(e, setCode3)}
                onKeyUp={(e) => onKeyUp(e,3)} />
-        <input type="number" className="form-control" ref={refs.code4} placeholder={"0"}
+        <input type="number" className="fi-input" ref={refs.code4} placeholder={"0"}
                value={code4}
                onPaste={onPaste}
                onChange={(e) => onChange(e, setCode4)}
                onKeyUp={(e) => onKeyUp(e,4)} />
-        <input type="number" className="form-control" ref={refs.code5} placeholder={"0"}
+        <input type="number" className="fi-input" ref={refs.code5} placeholder={"0"}
                value={code5}
                onPaste={onPaste}
                onChange={(e) => onChange(e, setCode5)}
                onKeyUp={(e) => onKeyUp(e,5)} />
-        <input type="number" className="form-control" ref={refs.code6} placeholder={"0"}
+        <input type="number" className="fi-input" ref={refs.code6} placeholder={"0"}
                value={code6}
                onPaste={onPaste}
                onChange={(e) => onChange(e, setCode6)}
                onKeyUp={(e) => onKeyUp(e,6)} />
       </form>
 
-      { errorMessage ? <div className="alert alert-warning mt-2 mb-4">{errorMessage}</div> : null }
+      { errorMessage ? <div className="fi-note fi-note-warn fi-mt-2 fi-mb-4">{errorMessage}</div> : null }
 
-      <button className={"btn " + (success ? "btn-success" : "btn-primary")}
+      <button className={"fi-btn " + (success ? "fi-btn-ok" : "fi-btn-light")}
               onClick={onSubmit}
               disabled={!formReady()}>
         {success ? <i className="fa-solid fa-thumbs-up"></i> : null } {submitText}
       </button>
 
-      <button className="btn btn-sm btn-link mt-5" onClick={onEnableRecovery}>
+      <button className="fi-btn fi-btn-sm fi-btn-link fi-mt-5" onClick={onEnableRecovery}>
         Use a recovery code
       </button>
 
-      <div className="mt-5">
+      <div className="fi-mt-5">
         You have <strong title={mfaEntryExpiresAt}>{moment(mfaEntryExpiresAt).fromNow(true)}</strong> remaining
         to pass the multi-factor challenge. After that, you have to log in again.{' '}
         <a href="#" onClick={cancel}>Return to sign in page</a>.

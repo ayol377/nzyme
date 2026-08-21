@@ -23,12 +23,12 @@ export default function MonitorDetectionsTimelineTable({monitor}) {
   }
 
   if (timeline.entries.length === 0) {
-    return <div className="alert alert-info mb-0">This monitor has never triggered a detection alert.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">This monitor has never triggered a detection alert.</div>
   }
 
   return (
     <>
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Seen From</th>

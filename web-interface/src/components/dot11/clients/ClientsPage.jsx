@@ -90,17 +90,17 @@ function ClientsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={CLIENTS_MENU_ITEMS}
                             activeRoute={ApiRoutes.DOT11.CLIENTS.CONNECTED} />
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Connected Clients Filters"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange} />
@@ -116,10 +116,10 @@ function ClientsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Connected Clients" slim={true} timeRange={timeRange} />
 
                 <ClientHistogram histogram={histogram} setTimeRange={setTimeRange} monitorsReady={monitorsReady} />
@@ -128,13 +128,13 @@ function ClientsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Connected Clients" timeRange={timeRange} />
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   All clients currently observed as connected to an access point within range are listed here. The
                   advertised SSIDs of BSSIDs are compiled from the most recent three days of available data.
                 </p>

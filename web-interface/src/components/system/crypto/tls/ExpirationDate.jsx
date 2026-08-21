@@ -7,14 +7,14 @@ function ExpirationDate(props) {
 
   if (expiration.isBefore(moment())) {
     return (
-        <span className="text-danger" title="Certificate has expired!">
+        <span className="fi-text-danger" title="Certificate has expired!">
           {expiration.format()}
         </span>
     )
   } else {
     if (expiration.subtract(7, 'days').isBefore(moment())) {
       return (
-          <span className="text-warning" title="Certificate is expiring soon!">
+          <span className="fi-text-warn" title="Certificate is expiring soon!">
             {expiration.format()}
           </span>
       )

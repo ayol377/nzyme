@@ -103,7 +103,7 @@ export default function LatLonMap(props) {
         <div id="tap-location-map" style={{height: containerHeight}}/>
 
         { latitude && longitude && editMode ?
-          <button href="" className="btn btn-sm btn-secondary float-end mt-1"
+          <button href="" className="fi-btn fi-btn-sm fi-btn-ghost fi-float-end fi-mt-1"
                   onClick={(e) => {e.preventDefault(); setLatitude(null); setLongitude(null); removeMarker()}}>
             Remove Location
           </button>

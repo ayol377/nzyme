@@ -23,7 +23,7 @@ function InfrastructureTypes(props) {
 
   if (types.length === 0) {
     // Purely wildcard/hidden BSSIDs have none.
-    return <span className="text-muted">None</span>
+    return <span className="fi-text-muted">None</span>
   }
 
   return (

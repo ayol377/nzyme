@@ -43,24 +43,24 @@ function EditSuperAdminForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <div className="mb-3">
-            <label htmlFor="name" className="form-label">Full Name</label>
-            <input type="email" className="form-control" id="name" aria-describedby="name"
+        <div className="fi-mb-3">
+          <div className="fi-mb-3">
+            <label htmlFor="name" className="fi-label">Full Name</label>
+            <input type="email" className="fi-input" id="name" aria-describedby="name"
                    value={name} onChange={(e) => { updateValue(e, setName) }} />
-            <div className="form-text">The full name of the user.</div>
+            <div className="fi-help">The full name of the user.</div>
           </div>
 
-          <label htmlFor="email" className="form-label">Email Address / Username</label>
-          <input type="email" className="form-control" id="email" aria-describedby="email"
+          <label htmlFor="email" className="fi-label">Email Address / Username</label>
+          <input type="email" className="fi-input" id="email" aria-describedby="email"
                  value={email} onChange={(e) => { updateValue(e, setEmail) }} />
-          <div className="form-text">
+          <div className="fi-help">
             The email address of the user. This is also the username.{' '}
             <InlineFormValidationMessage message={emailValidation} />
           </div>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady() || formSubmitting}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting}>
           {formSubmitting ? "Please wait ..." : submitText}
         </button>
 

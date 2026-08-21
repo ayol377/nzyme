@@ -36,11 +36,11 @@ function ToggleMonitoringStatusButton(props) {
   }
 
   if (ssid.is_enabled) {
-    return <button className="btn btn-outline-secondary" onClick={disable}>
+    return <button className="fi-btn fi-btn-ghost" onClick={disable}>
       {submitting ? "Please wait ..." : "Disable"}
     </button>
   }  else {
-    return <button className="btn btn-success" onClick={enable}>
+    return <button className="fi-btn fi-btn-ok" onClick={enable}>
       {submitting ? "Please wait ..." : "Enable"}
     </button>
   }

@@ -33,11 +33,11 @@ function EditPasswordForm(props) {
   const toggleMask = function() {
     if (masked) {
       // Unmask password.
-      mask.current.classList.remove('text-muted');
+      mask.current.classList.remove('fi-text-muted');
       setMasked(false);
     } else {
       // Mask password.
-      mask.current.classList.add('text-muted');
+      mask.current.classList.add('fi-text-muted');
       setMasked(true);
     }
   }
@@ -57,21 +57,21 @@ function EditPasswordForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="password" className="form-label">Password</label>
+        <div className="fi-mb-3">
+          <label htmlFor="password" className="fi-label">Password</label>
           <div style={{display: "block"}}>
-            <input type={masked ? "password" : "input"} className="form-control" id="password" aria-describedby="password"
+            <input type={masked ? "password" : "input"} className="fi-input" id="password" aria-describedby="password"
                    autoComplete="new-password" value={password} onChange={(e) => { updateValue(e, setPassword) }}
                    style={{width: "100%", display: "inline-block"}} />
-            <i className="fa fa-eye text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMask} ref={mask}></i>
+            <i className="fa fa-eye fi-text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMask} ref={mask}></i>
           </div>
-          <div className="form-text">
+          <div className="fi-help">
             The password of the user.{' '}
             <InlineFormValidationMessage message={passwordValidation} />
           </div>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady() || formSubmitting}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting}>
           {formSubmitting ? "Please wait ..." : submitText}
         </button>
 

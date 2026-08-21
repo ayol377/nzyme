@@ -10,36 +10,36 @@ function MacAddressContextPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">Context</li>
-                <li className="breadcrumb-item active" aria-current="page">MAC Addresses</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">Context</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">MAC Addresses</li>
               </ol>
             </nav>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <h1>
               Context: MAC Addresses
             </h1>
           </div>
 
-          <div className="col-md-4 text-end">
-            <a href="https://go.nzyme.org/context" className="btn btn-secondary">Help</a>{' '}
+          <div className="fi-col-4 fi-text-end">
+            <a href="https://go.nzyme.org/context" className="fi-btn fi-btn-ghost">Help</a>{' '}
             <WithPermission permission="mac_context_manage">
-              <a className="btn btn-primary" href={ApiRoutes.CONTEXT.MAC_ADDRESSES.CREATE}>Create Context</a>
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.CONTEXT.MAC_ADDRESSES.CREATE}>Create Context</a>
             </WithPermission>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>All MAC Addresses with Context</h3>
 
                 <MacAddressContextTable />

@@ -37,7 +37,7 @@ function MfaRecoveryCodes(props) {
   return (
       <ul className="mfa-recovery-codes">
         {Object.keys(codes).map(function(code, i) {
-          return <li key={"mfacode-" + i} className={codes[code] ? "strikethrough" : null}>
+          return <li key={"mfacode-" + i} className={codes[code] ? "fi-strikethrough" : null}>
             {code}
           </li>
         })}

@@ -53,41 +53,41 @@ function CreateMonitoredNetworkPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item active" aria-current="page">Create Monitored Network</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Create Monitored Network</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end" href={ApiRoutes.DOT11.MONITORING.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.MONITORING.INDEX}>Back</a>
           </div>
 
-          <div className="row">
-            <div className="col-xl-12 col-xxl-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row">
+            <div className="fi-col-12 fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <h3>Create Monitored Network</h3>
 
-                  <form className="mt-3">
-                    <div className="mb-3">
-                      <label htmlFor="ssid" className="form-label">
+                  <form className="fi-mt-3">
+                    <div className="fi-mb-3">
+                      <label htmlFor="ssid" className="fi-label">
                         SSID{' '}
-                        <span className="badge bg-warning" style={{position: "relative", top: -2, right: -3}}>
+                        <span className="fi-badge fi-badge-warn" style={{position: "relative", top: -2, right: -3}}>
                           Case-sensitive
                         </span>
                       </label>
 
                       <input type="text"
-                             className="form-control"
+                             className="fi-input"
                              id="ssid" value={ssid} onChange={(e) => { setSSID(e.target.value) }}/>
 
-                      <div className="form-text">
+                      <div className="fi-help">
                         The SSID (network name) of the network you want to monitor. You will add details of the
                         new monitored network after it has been created.
                       </div>
@@ -97,7 +97,7 @@ function CreateMonitoredNetworkPage() {
                                      ssidNames={ssidNames}
                                      onSuggestionSelected={onSuggestionSelected} />
 
-                    <button type="button" className="btn btn-primary" onClick={onSubmitForm} disabled={!formIsReady()}>
+                    <button type="button" className="fi-btn fi-btn-light" onClick={onSubmitForm} disabled={!formIsReady()}>
                       {formSubmitting ? "Please wait ..." : "Create Monitored Network"}
                     </button>
                   </form>

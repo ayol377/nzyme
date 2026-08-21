@@ -67,37 +67,37 @@ function AlertDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.ALERTS.INDEX}>Alerts</a></li>
-                <li className="breadcrumb-item active" aria-current="page">{alert.id}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ALERTS.INDEX}>Alerts</a></li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{alert.id}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-4">
-            <span className="float-end">
+          <div className="fi-col-4">
+            <span className="fi-float-end">
               <WithPermission permission="alerts_manage">
-                <a className="btn btn-secondary" href="" onClick={markAsResolved}>Mark as Resolved</a>{' '}
-                <a className="btn btn-danger" href="" onClick={deleteAlert}>Delete</a>{' '}
+                <a className="fi-btn fi-btn-ghost" href="" onClick={markAsResolved}>Mark as Resolved</a>{' '}
+                <a className="fi-btn fi-btn-danger" href="" onClick={deleteAlert}>Delete</a>{' '}
               </WithPermission>
-              <a className="btn btn-primary" href={ApiRoutes.ALERTS.INDEX}>Back</a>
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.ALERTS.INDEX}>Back</a>
             </span>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>
               Alert {alert.id.substr(0, 8)}
             </h1>
           </div>
         </div>
 
-        <div className="row mt-2">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-2">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <AlertActiveIndicator active={alert.is_active} />{' '}&nbsp;
                 <strong>{alert.details}</strong>
               </div>
@@ -105,13 +105,13 @@ function AlertDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Alert Type</h3>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Detection Type</dt>
                   <dd>{alert.detection_type}</dd>
                   <dt>Subsystem</dt>
@@ -121,12 +121,12 @@ function AlertDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Metadata</h3>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>First Seen</dt>
                   <dd>{moment(alert.created_at).format()}</dd>
                   <dt>Last Seen</dt>
@@ -141,10 +141,10 @@ function AlertDetailsPage() {
 
         <RelatedMonitoredNetwork networkId={alert.dot11_monitored_network_id} alert={alert} />
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Timeline</h3>
 
                 <AlertTimeline alertUUID={alert.id} />

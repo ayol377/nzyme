@@ -26,22 +26,22 @@ function PrometheusMetricsPage () {
   }
 
   return (
-        <div className="row">
-            <div className="col-md-10">
+        <div className="fi-row">
+            <div className="fi-col-10">
                 <nav aria-label="breadcrumb">
-                    <ol className="breadcrumb">
-                        <li className="breadcrumb-item"><a href={Routes.SYSTEM.MONITORING.INDEX}>Monitoring &amp; Metrics</a></li>
-                        <li className="breadcrumb-item">Exporters</li>
-                        <li className="breadcrumb-item active" aria-current="page">Prometheus</li>
+                    <ol className="fi-breadcrumb">
+                        <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.MONITORING.INDEX}>Monitoring &amp; Metrics</a></li>
+                        <li className="fi-breadcrumb-item">Exporters</li>
+                        <li className="fi-breadcrumb-item active" aria-current="page">Prometheus</li>
                     </ol>
                 </nav>
             </div>
-            <div className="col-md-2">
-                <a className="btn btn-primary float-end" href={Routes.SYSTEM.TAPS.INDEX}>Back</a>
+            <div className="fi-col-2">
+                <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.TAPS.INDEX}>Back</a>
             </div>
 
-            <div className="row">
-                <div className="col-md-12">
+            <div className="fi-row">
+                <div className="fi-col-12">
                     <h1>Prometheus Exporter</h1>
                 </div>
             </div>
@@ -52,13 +52,13 @@ function PrometheusMetricsPage () {
                     !configuration.prometheus_rest_report_password.value_is_set)
             } />
 
-            <div className="row mt-3">
-                <div className="col-md-6">
-                    <div className="card">
-                        <div className="card-body">
+            <div className="fi-row fi-mt-3">
+                <div className="fi-col-6">
+                    <div className="fi-card">
+                        <div className="fi-card-body">
                             <h3>Configuration</h3>
 
-                            <table className="table table-sm table-hover table-striped">
+                            <table className="fi-table fi-table-sm">
                                 <thead>
                                 <tr>
                                     <th>Configuration</th>

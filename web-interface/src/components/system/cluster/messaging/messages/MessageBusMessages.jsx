@@ -4,10 +4,10 @@ import MessageBusMessagesTable from "./MessageBusMessagesTable";
 function MessageBusMessages() {
 
   return (
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Message Bus</h3>
 
               <MessageBusMessagesTable />

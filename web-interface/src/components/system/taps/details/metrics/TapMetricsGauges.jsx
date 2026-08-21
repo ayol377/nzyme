@@ -4,13 +4,13 @@ import ApiRoutes from '../../../../../util/ApiRoutes'
 
 function TapMetricsGauges (props) {
   if (!props.gauges || Object.keys(props.gauges).length === 0) {
-    return <div className="alert alert-warning">
+    return <div className="fi-note fi-note-warn">
       No recent data.
     </div>
   }
 
   return (
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
             <thead>
             <tr>
                 <th>Gauge</th>

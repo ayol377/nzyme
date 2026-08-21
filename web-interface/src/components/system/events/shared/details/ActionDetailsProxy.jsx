@@ -2,6 +2,7 @@ import React from "react";
 import EmailActionDetails from "./email/EmailActionDetails";
 import WebhookActionDetails from "./webhook/WebhookActionDetails";
 import SyslogActionDetails from "./syslog/SyslogActionDetails";
+import TelegramActionDetails from "./telegram/TelegramActionDetails";
 
 function ActionDetailsProxy(props) {
 
@@ -14,6 +15,8 @@ function ActionDetailsProxy(props) {
       return <WebhookActionDetails action={action} />
     case "SYSLOG":
       return <SyslogActionDetails action={action} />
+    case "TELEGRAM":
+      return <TelegramActionDetails action={action} />
     default:
       return <span>Not supported: {action.action_type}</span>;
   }

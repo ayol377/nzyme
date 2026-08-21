@@ -52,10 +52,10 @@ export default function AssetDetailsL4Ports({title, filters}) {
                                internalLink={ApiRoutes.ETHERNET.L4.OVERVIEW + "?filters=" + JSON.stringify(filters)}
                                refreshAction={onRefresh} />
 
-        <div className="row mt-3 card-container">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Destination Ports" slim={true}/>
 
                 <p className="help-text">Sorted by traffic bytes.</p>
@@ -67,9 +67,9 @@ export default function AssetDetailsL4Ports({title, filters}) {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Least Common Non-Ephemeral Destination Ports" slim={true}/>
 
                 <p className="help-text">Sorted by session count.</p>

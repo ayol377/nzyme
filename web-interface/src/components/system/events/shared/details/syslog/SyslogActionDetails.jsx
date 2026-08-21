@@ -15,7 +15,7 @@ export default function SyslogActionDetails(props) {
 
   return (
       <React.Fragment>
-        <dl className="mb-0">
+        <dl className="fi-mb-0">
           <dt>Protocol</dt>
           <dd>{translateProtocol(config.protocol)}</dd>
           <dt>Syslog Hostname:</dt>

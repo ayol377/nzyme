@@ -11,10 +11,10 @@ export default function MonitoredProbeRequestAlertDetails(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Details</h3>
                 <dl>
                   <dt>SSID</dt>
@@ -32,24 +32,24 @@ export default function MonitoredProbeRequestAlertDetails(props) {
                   </dd>
                 </dl>
 
-                <p className="mb-0 mt-3">
+                <p className="fi-mb-0 fi-mt-3">
                   A monitored probe request was detected.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Possible false-positives</h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   These circumstances can lead to false-positive alerts of this type:
                 </p>
 
-                <ul className="mb-0">
-                  <li className="text-muted">n/a</li>
+                <ul className="fi-mb-0">
+                  <li className="fi-text-muted">n/a</li>
                 </ul>
               </div>
             </div>

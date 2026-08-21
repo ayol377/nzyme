@@ -16,7 +16,7 @@ function MonitoredNetworkAlertStatusTable(props) {
   }
 
   return (
-      <table className="table table-sm table-hover table-striped mb-0">
+      <table className="fi-table fi-table-sm fi-mb-0">
         <thead>
         <tr>
           <th>Type</th>
@@ -32,7 +32,7 @@ function MonitoredNetworkAlertStatusTable(props) {
                   <React.Fragment>
                       <td><AlertEnabledTrigger ssid={ssid} parameter="unexpected_bssid" bumpRevision={bumpRevision}/>
                       </td>
-                      <td><span className="text-muted">n/a</span></td>
+                      <td><span className="fi-text-muted">n/a</span></td>
                   </React.Fragment> : null}
           </tr>
           <tr>
@@ -42,7 +42,7 @@ function MonitoredNetworkAlertStatusTable(props) {
                   <React.Fragment>
                       <td><AlertEnabledTrigger ssid={ssid} parameter="unexpected_fingerprint"
                                                bumpRevision={bumpRevision}/></td>
-                      <td><span className="text-muted">n/a</span></td>
+                      <td><span className="fi-text-muted">n/a</span></td>
                   </React.Fragment> : null}
           </tr>
           <tr>
@@ -52,7 +52,7 @@ function MonitoredNetworkAlertStatusTable(props) {
                   <React.Fragment>
                       <td><AlertEnabledTrigger ssid={ssid} parameter="unexpected_channel" bumpRevision={bumpRevision}/>
                       </td>
-                      <td><span className="text-muted">n/a</span></td>
+                      <td><span className="fi-text-muted">n/a</span></td>
                   </React.Fragment> : null}
           </tr>
           <tr>
@@ -62,7 +62,7 @@ function MonitoredNetworkAlertStatusTable(props) {
                   <React.Fragment>
                       <td><AlertEnabledTrigger ssid={ssid} parameter="unexpected_security_suites"
                                                bumpRevision={bumpRevision}/></td>
-                      <td><span className="text-muted">n/a</span></td>
+                      <td><span className="fi-text-muted">n/a</span></td>
                   </React.Fragment> : null}
           </tr>
           <tr>
@@ -73,7 +73,7 @@ function MonitoredNetworkAlertStatusTable(props) {
                   <React.Fragment>
                       <td><AlertEnabledTrigger ssid={ssid} parameter="unexpected_signal_tracks"
                                                bumpRevision={bumpRevision}/></td>
-                      <td><span className="text-muted">n/a</span></td>
+                      <td><span className="fi-text-muted">n/a</span></td>
                   </React.Fragment> : null}
           </tr>
           <tr>
@@ -122,7 +122,7 @@ function MonitoredNetworkAlertStatusTable(props) {
               </td>
               {renderControls ?
                   <React.Fragment>
-                      <td><span className="text-muted">n/a</span></td>
+                      <td><span className="fi-text-muted">n/a</span></td>
                       <td>
                           <a href={ApiRoutes.DOT11.MONITORING.CLIENTS_CONFIGURATION(ssid.uuid)}>Configure</a>
                       </td>

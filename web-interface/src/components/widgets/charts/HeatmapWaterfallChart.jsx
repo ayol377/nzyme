@@ -1,7 +1,7 @@
 import React from 'react'
 
-import Plot from 'react-plotly.js'
-import Store from "../../../util/Store";
+import Plot from './LazyPlot'
+import { FiChart, fiAxis } from '../../../ds-ext'
 
 class HeatmapWaterfallChart extends React.Component {
   constructor (props) {
@@ -19,28 +19,6 @@ class HeatmapWaterfallChart extends React.Component {
   render () {
     const data = this.state.data
 
-    const colors = {}
-    if (Store.get('dark_mode')) {
-      colors.background = '#1c1c22'
-      colors.text = '#c4c4d4'
-      colors.lines = '#33333d'
-      colors.grid = '#4b5060'
-      colors.scale = [
-        [0, 'rgb(28,28,34)'], [0.35, 'rgb(90,111,160)'],
-        [0.5, 'rgb(123,132,148)'], [0.6, 'rgb(196,168,130)'],
-        [0.7, 'rgb(212,145,90)'], [1, 'rgb(178,10,28)']
-      ]
-    } else {
-      colors.background = '#f9f9f9'
-      colors.text = '#111111'
-      colors.lines = '#373737'
-      colors.grid = '#e6e6e6'
-      colors.scale =  [
-        [0, 'rgb(249,249,249)'], [0.35, 'rgb(29,48,215)'],
-        [0.5, 'rgb(190,190,190)'], [0.6, 'rgb(220,170,132)'],
-        [0.7, 'rgb(230,145,90)'], [1, 'rgb(178,10,28)']
-      ]
-    }
 
     const finalData = [
       {
@@ -50,7 +28,7 @@ class HeatmapWaterfallChart extends React.Component {
         type: 'heatmap',
         hovertemplate: this.props.hovertemplate,
         showscale: false,
-        colorscale: colors.scale,
+        colorscale: FiChart.heatmap,
       }
     ]
 
@@ -66,21 +44,18 @@ class HeatmapWaterfallChart extends React.Component {
                 layout={{
                   height: this.props.height,
                   width: this.props.width,
-                  font: {
-                    family: "'Nunito Sans', sans-serif",
-                    size: 12,
-                    color: colors.text
-                  },
+                  font: FiChart.font,
                   margin: { l: marginLeft, r: marginRight, b: marginBottom, t: marginTop, pad: 0 },
                   title: { text: this.props.title },
-                  paper_bgcolor: colors.background,
-                  plot_bgcolor: colors.lines,
+                  paper_bgcolor: FiChart.background,
+                  plot_bgcolor: FiChart.background,
                   showlegend: false,
                   dragmode: false,
                   clickmode: 'none',
                   hovermode: this.props.disableHover ? false : 'x',
-                  xaxis: { visible: true, title: this.props.xaxistitle, zeroline: false, gridcolor: colors.background  },
-                  yaxis: { visible: true, title: this.props.yaxistitle, zeroline: false, gridcolor: colors.background },
+                  hoverlabel: FiChart.hoverlabel,
+                  xaxis: fiAxis({ visible: true, title: this.props.xaxistitle }),
+                  yaxis: fiAxis({ visible: true, title: this.props.yaxistitle }),
                   shapes: this.props.layers ? this.props.layers.shapes : null,
                   annotations: this.props.annotations ? this.props.annotations : []
                 }}

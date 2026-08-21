@@ -27,7 +27,7 @@ export default function L4SessionsLeastCommonNonEphemeralDestinationPortsHistogr
 
   if (data.total === 0) {
     return (
-        <div className="alert alert-info mb-0 mt-2">
+        <div className="fi-note fi-note-info fi-mb-0 fi-mt-2">
           No sessions matching filters recorded.
         </div>
     )

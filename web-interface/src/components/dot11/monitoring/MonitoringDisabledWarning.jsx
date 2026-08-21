@@ -6,7 +6,7 @@ function MonitoringDisabledWarning(props) {
 
   if (show) {
     return (
-        <div className="alert alert-warning mt-2">
+        <div className="fi-note fi-note-warn fi-mt-2">
           Monitoring for this network is currently disabled. Please remember to enable it once you've completed its
           configuration.
         </div>

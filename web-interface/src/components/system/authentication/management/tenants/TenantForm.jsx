@@ -2,6 +2,8 @@ import React, {useState} from "react";
 
 function TenantForm(props) {
 
+  const [showAdditionalOptions, setShowAdditionalOptions] = useState(false);
+
   const onClick = props.onClick;
   const submitText = props.submitText;
 
@@ -71,75 +73,76 @@ function TenantForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="name" className="form-label">Name</label>
-          <input type="text" className="form-control" id="name"
+        <div className="fi-mb-3">
+          <label htmlFor="name" className="fi-label">Name</label>
+          <input type="text" className="fi-input" id="name"
                  value={name} onChange={(e) => { updateValue(e, setName) }} />
-          <div className="form-text">The name of the tenant.</div>
+          <div className="fi-help">The name of the tenant.</div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="description" className="form-label">Description</label>
-          <textarea className="form-control" id="description" rows="3"
+        <div className="fi-mb-3">
+          <label htmlFor="description" className="fi-label">Description</label>
+          <textarea className="fi-input" id="description" rows="3"
                     value={description} onChange={(e) => { updateValue(e, setDescription) }} />
-          <div className="form-text">A short description of the tenant.</div>
+          <div className="fi-help">A short description of the tenant.</div>
         </div>
 
-        <div className="mb-3">
-          <i className="fa-solid fa-caret-right"></i>&nbsp;{' '}
-          <a data-bs-toggle="collapse" href="#additionalTenantOptions">
-             Additional options
+        <div className="fi-mb-3">
+          <a href="#" onClick={(e) => { e.preventDefault(); setShowAdditionalOptions(!showAdditionalOptions); }}>
+            <i className={showAdditionalOptions ? "fa-solid fa-caret-down" : "fa-solid fa-caret-right"}></i>&nbsp;{' '}
+            Additional options
           </a>
 
-          <div className="mb-3 mt-3 collapse" id="additionalTenantOptions">
-            <div className="mb-3">
-              <label htmlFor="session-timeout-minutes" className="form-label">Session Timeout</label>
-              <div className="input-group">
-                <input type="number" className="form-control" id="session-timeout-minutes"
+          <div className="fi-mb-3 fi-mt-3" style={{display: showAdditionalOptions ? "block" : "none"}}
+               id="additionalTenantOptions">
+            <div className="fi-mb-3">
+              <label htmlFor="session-timeout-minutes" className="fi-label">Session Timeout</label>
+              <div className="fi-inputgroup">
+                <input type="number" className="fi-input" id="session-timeout-minutes"
                        value={sessionTimeoutMinutes} onChange={(e) => { updateValue(e, setSessionTimeoutMinutes) }} />
-                <select className="form-select"
+                <select className="fi-select"
                         value={sessionTimeoutMinutesUnit}
                         onChange={(e) => { updateValue(e, setSessionTimeoutMinutesUnit(e.target.value)) }}>
                   <option value="minutes">Minutes</option>
                   <option value="hours">Hours</option>
                 </select>
               </div>
-              <div className="form-text">
+              <div className="fi-help">
                 How long a user can be logged in before they are logged out automatically, no matter if active or not.
               </div>
             </div>
 
-            <div className="mb-3">
-              <label htmlFor="session-inactivity-timeout-minutes" className="form-label">Session Inactivity Timeout</label>
-              <div className="input-group">
-                <input type="number" className="form-control" id="session-inactivity-timeout-minutes"
+            <div className="fi-mb-3">
+              <label htmlFor="session-inactivity-timeout-minutes" className="fi-label">Session Inactivity Timeout</label>
+              <div className="fi-inputgroup">
+                <input type="number" className="fi-input" id="session-inactivity-timeout-minutes"
                        value={sessionInactivityTimeoutMinutes} onChange={(e) => { updateValue(e, setSessionInactivityTimeoutMinutes) }} />
-                <select className="form-select"
+                <select className="fi-select"
                         value={sessionInactivityTimeoutMinutesUnit}
                         onChange={(e) => { updateValue(e, setSessionInactivityTimeoutMinutesUnit(e.target.value)) }} >
                   <option value="minutes">Minutes</option>
                   <option value="hours">Hours</option>
                 </select>
               </div>
-              <div className="form-text">
+              <div className="fi-help">
                 How long a user can be inactive before they are logged out automatically. Note that having the web interface
                 open in a browser counts as activity, even if the user is not performing any actions.
               </div>
             </div>
 
-            <div className="mb-3">
-              <label htmlFor="mfa-timeout-minutes" className="form-label">Multi-Factor Entry Timeout</label>
-              <div className="input-group">
-                <input type="number" className="form-control" id="mfa-timeout-minutes"
+            <div className="fi-mb-3">
+              <label htmlFor="mfa-timeout-minutes" className="fi-label">Multi-Factor Entry Timeout</label>
+              <div className="fi-inputgroup">
+                <input type="number" className="fi-input" id="mfa-timeout-minutes"
                        value={mfaTimeoutMinutes} onChange={(e) => { updateValue(e, setMfaTimeoutMinutes) }} />
-                <select className="form-select"
+                <select className="fi-select"
                         value={mfaTimeoutMinutesUnit}
                         onChange={(e) => { updateValue(e, setMfaTimeoutMinutesUnit(e.target.value)) }} >
                   <option value="minutes">Minutes</option>
                   <option value="hours">Hours</option>
                 </select>
               </div>
-              <div className="form-text">
+              <div className="fi-help">
                 How long a user has to complete the multi-factor challenge after a successful login before the process
                 is canceled and the user has to start over.
               </div>
@@ -147,7 +150,7 @@ function TenantForm(props) {
           </div>
         </div>
 
-        <button className="btn btn-primary" onClick={submit} disabled={!formIsReady()}>
+        <button className="fi-btn fi-btn-light" onClick={submit} disabled={!formIsReady()}>
           {submitText}
         </button>
       </form>

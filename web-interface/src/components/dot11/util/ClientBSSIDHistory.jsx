@@ -14,12 +14,12 @@ function ClientBSSIDHistory(props) {
   }
 
   if (!bssids || bssids.length === 0) {
-    return <div className="alert alert-info mb-0">No connections observed.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No connections observed.</div>
   }
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped mb-0 mt-3">
+        <table className="fi-table fi-table-sm fi-mb-0 fi-mt-3">
           <thead>
           <tr>
             <th>BSSID</th>
@@ -44,7 +44,7 @@ function ClientBSSIDHistory(props) {
           </tbody>
         </table>
 
-        <p className="mb-0 mt-3 text-muted">
+        <p className="fi-mb-0 fi-mt-3 fi-text-muted">
           The MAC address of the currently connected BSSID is <span className="highlighted">highlighted.</span>
         </p>
       </React.Fragment>

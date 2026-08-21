@@ -42,32 +42,32 @@ export default function TenantQuotasPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
                 </li>
-                <li className="breadcrumb-item">Organizations</li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">Organizations</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                     {organization.name}
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                     Tenants
                   </a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">{tenant.name}</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{tenant.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-3">
-            <span className="float-end">
-              <a className="btn btn-primary"
+          <div className="fi-col-3">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-light"
                  href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.EDIT(organization.id, tenant.id)}>
                 Edit Tenant
               </a>
@@ -75,38 +75,38 @@ export default function TenantQuotasPage() {
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={TENANT_MENU_ITEMS(organization.id, tenant.id)}
                             activeRoute={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.QUOTAS_PAGE(organization.id, tenant.id)}/>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
             <h1>Quotas of Tenant &quot;{tenant.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Quotas" slim={true} />
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   Organization administrators can set quotas for certain resource types. Once a quota is reached, no
                   new resources can be created until existing ones are deleted.
                 </p>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   It is possible to configure a quota that is lower than the current usage. In this scenario, no new
                   resources can be created, but nzyme will not automatically delete any existing resources.
                   Instead, you will see a warning that you are above the quota and should decide which resources
                   to manually delete.
                 </p>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   You can <a href="https://go.nzyme.org/quotas">learn more about quotas in the documentation</a>.
                 </p>
 

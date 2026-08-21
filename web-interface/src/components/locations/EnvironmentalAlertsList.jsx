@@ -6,8 +6,8 @@ export default function EnvironmentalAlertsList({environment}) {
 
   if (!environment || !environment.alerts || environment.alerts.length === 0) {
     return (
-      <div className="h-100 d-flex flex-column justify-content-center align-items-center text-muted">
-        <i className="fa-solid fa-circle-check fa-2x text-success mb-2"></i>
+      <div className="fi-h-full fi-flex fi-flex-col fi-justify-center fi-items-center fi-text-muted">
+        <i className="fa-solid fa-circle-check fa-2x fi-text-ok fi-mb-2"></i>
         <div>No active environmental alerts.</div>
       </div>
     );
@@ -18,18 +18,18 @@ export default function EnvironmentalAlertsList({environment}) {
     switch (severity) {
       case "Extreme":
       case "Severe":
-        cls = "bg-danger";
+        cls = "fi-badge-danger";
         break;
       case "Moderate":
-        cls = "bg-warning text-dark";
+        cls = "fi-badge-warn";
         break;
       case "Minor":
-        cls = "bg-info text-dark";
+        cls = "fi-badge-neutral";
         break;
       default:
-        cls = "bg-secondary";
+        cls = "fi-badge-neutral";
     }
-    return <span className={`badge px-2 py-1 ${cls}`}>{severity || "Unknown"}</span>;
+    return <span className={`fi-badge ${cls}`}>{severity || "Unknown"}</span>;
   };
 
   const severityBorderColor = (severity) => {
@@ -57,7 +57,7 @@ export default function EnvironmentalAlertsList({environment}) {
       if (!cleaned) return null;
       const parts = cleaned.split(/(https?:\/\/\S+)/g);
       return (
-        <p key={i} className="mb-2">
+        <p key={i} className="fi-mb-2">
           {parts.map((part, j) =>
             /^https?:\/\//.test(part)
               ? <a key={j} href={part} target="_blank" rel="noopener noreferrer">{part}</a>
@@ -70,21 +70,21 @@ export default function EnvironmentalAlertsList({environment}) {
 
   return (
     <>
-      <div className="list-group">
+      <div className="fi-list">
         {environment.alerts.map((alert, i) => (
           <button key={i}
                   type="button"
-                  className="list-group-item list-group-item-action"
+                  className="fi-list-item"
                   style={{borderLeft: `4px solid ${severityBorderColor(alert.severity)}`}}
                   onClick={() => setSelectedAlert(alert)}>
-            <div className="d-flex justify-content-between align-items-start mb-1">
+            <div className="fi-flex fi-justify-between fi-items-start fi-mb-1">
               <strong>{alert.event || "Alert"}</strong>
               <span style={{position: "relative", top: 1, left: 5}}>{severityBadge(alert.severity)}</span>
             </div>
             {alert.headline && (
-              <div className="mb-1">{alert.headline}</div>
+              <div className="fi-mb-1">{alert.headline}</div>
             )}
-            <div className="text-muted small">
+            <div className="fi-text-muted fi-small">
               {alert.expires && <>Expires {formatTime(alert.expires)}</>}
               {alert.urgency && alert.urgency !== "Unknown" && <> · {alert.urgency}</>}
             </div>
@@ -93,63 +93,63 @@ export default function EnvironmentalAlertsList({environment}) {
       </div>
 
       {selectedAlert && (
-        <div className="modal show d-block" tabIndex="-1"
+        <div className="fi-dialog show fi-block" tabIndex="-1"
              style={{backgroundColor: "rgba(0,0,0,0.5)"}}
              onClick={(e) => { if (e.target === e.currentTarget) setSelectedAlert(null); }}>
-          <div className="modal-dialog modal-lg modal-dialog-scrollable">
-            <div className="modal-content" style={{borderTop: `4px solid ${severityBorderColor(selectedAlert.severity)}`}}>
-              <div className="modal-header">
-                <h2 className="modal-title d-flex align-items-center gap-2">
+          <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-scrollable">
+            <div className="fi-dialog-content" style={{borderTop: `4px solid ${severityBorderColor(selectedAlert.severity)}`}}>
+              <div className="fi-dialog-header">
+                <h2 className="fi-dialog-title fi-flex fi-items-center fi-gap-2">
                   {selectedAlert.event || "Alert"}
                   <span style={{position: "relative", top: 1, left: 5}}>{severityBadge(selectedAlert.severity)}</span>
                 </h2>
-                <button type="button" className="btn-close"
+                <button type="button" className="fi-btn-close"
                         onClick={() => setSelectedAlert(null)}></button>
               </div>
-              <div className="modal-body">
+              <div className="fi-dialog-body">
                 {selectedAlert.headline && (
-                  <h3 className="mb-3" style={{fontVariant: "all-small-caps"}}>
+                  <h3 className="fi-mb-3" style={{fontVariant: "all-small-caps"}}>
                     {selectedAlert.headline}
                   </h3>
                 )}
 
-                <dl className="row mb-3">
+                <dl className="fi-row fi-mb-3">
                   {selectedAlert.effective && <>
-                    <dt className="col-sm-3 fw-normal text-muted">Effective</dt>
-                    <dd className="col-sm-9 mb-1">{formatTime(selectedAlert.effective)}</dd>
+                    <dt className="fi-col-3 fi-text-normal fi-text-muted">Effective</dt>
+                    <dd className="fi-col-9 fi-mb-1">{formatTime(selectedAlert.effective)}</dd>
                   </>}
                   {selectedAlert.expires && <>
-                    <dt className="col-sm-3 fw-normal text-muted">Expires</dt>
-                    <dd className="col-sm-9 mb-1">{formatTime(selectedAlert.expires)}</dd>
+                    <dt className="fi-col-3 fi-text-normal fi-text-muted">Expires</dt>
+                    <dd className="fi-col-9 fi-mb-1">{formatTime(selectedAlert.expires)}</dd>
                   </>}
                   {selectedAlert.ends && <>
-                    <dt className="col-sm-3 fw-normal text-muted">Ends</dt>
-                    <dd className="col-sm-9 mb-1">{formatTime(selectedAlert.ends)}</dd>
+                    <dt className="fi-col-3 fi-text-normal fi-text-muted">Ends</dt>
+                    <dd className="fi-col-9 fi-mb-1">{formatTime(selectedAlert.ends)}</dd>
                   </>}
                   {selectedAlert.certainty && <>
-                    <dt className="col-sm-3 fw-normal text-muted">Certainty</dt>
-                    <dd className="col-sm-9 mb-1">{selectedAlert.certainty}</dd>
+                    <dt className="fi-col-3 fi-text-normal fi-text-muted">Certainty</dt>
+                    <dd className="fi-col-9 fi-mb-1">{selectedAlert.certainty}</dd>
                   </>}
                   {selectedAlert.urgency && <>
-                    <dt className="col-sm-3 fw-normal text-muted">Urgency</dt>
-                    <dd className="col-sm-9 mb-0">{selectedAlert.urgency}</dd>
+                    <dt className="fi-col-3 fi-text-normal fi-text-muted">Urgency</dt>
+                    <dd className="fi-col-9 fi-mb-0">{selectedAlert.urgency}</dd>
                   </>}
                 </dl>
 
                 {selectedAlert.description && (
-                  <div className="border-top pt-3">
+                  <div className="border-top fi-pt-3">
                     {renderDescription(selectedAlert.description)}
                   </div>
                 )}
 
                 {selectedAlert.sender_name && (
-                  <div className="text-muted small mt-3 fst-italic text-end">
+                  <div className="fi-text-muted fi-small fi-mt-3 fi-italic fi-text-end">
                     Issued by {selectedAlert.sender_name}
                   </div>
                 )}
               </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setSelectedAlert(null)}>
+              <div className="fi-dialog-footer">
+                <button type="button" className="fi-btn fi-btn-ghost" onClick={() => setSelectedAlert(null)}>
                   Close
                 </button>
               </div>

@@ -6,7 +6,7 @@ function SecuritySuiteDetails(props) {
   return (
       <React.Fragment>
         {suite.identifier}{' '}
-        <span className="text-muted">
+        <span className="fi-text-muted">
           (Group: {suite.group_cipher ? suite.group_cipher : "None"},{' '}
           Pairwise: {suite.pairwise_ciphers ? suite.pairwise_ciphers : "None"},{' '}
           Key Management: {suite.key_management_modes ? suite.key_management_modes : "None"}, {' '}

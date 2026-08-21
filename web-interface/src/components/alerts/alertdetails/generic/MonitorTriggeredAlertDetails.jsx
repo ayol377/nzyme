@@ -9,10 +9,10 @@ export default function MonitorTriggeredAlertDetails({ alert }) {
 
   return (
     <React.Fragment>
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Details</h3>
               <dl>
                 <dt>Monitor</dt>
@@ -29,7 +29,7 @@ export default function MonitorTriggeredAlertDetails({ alert }) {
                 <dt>Trigger Condition</dt>
                 <dd>More than {numeral(alert.attributes.trigger_condition).format("0,0")} {alert.attributes.trigger_condition === 1 ? "result" : "results"}</dd>
 
-                <p className="mb-0 mt-3">
+                <p className="fi-mb-0 fi-mt-3">
                   The monitor triggered because the search result count exceeded the configured trigger condition.
                 </p>
               </dl>
@@ -37,17 +37,17 @@ export default function MonitorTriggeredAlertDetails({ alert }) {
           </div>
         </div>
 
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Possible false-positives</h3>
 
               <p>
                 These circumstances can lead to false-positive alerts of this type:
               </p>
 
-              <ul className="mb-0">
-                <li className="text-muted">n/a</li>
+              <ul className="fi-mb-0">
+                <li className="fi-text-muted">n/a</li>
               </ul>
             </div>
           </div>

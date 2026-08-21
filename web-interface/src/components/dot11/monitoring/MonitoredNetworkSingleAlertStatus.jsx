@@ -10,12 +10,12 @@ function MonitoredNetworkSingleAlertStatus(props) {
 
   if (ssid.is_enabled && ssid["enabled_" + parameter]) {
     if (ssid["status_" + parameter]) {
-      return <i className="fa-solid fa-triangle-exclamation text-danger" title="Active alerts." />
+      return <i className="fa-solid fa-triangle-exclamation fi-text-danger" title="Active alerts." />
     } else {
-      return <i className="fa-solid fa-thumbs-up text-success" title="No active alerts." />
+      return <i className="fa-solid fa-thumbs-up fi-text-ok" title="No active alerts." />
     }
   } else {
-    return <i className="fa-solid fa-triangle-exclamation text-muted"
+    return <i className="fa-solid fa-triangle-exclamation fi-text-muted"
               title={disabledTitle ? disabledTitle : "Monitoring is disabled."} />
   }
 

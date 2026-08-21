@@ -54,54 +54,54 @@ function MacAddressContextDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">Context</li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>MAC Addresses</a></li>
-                <li className="breadcrumb-item active">{context.mac_address}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">Context</li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>MAC Addresses</a></li>
+                <li className="fi-breadcrumb-item active">{context.mac_address}</li>
               </ol>
             </nav>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <h1>
               Context of MAC Address &quot;{context.mac_address}&quot;{' '}
 
               {context.mac_address_is_randomized ?
-                  <i className="fa-solid fa-triangle-exclamation text-danger cursor-help"
+                  <i className="fa-solid fa-triangle-exclamation fi-text-danger fi-cursor-help"
                      title="This is a randomized MAC address."/>
                   : null}
             </h1>
           </div>
 
-          <div className="col-md-4">
-            <span className="float-end">
+          <div className="fi-col-4">
+            <span className="fi-float-end">
               <WithPermission permission="mac_context_manage">
-                <a className="btn btn-danger" href="#" onClick={onDelete}>Delete</a>&nbsp;
-                <a className="btn btn-secondary"
+                <a className="fi-btn fi-btn-danger" href="#" onClick={onDelete}>Delete</a>&nbsp;
+                <a className="fi-btn fi-btn-ghost"
                    href={ApiRoutes.CONTEXT.MAC_ADDRESSES.EDIT(context.uuid)}>
                   Edit
                 </a>&nbsp;
               </WithPermission>
-              <a className="btn btn-primary" href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>Back</a>
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>Back</a>
             </span>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-8">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Details</h3>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Name</dt>
                   <dd>{context.name ? <span className="context-name">{context.name}</span> :
-                      <span className="text-muted">None</span>}</dd>
+                      <span className="fi-text-muted">None</span>}</dd>
                   <dt>Description</dt>
                   <dd>{context.description}</dd>
                 </dl>
@@ -109,12 +109,12 @@ function MacAddressContextDetailsPage() {
             </div>
           </div>
 
-          <div className="col-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Metadata</h3>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Created at</dt>
                   <dd title={context.created_at}>{moment(context.created_at).fromNow()}</dd>
                   <dt>Updated at</dt>
@@ -125,10 +125,10 @@ function MacAddressContextDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>IP Addresses</h3>
 
                 <TransparentIpAddressTable addresses={context.transparent_ip_addresses} />
@@ -136,9 +136,9 @@ function MacAddressContextDetailsPage() {
             </div>
           </div>
 
-          <div className="col-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Hostnames</h3>
 
                 <TransparentHostnamesTable hostnames={context.transparent_hostnames} />
@@ -147,10 +147,10 @@ function MacAddressContextDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-8">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Notes</h3>
 
                 <ContextNotes notes={context.notes}/>

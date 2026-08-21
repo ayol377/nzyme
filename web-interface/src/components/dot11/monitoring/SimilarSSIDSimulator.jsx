@@ -33,10 +33,10 @@ function SimilarSSIDSimulator(props) {
     if (isLoading) {
       return (
           <React.Fragment>
-            <div className="row mt-3">
-              <div className="col-xl-12 col-xxl-6">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12 fi-col-6">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <LoadingSpinner />
                   </div>
                 </div>
@@ -51,15 +51,15 @@ function SimilarSSIDSimulator(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Simulation Results for {passedThreshold}% Similarity Threshold</h3>
 
                 <p>Based on SSIDs seen in previous 15 minutes.</p>
 
-                <table className="table table-sm table-hover table-striped">
+                <table className="fi-table fi-table-sm">
                   <thead>
                   <tr>
                     <th>SSID</th>
@@ -72,10 +72,10 @@ function SimilarSSIDSimulator(props) {
                         <tr key={i}>
                           <td>{result.ssid}</td>
                           <td>
-                            <span className={result.alerted ? "text-danger" : "text-success"}>
+                            <span className={result.alerted ? "fi-text-danger" : "fi-text-ok"}>
                               {numeral(result.similarity).format("0.[00]")}%
                             </span>{' '}
-                            {result.is_monitored ? <span className="text-muted">(Monitored Network, exempt)</span> : null}
+                            {result.is_monitored ? <span className="fi-text-muted">(Monitored Network, exempt)</span> : null}
                           </td>
                         </tr>
                     )
@@ -83,7 +83,7 @@ function SimilarSSIDSimulator(props) {
                   </tbody>
                 </table>
 
-                {results.length === 0 ? <div className="alert alert-warning mb-0">
+                {results.length === 0 ? <div className="fi-note fi-note-warn fi-mb-0">
                   No SSIDs found. Make sure you have taps recording WiFi data and that WiFi networks are in range.</div>
                     : null}
               </div>

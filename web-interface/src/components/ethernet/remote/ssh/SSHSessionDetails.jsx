@@ -45,13 +45,13 @@ export default function SSHSessionDetails({ sessionId }) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Details" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Connection Status</dt>
                   <dd><GenericConnectionStatus status={session.connection_status}/></dd>
                   <dt>Client SSH Version</dt>
@@ -63,12 +63,12 @@ export default function SSHSessionDetails({ sessionId }) {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Session Source &amp; Destination" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Client Address</dt>
                   <dd><L4Address address={session.client} hidePort={true}/></dd>
                   <dt>Client Asset</dt>
@@ -94,12 +94,12 @@ export default function SSHSessionDetails({ sessionId }) {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Metadata" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Tunneled Bytes</dt>
                   <dd>{numeral(session.tunneled_bytes).format("0,0b")}</dd>
                   <dt>Duration</dt>
@@ -109,7 +109,7 @@ export default function SSHSessionDetails({ sessionId }) {
                   <dt>Terminated at</dt>
                   <dd>
                     {session.terminated_at ? moment(session.terminated_at).format() :
-                        <span className="text-muted">n/a</span>}
+                        <span className="fi-text-muted">n/a</span>}
                   </dd>
                   <dt>Underlying TCP Session</dt>
                   <dd><TCPSessionLink sessionId={session.tcp_session_key} startTime={session.established_at} /></dd>

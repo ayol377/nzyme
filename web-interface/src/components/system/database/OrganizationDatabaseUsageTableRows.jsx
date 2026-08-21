@@ -40,11 +40,11 @@ export default function OrganizationDatabaseUsageTableRows(props) {
                 </a>
               </span>
             </td>
-            <td className="text-muted" title="Data size not available for individual organizations and tenants.">
+            <td className="fi-text-muted" title="Data size not available for individual organizations and tenants.">
               n/a
             </td>
             <td>{numeral(org.total_sizes[category].rows).format("0,0")}</td>
-            <td className="text-muted" title="Retention time is configured per tenant only.">
+            <td className="fi-text-muted" title="Retention time is configured per tenant only.">
               n/a
             </td>
             <td>

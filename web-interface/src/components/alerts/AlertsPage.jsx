@@ -33,33 +33,33 @@ function AlertsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <h1>Alerts</h1>
           </div>
 
-          <div className="col-2">
-            <a href="https://go.nzyme.org/detection-alerts" className="btn btn-secondary float-end">Help</a>
+          <div className="fi-col-2">
+            <a href="https://go.nzyme.org/detection-alerts" className="fi-btn fi-btn-ghost fi-float-end">Help</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-6">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
             <NumberCard title="Active Alerts" value={alerts.total_active} numberFormat="0,0" />
           </div>
 
-          <div className="col-6">
+          <div className="fi-col-6">
             <NumberCard title="Total Alerts" value={alerts.total} numberFormat="0,0" />
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>All Alerts</h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   Alerts are marked as active if they have been seen in the previous 5 minutes. Existing alerts can
                   re-activate if they are considered to be triggered from the same source or for the same reason.
                 </p>

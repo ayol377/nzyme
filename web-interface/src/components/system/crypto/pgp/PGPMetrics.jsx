@@ -15,10 +15,10 @@ function PGPMetrics (props) {
 
   return (
       <React.Fragment>
-        <div className="form-check form-switch float-end">
-          <input className="form-check-input" type="checkbox" role="switch"
+        <div className="fi-form-check fi-form-switch fi-float-end">
+          <input className="fi-checkbox" type="checkbox" role="switch"
                  id="showOfflineNodes" onChange={updateNodeDetailsSelection} />
-          <label className="form-check-label" htmlFor="showOfflineNodes">
+          <label className="fi-form-check-label" htmlFor="showOfflineNodes">
             Expand Individual Node Metrics
           </label>
         </div>

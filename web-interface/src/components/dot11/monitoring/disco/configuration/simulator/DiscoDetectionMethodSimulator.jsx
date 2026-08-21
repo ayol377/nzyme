@@ -20,7 +20,7 @@ function DiscoDetectionMethodSimulator(props) {
   }
 
   return (
-      <div className="mt-4">
+      <div className="fi-mt-4">
         <h3>Detection Simulator</h3>
 
         <InlineTapSelector onTapSelected={(tapUuid) => setSelectedTapUuid(tapUuid)} />

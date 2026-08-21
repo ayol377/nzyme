@@ -20,7 +20,7 @@ export default function LocationVisibility({ environment }) {
   }
 
   if (!environment || environment.visibility == null) {
-    return <span className="text-muted">no visibility data</span>
+    return <span className="fi-text-muted">no visibility data</span>
   }
 
   return <span>{describeVisibility(environment.visibility)}</span>

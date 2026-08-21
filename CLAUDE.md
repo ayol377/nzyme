@@ -1,0 +1,212 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Nzyme 2.0 — a network defense / monitoring system. Three deployable artifacts live in one repo:
+
+| Path            | Language        | Role |
+| --------------- | --------------- | ---- |
+| `src/`          | Java 25 (Maven) | The **node**: REST API, data processing, PostgreSQL persistence, web-interface serving |
+| `tap/`          | Rust (edition 2024) | The **tap**: captures 802.11 / Bluetooth / ethernet traffic, POSTs aggregated reports to the node |
+| `web-interface/`| React 19 (webpack) | Single-page UI, bundled into the node JAR at build time |
+| `nzyme-util/`   | Rust            | CLI utility: device listing, firmware flash/verify, release verification, Sona config generation |
+
+Node version and tap version are kept in lockstep (`2.0.0-alpha.N-SNAPSHOT` in both `pom.xml` and `tap/Cargo.toml`).
+
+## Build & test
+
+### Node (Java)
+
+```sh
+mvn package                          # full build incl. web-interface + JRE download + .deb
+mvn package -DskipTests              # what CI runs first
+mvn package -Dskip.web.build         # skip the npm build (much faster iteration on Java only)
+mvn -P aarch64 package               # bundle an aarch64 JRE instead of x64
+mvn test                             # TestNG suite (needs PostgreSQL, see below)
+mvn test -Dtest=DatabaseImplTest     # single test class
+mvn test -Dtest=DatabaseImplTest#someMethod
+```
+
+**Tests require a live PostgreSQL.** `MockNzyme` loads `src/test/resources/nzyme-test-complete-valid.conf.test`, which
+defaults to `postgresql://localhost:5432/nzyme-java-tests?user=nzyme` and is overridden by the `TEST_DATABASE_URL`
+env var. `MockNzyme` runs Liquibase migrations against that database on construction — tests are not hermetic and
+share schema state. `crypto_test/`, `plugin_test/` and `test_data_dir/` at the repo root are working directories
+that tests write into; they are committed empty and must stay present.
+
+### Tap and nzyme-util (Rust)
+
+```sh
+cd tap && cargo build --release
+cd tap && ./lint.sh                  # clippy pedantic, warnings denied, with three project-wide allows
+cd nzyme-util && cargo build --release
+```
+
+Building the tap needs `build-essential pkg-config libudev-dev libdbus-1-dev libpcap-dev libssl-dev`.
+
+### Web interface
+
+```sh
+cd web-interface
+npm install
+npm start        # webpack dev server against a real node
+npm run demo     # dev server against the fictional demo dataset, no backend needed
+npm run build    # production bundle into web-interface/build/
+npm run build:demo   # static demo bundle into web-interface/build-demo/
+npm run lint     # eslint over src/
+npm run lintfix
+```
+
+`build-demo/` expects to be served from the root of a static server with an SPA fallback, so client-side routes
+resolve.
+
+`mvn package` drives this through `frontend-maven-plugin` (pinned Node/npm versions from `pom.xml` properties), then
+copies `web-interface/build` into the JAR at `web-interface/assets`. The `-Dskip.web.build` flag deactivates the
+`web-interface-build` profile. Note `mvn clean` also deletes `web-interface/node_modules`.
+
+### Running a node
+
+```sh
+java -jar target/nzyme-<version>.jar -c /path/to/nzyme.conf   # see nzyme.conf.example
+```
+
+Other flags: `-m` migrate-database-only, `-d`/`-t` debug/trace logging, `-b` bootstrap test mode, `-p` skip PID check.
+Requires Java 17 or 25 — `Main` hard-exits on any other major version.
+
+## Architecture
+
+### Node composition
+
+`NzymeNodeImpl` is the composition root: it constructs every service (~40 of them) and `NzymeNode` is the interface
+passed to essentially everything else. New subsystems get a field there, an accessor on `NzymeNode`, and a
+corresponding stub in `MockNzyme` — **`MockNzyme` must be kept in sync or tests stop compiling.**
+
+Cross-cutting node services worth knowing:
+
+- **`Database` / `DatabaseImpl`** — JDBI 3 over PostgreSQL. Schema is Liquibase; **all changesets live in the single
+  file `src/main/resources/db/migrations.xml`** and new ones are appended at the end with a descriptive `id`.
+- **`RegistryImpl`** — key/value config store in the DB, namespaced per component (`new RegistryImpl(this, "core")`),
+  used for runtime-changeable settings that don't belong in `nzyme.conf`.
+- **`ClusterManager` / `NodeManager`** — multi-node clustering. Inter-node RPC is a **PostgreSQL-backed message bus**
+  (`PostgresMessageBusImpl`) plus a **PostgreSQL-backed task queue** (`PostgresTasksQueueImpl`) with registered
+  `TaskHandler`s — there is no separate broker.
+- **`PeriodicalManager`** (`periodicals/`) and Quartz (`db/quartz.sql`) — scheduled background work.
+- **`Crypto`** — Tink/BouncyCastle; PGP for release verification, TLS cert management for the web server.
+- **`Subsystems`** — per-organization/tenant feature gates (`Subsystem.DOT11`, `BLUETOOTH`, `UAV`, `ETHERNET`).
+  Ingestion endpoints check these before accepting reports.
+
+### Tap → node data flow
+
+This is the main data path and it is worth tracing before touching anything protocol-related:
+
+1. The Rust tap captures packets, aggregates into per-protocol tables, and POSTs JSON to
+   `/api/taps/tables/<protocol>/...` (`TablesResource`) authenticated by tap secret (`@TapSecured` →
+   `TapAuthenticationFilter` → `AuthenticatedTap` principal carrying org/tenant IDs).
+2. `TablesResource` checks the subsystem gate, then hands the report to `TablesService`.
+3. `TablesService` holds one `DataTable` per protocol keyed by name (`dot11`, `bluetooth`, `uav`, `arp`, `dhcp`,
+   `tcp`, `udp`, `dns`, `ssh`, `socks`, `ntp`, `rtsp`, `nat`, `portalintegrity`) and dispatches onto a fixed
+   report-processor pool (`performance.report_processor_pool_size`). Each `DataTable` also implements
+   `retentionClean()`, called hourly.
+4. Query-side code lives in domain packages (`dot11/`, `ethernet/`, `bluetooth/`, `uav/`, `assets/`, …) and is read by
+   the user-facing REST resources.
+
+**Adding a new protocol/table touches all of:** tap Rust capture + report struct, a `...Report` DTO under
+`rest/resources/taps/reports/tables/`, a `TablesResource` endpoint, a `DataTable` implementation registered in
+`TablesService`, Liquibase changesets, query/domain classes, a user-facing REST resource, and web-interface pages.
+
+### REST layer
+
+Jersey 4 / `jakarta.ws.rs`, wired in `NzymeHttpServer` — every resource class must be explicitly `register()`ed there.
+Four authentication filters coexist and each has its own annotation and principal:
+
+| Annotation              | Filter                        | Principal |
+| ----------------------- | ----------------------------- | --------- |
+| `@RESTSecured`          | `RESTAuthenticationFilter`    | `AuthenticatedUser` (session bearer token) |
+| `@PreMFASecured`        | `PreMFAAuthenticationFilter`  | user mid-MFA |
+| `@TapSecured`           | `TapAuthenticationFilter`     | `AuthenticatedTap` |
+| `@PrometheusBasicAuthSecured` | `PrometheusBasicAuthFilter` | metrics scraper |
+
+Conventions: request bodies in `rest/requests/`, responses as AutoValue types in `rest/responses/`, and resources that
+accept a tap-scoped query extend **`TapDataHandlingResource`** — its `parseAndValidateTapIds` is how multi-tenant
+authorization is enforced (a caller may pass `*` or a CSV of tap UUIDs; anything they cannot see is rejected). Any
+new data-reading endpoint must go through it rather than trusting caller-supplied tap IDs.
+
+Multi-tenancy is organization → tenant → tap, with per-user permissions; see `security/authentication/`.
+
+### Web interface
+
+React 19 SPA. Routing is centralized in `src/util/ApiRoutes.js` and mounted in `src/App.js`. Backend calls go through
+`src/util/RESTClient.js` (axios; bearer token from `Store`, base URI from `window.appConfig.nzymeApiUri` injected at
+runtime, not build time). Per-domain API wrappers live in `src/services/*Service.js`; components are grouped by domain
+under `src/components/`. Vendored Leaflet plugins sit in `web-interface/lib/`.
+
+**Bootstrap is gone.** The UI is built on **LS · Future Industry**, a dark design system vendored from
+`design-systems/ls-future-industry`. Nothing in the app may reference a Bootstrap class name.
+
+| Path | What it is |
+| ---- | ---------- |
+| `src/ds/` | The vendored design system: `components/*.js` (compiled from the DS repo's `dist/`) and `tokens/tokens.css`. Treat as read-only — re-vendor rather than edit. |
+| `src/ds-ext/` | Everything the DS does not ship: forms, data tables, overlays, navigation, the Plotly theme. **Import UI primitives from `../ds-ext`, never from `../ds` directly**, so the DS stays replaceable in one place. |
+
+Stylesheets load in this order from `src/index.js` and must stay in it — later layers depend on earlier tokens:
+
+1. `ds/tokens/tokens.css` — the `--fi-*` tokens and DS component classes
+2. `ds-ext/fi-ext.css` — scene, grid, data tables, forms, overlays
+3. `ds-ext/fi-layout.css` — `fi-row` / `fi-col-N` grid and spacing/text utilities
+4. `ds-ext/fi-components.css` — card, badge, breadcrumb, dialog, accordion, pagination shapes
+5. `ds-ext/fi-app.css` — nzyme's own surfaces (timelines, health console, filter chips, machine-readable values)
+6. `ds-ext/fi-shell.css` — sidebar, top bar, footer, public dashboards
+7. `ds-ext/fi-vendor.css` — Leaflet, Plotly, react-datepicker and react-toastify pulled into the dark scene
+
+Design rules the system encodes, worth honouring in new UI: panels are borderless glass, chrome is colorless and
+colour belongs to data and status, the active control is a light pill, labels are small and sentence case, and
+numerals use the condensed face. Read `src/ds/tokens/tokens.css` before inventing a style — everything is a token.
+
+Charts go through `ds-ext/charts.js` (`FiChart`, `fiAxis`): transparent paper, hairline axes, and a categorical
+series palette whose first entry is the primary ink, so single-series charts stay colorless.
+
+There is **no light mode**. The design system is a single dark scene, so the old dark/light toggle was removed.
+
+Bootstrap's JavaScript is gone too. Modals, dropdowns, accordions and collapses are React state now — use `Modal`,
+`Dropdown`, `NavTabs` from `ds-ext`. Components rendered inside a `Modal` can close it with the `useDialog()` hook
+instead of being handed a callback.
+
+### Demo mode
+
+`npm run demo` (dev server) and `npm run build:demo` (static bundle in `build-demo/`) run the entire console against a
+fixed, fictional dataset — no node, no taps, no database. Useful for design review and screenshots.
+
+`src/demo/` holds it: `world.js` is the fictional deployment (one organization, one tenant, five taps, networks,
+clients, assets, alerts, public dashboards), `handlers.js` is the route table, and `adapter.js` is an axios adapter
+that answers from it. Endpoints with no fixture fall through to a tolerant placeholder, so an unported screen renders
+empty rather than throwing. Only `src/demo-index.js` pulls this in, so no fixture data reaches a production bundle.
+
+Two query parameters help tooling: `?latency=0` removes the simulated round-trip delay, and `?screenshot=2000` holds
+the `load` event open and renders motion-free, so headless captures show settled charts rather than mid-animation.
+`?screenshot` works by requesting a deliberately slow `/__hold` endpoint, which `webpack.demo.js` serves from the dev
+server (`npm run demo`, port 8080). A static host serving `build-demo/` needs to provide that path itself, otherwise
+the flag still renders motion-free but does not delay the capture.
+
+### Public dashboards
+
+`/public/d/:token` renders a read-only, unauthenticated board — the token in the URL is the whole credential. The
+route short-circuits in `App.js` ahead of every auth and tenant gate, and the payload is aggregates only: no MAC
+addresses, client identities or per-device rows. **This is currently frontend-only** and served from demo fixtures;
+there is no Java resource, no share table and no `@PublicDashboardSecured` filter yet, so it does nothing against a
+real node. `System → Public Dashboards` manages shares.
+
+### Code generation
+
+- **AutoValue** — most DTOs/value types are `@AutoValue`; annotation processing runs via `maven-compiler-plugin`.
+- **protobuf** — `src/main/protobuf/` compiled by `protoc-jar-maven-plugin` at `generate-sources`.
+- **Plugins** — `app.nzyme.plugin` is an *external* dependency (`nzymeplugin.version`); `PluginLoader` loads JARs from
+  the configured plugin directory via reflection. Types shared with plugins must stay compatible with that artifact.
+
+## Workflow conventions (from CONTRIBUTING.md)
+
+- Signed commits are required.
+- One PR per feature/fix; every PR links an assigned issue ticket.
+- Commit messages include the ticket number (existing history: `STUN filters #1492`).
+- Branch names start with the issue number: `1492-stun-filters`.
+- PRs need tests and updated docs before merge.

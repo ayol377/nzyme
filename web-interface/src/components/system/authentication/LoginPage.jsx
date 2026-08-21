@@ -1,6 +1,5 @@
 import React, {useRef, useState} from 'react'
 import AuthenticationService from '../../../services/AuthenticationService'
-import AssetStylesheet from "../../misc/AssetStylesheet";
 import Store from "../../../util/Store";
 import LoginFailedMessage from "./LoginFailedMessage";
 import LoginImage from "./LoginImage";
@@ -31,11 +30,11 @@ function LoginPage(props) {
   const toggleMask = function() {
     if (isMasked) {
       // Unmask password.
-      mask.current.classList.remove('text-muted');
+      mask.current.classList.remove('fi-text-muted');
       setIsMasked(false);
     } else {
       // Mask password.
-      mask.current.classList.add('text-muted');
+      mask.current.classList.add('fi-text-muted');
       setIsMasked(true);
     }
   }
@@ -64,70 +63,56 @@ function LoginPage(props) {
   }
 
   return (
-    <React.Fragment>
-      <AssetStylesheet filename="onebox.css" />
+    <div className="fi-scene fi-auth">
+      <div className="fi-auth-card">
+        <div className="fi-auth-form">
+          <h1>Welcome back.</h1>
 
-      <section className="vh-100 start">
-        <div className="container py-5 h-100 mb-5">
-          <div className="row d-flex justify-content-center align-items-center h-100">
-            <div className="col col-xl-10">
-              <div className="card main-card">
-                <div className="row g-0 vh-100">
+          <p>Please enter your account details.</p>
 
-                  <div className="col-md-5 d-flex align-items-center">
-                    <div className="card-body p-4 p-lg-5 text-black">
-                      <h1 className="mb-3 pb-3">Welcome Back.</h1>
+          <hr />
 
-                      <p>Please enter your account details.</p>
+          <LoginFailedMessage show={loginFailed} message={loginFailedMessage} />
 
-                      <hr />
+          <form onSubmit={onSubmit}>
+            <div className="fi-mb-2">
+              <label className="fi-label" htmlFor="username">Username</label>
+              <input type="text"
+                     id="username"
+                     className="fi-input"
+                     value={username}
+                     onChange={(e) => { updateValue(e, setUsername) }}
+                     required />
+            </div>
 
-                      <LoginFailedMessage show={loginFailed} message={loginFailedMessage} />
-
-                      <form onSubmit={onSubmit}>
-                        <div className="form-outline mb-2">
-                          <label className="form-label" htmlFor="username">Username</label>
-                          <input type="text"
-                                 id="username"
-                                 className="form-control"
-                                 value={username}
-                                 onChange={(e) => { updateValue(e, setUsername) }}
-                                 required />
-                        </div>
-
-                        <div className="form-outline mb-4">
-                          <label className="form-label" htmlFor="password">Password</label>
-                          <input style={{display: "inline-block"}}
-                                 type={isMasked ? "password" : "input"}
-                                 id="password"
-                                 className="form-control"
-                                 value={password}
-                                 onChange={(e) => { updateValue(e, setPassword) }}
-                                 required />
-                          <i className="fa fa-eye text-muted"
-                             style={{marginLeft: -30, cursor: "pointer"}}
-                             onClick={toggleMask} ref={mask} />
-                        </div>
-
-                        <div className="pt-1 mb-3">
-                          <button className={"btn btn-block " + (success ? "btn-success" : "btn-dark")} type="submit">
-                            {success ? <i className="fa-solid fa-thumbs-up"></i> : null } {submitText}
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-
-                  <div className="col-md-7 d-none d-md-block justify-content-center right-half">
-                    <LoginImage customImage={customImage} />
-                  </div>
-                </div>
+            <div className="fi-mb-4">
+              <label className="fi-label" htmlFor="password">Password</label>
+              <div className="fi-auth-secret">
+                <input type={isMasked ? "password" : "text"}
+                       id="password"
+                       className="fi-input"
+                       value={password}
+                       onChange={(e) => { updateValue(e, setPassword) }}
+                       required />
+                <i className="fa fa-eye fi-auth-reveal"
+                   title={isMasked ? "Show password" : "Hide password"}
+                   onClick={toggleMask} ref={mask} />
               </div>
             </div>
-          </div>
+
+            <div className="fi-pt-1">
+              <button className={"fi-btn fi-btn-block " + (success ? "fi-btn-ok" : "fi-btn-light")} type="submit">
+                {success ? <i className="fa-solid fa-thumbs-up"></i> : null } {submitText}
+              </button>
+            </div>
+          </form>
         </div>
-      </section>
-    </React.Fragment>
+
+        <div className="fi-auth-visual">
+          <LoginImage customImage={customImage} />
+        </div>
+      </div>
+    </div>
   )
 
 }

@@ -56,7 +56,7 @@ export default function UavAlertSettings(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 65}}>Enabled</th>
@@ -66,28 +66,28 @@ export default function UavAlertSettings(props) {
           <tbody>
           <tr>
             <td>
-              <input className="form-check-input" type="checkbox" checked={alertOnUnknown}
+              <input className="fi-checkbox" type="checkbox" checked={alertOnUnknown}
                      onChange={(e) => setAlertOnUnknown(e.target.checked)} />
             </td>
             <td>Alert when UAV with <em>Unknown</em> classification is detected.</td>
           </tr>
           <tr>
             <td>
-              <input className="form-check-input" type="checkbox" checked={alertOnFriendly}
+              <input className="fi-checkbox" type="checkbox" checked={alertOnFriendly}
                      onChange={(e) => setAlertOnFriendly(e.target.checked)} />
             </td>
             <td>Alert when UAV with <em>Friendly</em> classification is detected.</td>
           </tr>
           <tr>
             <td>
-              <input className="form-check-input" type="checkbox" checked={alertOnNeutral}
+              <input className="fi-checkbox" type="checkbox" checked={alertOnNeutral}
                      onChange={(e) => setAlertOnNeutral(e.target.checked)} />
             </td>
             <td>Alert when UAV with <em>Neutral</em> classification is detected.</td>
           </tr>
           <tr>
             <td>
-              <input className="form-check-input" type="checkbox" checked={alertOnHostile}
+              <input className="fi-checkbox" type="checkbox" checked={alertOnHostile}
                      onChange={(e) => setAlertOnHostile(e.target.checked)} />
             </td>
             <td>Alert when UAV with <em>Hostile</em> classification is detected.</td>
@@ -95,7 +95,7 @@ export default function UavAlertSettings(props) {
           </tbody>
         </table>
 
-        <button className="btn btn-primary" onClick={onSave}>Save Changes</button>
+        <button className="fi-btn fi-btn-light" onClick={onSave}>Save Changes</button>
       </React.Fragment>
   )
 

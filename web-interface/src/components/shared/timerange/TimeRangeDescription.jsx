@@ -22,7 +22,7 @@ function TimeRangeDescription(props) {
   if (range.type === "absolute") {
     return <span>
       <i>{moment(range.from).format()}</i>&nbsp;&nbsp;
-      <i className="fa-solid fa-arrow-right-long text-muted"></i>&nbsp;&nbsp;
+      <i className="fa-solid fa-arrow-right-long fi-text-muted"></i>&nbsp;&nbsp;
       <i>{moment(range.to).format()}</i>
     </span>
   }

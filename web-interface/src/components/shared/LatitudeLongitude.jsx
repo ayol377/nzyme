@@ -13,7 +13,7 @@ export default function LatitudeLongitude(props) {
   const accuracy = props.accuracy;
 
   if (!latitude || !longitude) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   if (skipAccuracy) {

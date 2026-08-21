@@ -8,7 +8,7 @@ function TapMetricsChart (props) {
   }
 
   if (!props.data.values) {
-    return <div className="alert alert-warning">No recent data.</div>
+    return <div className="fi-note fi-note-warn">No recent data.</div>
   }
 
   return <SimpleLineChart

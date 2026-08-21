@@ -52,7 +52,7 @@ export default function UavClassification(props) {
     let className = "";
 
     if (!c) {
-      return <span className="text-muted">n/a</span>
+      return <span className="fi-text-muted">n/a</span>
     }
 
     switch (c) {
@@ -79,8 +79,8 @@ export default function UavClassification(props) {
     if (inEditMode) {
       return (
           <React.Fragment>
-            <div className="input-group mt-1">
-              <select className="form-select form-select-sm"
+            <div className="fi-inputgroup fi-mt-1">
+              <select className="fi-select fi-input-sm"
                       value={selectedClassification}
                       onChange={(e) => setSelectedClassification(e.target.value)}>
                 <option value="UNKNOWN">Unknown</option>
@@ -88,13 +88,13 @@ export default function UavClassification(props) {
                 <option value="HOSTILE">Hostile</option>
                 <option value="NEUTRAL">Neutral</option>
               </select>
-              <button className="btn btn-sm btn-success"
+              <button className="fi-btn fi-btn-sm fi-btn-ok"
                       onClick={saveClassification}
                       disabled={isSaving}
                       type="button">
                 {saveButtonText}
               </button>
-              <button className="btn btn-sm btn-outline-secondary"
+              <button className="fi-btn fi-btn-sm fi-btn-ghost"
                       onClick={(e) => {e.preventDefault(); setInEditMode(false); }}
                       disabled={isSaving}
                       type="button">

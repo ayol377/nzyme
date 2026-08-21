@@ -52,10 +52,10 @@ export default function AssetDetailsL4Histograms({title, filters}) {
                                internalLink={ApiRoutes.ETHERNET.L4.OVERVIEW + "?filters=" + JSON.stringify(filters)}
                                refreshAction={onRefresh} />
 
-        <div className="row mt-3 card-container">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Traffic Destination MACs/Assets" slim={true}/>
 
                 <L4SessionsTopTrafficDestinationMacsHistogram filters={filters}
@@ -65,9 +65,9 @@ export default function AssetDetailsL4Histograms({title, filters}) {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Traffic Destination Addresses" slim={true}/>
 
                 <L4SessionsTopTrafficDestinationAddressesHistogram filters={filters}

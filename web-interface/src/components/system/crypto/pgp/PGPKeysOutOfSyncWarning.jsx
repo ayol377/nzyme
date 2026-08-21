@@ -5,7 +5,7 @@ function PGPKeysOutOfSyncWarning(props) {
 
   if (props.show) {
     return (
-        <div className="alert alert-danger">
+        <div className="fi-note fi-note-danger">
           <i className="fa-solid fa-warning"></i>{' '}
           <strong>Not every node has the same PGP key.</strong> This will cause potentially irreversible problems.
           Please make sure all nzyme nodes use the same local PGP keys.

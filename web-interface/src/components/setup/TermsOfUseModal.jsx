@@ -1,21 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Modal, Button } from '../../ds-ext';
 
 export default function TermsOfUseModal() {
+
+  const [open, setOpen] = useState(false);
 
   return (
     <>
       <p style={{fontWeight: "bold"}}>
         By continuing, you agree to the{' '}
-        <a href="#" data-bs-toggle="modal" data-bs-target="#termsOfUseModal">
+        <a href="#" onClick={(e) => { e.preventDefault(); setOpen(true) }}>
           Open Source License and Disclaimer Acknowledgement
         </a>
       </p>
 
 
-      <div className="modal fade" id="termsOfUseModal">
-        <div className="modal-dialog">
-          <div className="modal-content">
-            <div className="modal-body">
+      <Modal open={open}
+             onClose={() => setOpen(false)}
+             size="lg"
+             title="Open source license and disclaimer acknowledgement"
+             footer={<Button variant="ghost" onClick={() => setOpen(false)}>Close</Button>}>
               <p>
                 Use of the Nzyme system (the “Nyzme Program”) is made available by [nzyme LLC] (“Nzyme”) on an open
                 source basis pursuant to the Server Side Public License available here:
@@ -74,13 +78,7 @@ export default function TermsOfUseModal() {
                 STATE, OR LOCAL STATUTES. YOU ARE SOLELY RESPONSIBLE FOR USING THE NZYME PROGRAM IN FULL COMPLIANCE
                 WITH APPLICABLE LAW, GOVERNMENTAL RULES AND REGULATIONS, AND THE RIGHTS OF THIRD PERSONS.
               </p>
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      </Modal>
     </>
   )
 

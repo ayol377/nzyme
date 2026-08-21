@@ -43,7 +43,7 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
 
   const selectFloorLink = (floor) => {
     if (floor.id === data.tenant_floor.id) {
-      return <span className="text-muted" title="This is the currently selected floor.">n/a</span>
+      return <span className="fi-text-muted" title="This is the currently selected floor.">n/a</span>
     }
 
     if (floor.has_floor_plan && floor.tap_count >= 3) {
@@ -52,7 +52,7 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
         onFloorSelected(data.tenant_location.id, floor.id);
       }}>Select</a>;
     } else {
-      return <span className="text-muted" title="You can only select floors that have a floor plan and at least 3 placed taps.">n/a</span>;
+      return <span className="fi-text-muted" title="You can only select floors that have a floor plan and at least 3 placed taps.">n/a</span>;
     }
   }
 
@@ -67,11 +67,11 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
 
     return (
         <React.Fragment>
-          <div className="floorplan-floor-selector mb-3 mt-2">
+          <div className="floorplan-floor-selector fi-mb-3 fi-mt-2">
             <h4>Change Floor</h4>
-            <p className="mb-2">Total floors: {floors.count}</p>
+            <p className="fi-mb-2">Total floors: {floors.count}</p>
 
-            <table className="table table-sm table-hover table-striped">
+            <table className="fi-table fi-table-sm">
               <thead>
               <tr>
                 <th style={{width: 65}}>Number</th>
@@ -86,18 +86,18 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
                 return (
                     <tr key={i}>
                       <td>{floors.floors[i].number}</td>
-                      <td className={floors.floors[i].id === data.tenant_floor.id ? "text-bold" : null}>
+                      <td className={floors.floors[i].id === data.tenant_floor.id ? "fi-text-bold" : null}>
                         {floors.floors[i].name}
                         {floors.floors[i].id === data.tenant_floor.id ? " (Current Floor)" : null}
                       </td>
                       <td>
-                        {floors.floors[i].has_floor_plan ? <span><i className="fa-solid fa-circle-check text-success"></i>&nbsp; Yes</span> :
-                            <span><i className="fa-solid fa-triangle-exclamation text-warning"></i>&nbsp; No</span>
+                        {floors.floors[i].has_floor_plan ? <span><i className="fa-solid fa-circle-check fi-text-ok"></i>&nbsp; Yes</span> :
+                            <span><i className="fa-solid fa-triangle-exclamation fi-text-warn"></i>&nbsp; No</span>
                         }
                       </td>
                       <td>
-                        {floors.floors[i].tap_count >= 3 ? <i className="fa-solid fa-circle-check text-success"></i> :
-                            <i className="fa-solid fa-triangle-exclamation text-warning"></i>
+                        {floors.floors[i].tap_count >= 3 ? <i className="fa-solid fa-circle-check fi-text-ok"></i> :
+                            <i className="fa-solid fa-triangle-exclamation fi-text-warn"></i>
                         }&nbsp; {numeral(floors.floors[i].tap_count).format("0,0")}
                       </td>
                       <td>{selectFloorLink(floors.floors[i])}</td>
@@ -116,10 +116,10 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
   if (error) {
     return (
         <React.Fragment>
-          <div className="alert alert-info mb-0">
+          <div className="fi-note fi-note-info fi-mb-0">
             {error}
             <hr />
-            <button className="btn btn-secondary btn-sm" onClick={(e) => {
+            <button className="fi-btn fi-btn-ghost fi-btn-sm" onClick={(e) => {
               e.preventDefault();
               onFloorSelected(null, null);
             }}>Retry
@@ -135,26 +135,26 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <h5>Location: {data.tenant_location.name} / Floor: {data.tenant_floor.name}</h5>
           </div>
 
-          <div className="col-md-3">
-            <a href="#" className="btn btn-sm btn-outline-secondary float-end" onClick={onToggleFloorSelector}>
+          <div className="fi-col-3">
+            <a href="#" className="fi-btn fi-btn-sm fi-btn-ghost fi-float-end" onClick={onToggleFloorSelector}>
               {floorSelectorToggled ? "Hide Floor Selector" : "Change Floor"}
             </a>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             {floorSelector()}
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <FloorPlan containerHeight={500}
                        floorHasPlan={true}
                        plan={data.plan}
@@ -169,8 +169,8 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
 
             <p>
               <i className="fa fa-solid fa-info-circle"/>{' '}
@@ -184,7 +184,7 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
             <details>
               <summary>Learn more about how to interpret the data.</summary>
 
-              <p className="mt-2">
+              <p className="fi-mt-2">
                 When interpreting this number, take into account rogue access points or signal sources that are
                 physically
                 moving beyond the floor plan boundaries. If the vast majority of signals are determined to be outside
@@ -200,14 +200,14 @@ function ReadOnlyTrilaterationResultFloorPlanWrapper(props) {
                 assists in determining the likely direction from which a signal originates.
               </p>
 
-              <p className="text-muted mt-3 mb-0">
+              <p className="fi-text-muted fi-mt-3 fi-mb-0">
                 The trilateration functionality always uses data recorded by all taps on the selected floor and
                 ignores
                 manual tap selection. It guesses the initial floor it presents based on the strongest recorded signal
                 strengths.
               </p>
 
-              <p className="text-muted mt-3 mb-0">
+              <p className="fi-text-muted fi-mt-3 fi-mb-0">
                 The likely closest floor will be shown in case of a floor that has not at least three placed taps with
                 a
                 recorded signal within the selected timeframe.

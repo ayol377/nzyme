@@ -57,21 +57,21 @@ function NodeDetailsPage() {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={Routes.SYSTEM.CLUSTER.INDEX}>Nodes</a></li>
-                <li className="breadcrumb-item active" aria-current="page">{node.name}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CLUSTER.INDEX}>Nodes</a></li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{node.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-2">
-            <a className="btn btn-primary float-end" href={Routes.SYSTEM.CLUSTER.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CLUSTER.INDEX}>Back</a>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>
               Node &quot;{node.name}&quot;{' '}
               {node.is_ephemeral ? <i className="fa-regular fa-clock" title="Ephemeral Node" /> : null}
@@ -83,17 +83,17 @@ function NodeDetailsPage() {
         <NodeInactiveWarning node={node} />
         <NodeClockWarning node={node} />
 
-        <div className="row mt-3">
-          <div className="col-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Node Information</h3>
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Last Seen</dt>
                   <dd>
                     <span title={moment(node.last_seen).format()}>
                       {moment(node.last_seen).fromNow()}{' '}
-                      <span className="text-muted">
+                      <span className="fi-text-muted">
                         ({moment(node.last_seen).format()})
                       </span>
                     </span>
@@ -102,7 +102,7 @@ function NodeDetailsPage() {
                   <dd>
                     <span title={moment(node.process_start_time).format()}>
                       {moment(node.process_start_time).fromNow()}{' '}
-                      <span className="text-muted">
+                      <span className="fi-text-muted">
                         ({moment(node.process_start_time).format()})
                         (Cycle {node.cycle})
                       </span>
@@ -115,11 +115,11 @@ function NodeDetailsPage() {
             </div>
           </div>
 
-          <div className="col-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Host Information</h3>
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Operating System</dt>
                   <dd>{node.os_information}</dd>
                   <dt>Maximum CPU Threads</dt>
@@ -132,10 +132,10 @@ function NodeDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>System CPU Load</h3>
                 <CpuLoadIndicator load={node.cpu_system_load} />
 
@@ -146,9 +146,9 @@ function NodeDetailsPage() {
             </div>
           </div>
 
-          <div className="col-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>System Memory Use</h3>
                 <MemoryUseIndicator total={node.memory_bytes_total} used={node.memory_bytes_used} />
 
@@ -160,9 +160,9 @@ function NodeDetailsPage() {
             </div>
           </div>
 
-          <div className="col-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>JVM Heap Memory Use</h3>
                 <MemoryUseIndicator total={node.heap_bytes_total} used={node.heap_bytes_used} />
 
@@ -175,10 +175,10 @@ function NodeDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Total Data Received from Taps</h3>
 
                 <TapReportStatisticsChart nodeId={node.uuid} />
@@ -187,10 +187,10 @@ function NodeDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Process Arguments</h3>
 
                 <ProcessArguments arguments={node.process_arguments} />
@@ -200,12 +200,12 @@ function NodeDetailsPage() {
         </div>
 
 
-        <div className="row mt-3">
-          <div className="col-6">
-            <div className="row">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>HTTP Configuration</h3>
 
                     <p>
@@ -213,7 +213,7 @@ function NodeDetailsPage() {
                       external address is what other nodes will use to connect to this node.
                     </p>
 
-                    <dl className="mb-0">
+                    <dl className="fi-mb-0">
                       <dt>External Address</dt>
                       <dd>{node.http_external_uri}</dd>
                       <dt>Listen Address</dt>
@@ -229,10 +229,10 @@ function NodeDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Metrics</h3>
 
                     <h4>Timers</h4>
@@ -246,11 +246,11 @@ function NodeDetailsPage() {
             </div>
           </div>
 
-          <div className="col-6">
-            <div className="row">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Node Actions</h3>
 
                     <p>
@@ -258,7 +258,7 @@ function NodeDetailsPage() {
                       if you don&apos;t shut it down. All metrics and related information will remain until it is retention cleaned.
                     </p>
 
-                    <button className="btn btn-danger" onClick={deleteNode} disabled={node.deleted}>Delete Node</button>
+                    <button className="fi-btn fi-btn-danger" onClick={deleteNode} disabled={node.deleted}>Delete Node</button>
                   </div>
                 </div>
               </div>

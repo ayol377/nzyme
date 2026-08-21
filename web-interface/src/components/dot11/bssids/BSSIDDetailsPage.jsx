@@ -132,7 +132,7 @@ function BSSIDDetailsPage() {
 
   if (notFound) {
     return (
-      <div className="alert alert-warning">BSSID not found. Make sure you have the correct taps selected.</div>
+      <div className="fi-note fi-note-warn">BSSID not found. Make sure you have the correct taps selected.</div>
     )
   }
 
@@ -142,42 +142,42 @@ function BSSIDDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
-                <li className="breadcrumb-item">{bssid.summary.bssid.address}</li>
-                <li className="breadcrumb-item active" aria-current="page">Details</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
+                <li className="fi-breadcrumb-item">{bssid.summary.bssid.address}</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Details</li>
               </ol>
             </nav>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={BSSID_MENU_ITEMS(bssid.summary.bssid.address)}
                             activeRoute={ApiRoutes.DOT11.NETWORKS.BSSIDS.DETAILS(bssid.summary.bssid.address) }/>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
             <h1>
               BSSID &quot;{bssid.summary.bssid.address} ({bssid.summary.bssid.oui ? bssid.summary.bssid.oui : "Unknown Vendor"})&quot;
             </h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Access Point Information"
                                        fixedAppliedTimeRange={Presets.ALL_TIME} />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>MAC Address</dt>
                   <dd>
                     <Dot11MacAddress addressWithContext={bssid.summary.bssid} />
@@ -195,17 +195,17 @@ function BSSIDDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Activity"
                                        fixedAppliedTimeRange={Presets.ALL_TIME} />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>First Seen</dt>
                   <dd>
                     {moment(bssid.summary.first_seen).format()}{' '}
-                    <span className="text-muted">(Note: This value is affected by data retention times.)</span>
+                    <span className="fi-text-muted">(Note: This value is affected by data retention times.)</span>
                   </dd>
                   <dt>Last Seen</dt>
                   <dd>{moment(bssid.summary.last_seen).format()}</dd>
@@ -215,10 +215,10 @@ function BSSIDDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Advertised SSIDs"
                                        timeRange={ssidsTimeRange}
                                        setTimeRange={setSsidsTimeRange} />
@@ -229,16 +229,16 @@ function BSSIDDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Fingerprints"
                                            fixedAppliedTimeRange={Presets.ALL_TIME} />
 
-                    <ul className="mb-0">
+                    <ul className="fi-mb-0">
                       {bssid.summary.fingerprints.map((fp, i) => {
                         return <li key={i}>{fp}</li>
                       })}
@@ -248,10 +248,10 @@ function BSSIDDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Average Signal Strength"
                                            smallText="All Channels"
                                            fixedAppliedTimeRange={Presets.RELATIVE_MINUTES_15} />
@@ -262,10 +262,10 @@ function BSSIDDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Signal Waterfall"
                                            timeRange={signalWaterfallTimeRange}
                                            setTimeRange={setSignalWaterfallTimeRange} />
@@ -282,10 +282,10 @@ function BSSIDDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Physical Location / Trilateration"
                                            helpLink="https://go.nzyme.org/wifi-trilateration"
                                            timeRange={trilaterationTimeRange}
@@ -301,10 +301,10 @@ function BSSIDDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Beacon Advertisements"
                                            timeRange={advertisementsBeaconTimeRange}
                                            setTimeRange={setAdvertisementsBeaconTimeRange} />
@@ -318,10 +318,10 @@ function BSSIDDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Probe Response Advertisements"
                                            timeRange={advertisementsProbeRespTimeRange}
                                            setTimeRange={setAdvertisementsProbeRespTimeRange} />
@@ -335,10 +335,10 @@ function BSSIDDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Active Channels"
                                            timeRange={activeChannelsTimeRange}
                                            setTimeRange={setActiveChannelsTimeRange} />
@@ -351,15 +351,15 @@ function BSSIDDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Clients connected to BSSID"
                                            fixedAppliedTimeRange={Presets.RELATIVE_HOURS_24} />
 
-                    <p className="text-muted">
+                    <p className="fi-text-muted">
                       Please note that recording clients generally demands closer proximity, as
                       well as more precise matching of transmission-related parameters compared to recording access
                       points. Additionally, many modern devices will randomize their MAC addresses and hide vendor
@@ -374,10 +374,10 @@ function BSSIDDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Disconnection Frames"
                                        timeRange={discoFramesTimeRange}
                                        setTimeRange={setDiscoFramesTimeRange} />
@@ -387,7 +387,7 @@ function BSSIDDetailsPage() {
                                 setTimeRange={setDiscoFramesTimeRange}
                                 bssids={[bssid.summary.bssid.address]} />
 
-                <p className="text-muted mb-0 mt-3">
+                <p className="fi-text-muted fi-mb-0 fi-mt-3">
                   Disconnection activity refers to the sum of deauthentication and disassociation frames.
                 </p>
               </div>
@@ -395,10 +395,10 @@ function BSSIDDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Disconnection Pairs"
                                        timeRange={discoPairsTimeRange}
                                        setTimeRange={setDiscoPairsTimeRange} />
@@ -407,7 +407,7 @@ function BSSIDDetailsPage() {
                                  timeRange={discoPairsTimeRange}
                                  highlightValue={bssid.summary.bssid.address} />
 
-                <p className="mb-0 mt-3 text-muted">
+                <p className="fi-mb-0 fi-mt-3 fi-text-muted">
                   The MAC address of this access point is <span className="highlighted">highlighted.</span>
                 </p>
               </div>

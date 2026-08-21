@@ -24,14 +24,14 @@ export default function LocationSelector({location, onLocationSelected}) {
   }
 
   if (locations.length === 0) {
-    return <div className="alert alert-info mb-0">No locations configured.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No locations configured.</div>
   }
 
   return (
     <>
-      <label htmlFor="floor-select" className="form-label">Location <small>Optional</small></label>
+      <label htmlFor="floor-select" className="fi-label">Location <small>Optional</small></label>
 
-      <select className="form-select"
+      <select className="fi-select"
               id="location-select"
               value={selected}
               onChange={(e) => {e.preventDefault(); onLocationSelected(e.target.value); setSelected(e.target.value);}}>

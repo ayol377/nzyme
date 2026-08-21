@@ -44,24 +44,24 @@ export default function ProbeRequestsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <SectionMenuBar items={MONITORING_MENU_ITEMS}
                             activeRoute={ApiRoutes.DOT11.MONITORING.PROBE_REQUESTS.INDEX}/>
           </div>
 
-          <div className="col-md-2">
-            <a href="https://go.nzyme.org/wifi-probereq-monitoring" className="btn btn-secondary float-end">Help</a>
+          <div className="fi-col-2">
+            <a href="https://go.nzyme.org/wifi-probereq-monitoring" className="fi-btn fi-btn-ghost fi-float-end">Help</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Probe Request Monitoring</h3>
 
-                <p className="text-muted mb-0">
+                <p className="fi-text-muted fi-mb-0">
                   Monitoring probe requests is essential for ensuring that sensitive SSIDs are not broadcasted by
                   your devices, especially in secure or sensitive locations. For instance, if you provide WiFi
                   access in a high-security area, it is crucial to prevent users from inadvertently revealing
@@ -74,10 +74,10 @@ export default function ProbeRequestsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Monitored Probe Requests</h3>
 
                 <ProbeRequestsTable probeRequests={probeRequests}
@@ -88,7 +88,7 @@ export default function ProbeRequestsPage() {
 
 
                 <a href={ApiRoutes.DOT11.MONITORING.PROBE_REQUESTS.CREATE}
-                   className="btn btn-sm btn-secondary">
+                   className="fi-btn fi-btn-sm fi-btn-ghost">
                   Create Monitored Probe Request
                 </a>
 

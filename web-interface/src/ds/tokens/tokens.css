@@ -1,0 +1,585 @@
+/* ─────────────────────────────────────────────────────────────
+   LS · Future Industry — design tokens
+   Single direction: Deep Field base with Ops Room accents.
+   · one continuous dark scene; panels are glass — gradient
+     fills over backdrop blur, hairline edge, inner highlight
+   · hierarchy by brightness and spacing, not borders
+   · chrome is colorless — color belongs to data and tiny
+     status icons; the active control is a LIGHT pill
+   · pill-round controls sit on sharper panels
+   · labels are small, sentence case, quiet; section titles
+     carry a thin red tick
+   · numbers are condensed with faint /max denominators
+   ───────────────────────────────────────────────────────────── */
+
+/* Faces are self-hosted from /static/css/fi-fonts.css (linked in
+   index.html) rather than fetched from Google Fonts — nzyme consoles
+   routinely run on networks with no outbound access. */
+
+:root {
+  --fi-space-1: 4px;
+  --fi-space-2: 8px;
+  --fi-space-3: 12px;
+  --fi-space-4: 16px;
+  --fi-space-5: 24px;
+  --fi-space-6: 32px;
+
+  --fi-text-2xs: 10px;
+  --fi-text-xs: 11px;
+  --fi-text-sm: 12px;
+  --fi-text-md: 13px;
+  --fi-text-num: 22px;
+  --fi-text-num-lg: 26px;
+  --fi-text-title: 30px;
+
+  /* surfaces */
+  --fi-bg: #05070d;
+  --fi-bg-raised: #0a0e17;
+  --fi-panel-solid: #0c111c;
+  --fi-line: rgba(160, 190, 235, 0.07);
+
+  /* glass */
+  --fi-glass: linear-gradient(150deg, rgba(34, 48, 76, 0.45), rgba(8, 12, 22, 0.3));
+  --fi-glass-edge: rgba(170, 200, 240, 0.09);
+  --fi-glass-highlight: inset 0 1px 0 rgba(170, 200, 240, 0.09);
+  --fi-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  --fi-sheen-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+
+  /* ambience: cold blue with a teal trace of the ops room */
+  --fi-ambient-1: rgba(60, 120, 200, 0.14);
+  --fi-ambient-2: rgba(76, 215, 165, 0.06);
+
+  /* ink */
+  --fi-text: #f0f4fa;
+  --fi-text-dim: #93a0b8;
+  --fi-text-faint: #55617a;
+
+  /* the light active control */
+  --fi-light-pill: #f0f4fa;
+  --fi-light-pill-ink: #0c111c;
+
+  /* signal */
+  --fi-ok: #4cd7a5;
+  --fi-warn: #f0a95c;
+  --fi-danger: #e8483b;
+
+  /* shape: round controls, sharper surfaces */
+  --fi-radius: 8px;
+  --fi-radius-pill: 999px;
+
+  /* type */
+  --fi-font: 'Saira', system-ui, sans-serif;
+  --fi-font-num: 'Big Shoulders Display', 'Saira', system-ui, sans-serif;
+  --fi-font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+  --fi-num-weight: 500;
+  --fi-num-tracking: 0.03em;
+
+  /* map ramps */
+  --fi-map-glow: rgba(90, 170, 220, 0.2);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Component layer
+   ───────────────────────────────────────────────────────────── */
+
+.fi-stage {
+  background: var(--fi-bg);
+  color: var(--fi-text);
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-md);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panel — glass: gradient fill over backdrop blur, hairline
+   edge, inner top highlight, soft drop */
+.fi-panel {
+  background: var(--fi-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  padding: var(--fi-space-4);
+  box-shadow: var(--fi-glass-highlight), 0 18px 40px rgba(0, 0, 0, 0.32);
+}
+
+/* Section title — small, sentence case, thin red tick */
+.fi-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fi-text-sm);
+  font-weight: 500;
+  color: var(--fi-text);
+  margin: 0 0 var(--fi-space-3);
+  white-space: nowrap;
+}
+.fi-title::before {
+  content: '';
+  width: 3px;
+  height: 11px;
+  background: var(--fi-danger);
+  border-radius: 1px;
+}
+.fi-title small {
+  font-size: var(--fi-text-2xs);
+  font-weight: 400;
+  color: var(--fi-text-faint);
+}
+
+/* Stat — condensed numeral, faint /max, optional tiny badge */
+.fi-stat { min-width: 0; }
+.fi-stat-label {
+  display: block;
+  font-size: var(--fi-text-xs);
+  color: var(--fi-text-dim);
+  margin-bottom: 3px;
+}
+.fi-stat-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.fi-stat-value {
+  font-family: var(--fi-font-num);
+  font-size: var(--fi-text-num);
+  font-weight: var(--fi-num-weight);
+  letter-spacing: var(--fi-num-tracking);
+  line-height: 1.15;
+  color: var(--fi-text);
+}
+.fi-stat[data-size='lg'] .fi-stat-value { font-size: var(--fi-text-num-lg); }
+.fi-stat-max {
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+
+/* Tiny badge — small solid chip: 226↑ */
+.fi-tbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fi-text-2xs);
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 3px;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.fi-tbadge[data-tone='bad'] { background: var(--fi-danger); box-shadow: 0 2px 8px color-mix(in srgb, var(--fi-danger) 40%, transparent); }
+.fi-tbadge[data-tone='good'] { background: color-mix(in srgb, var(--fi-ok) 82%, #000); }
+.fi-tbadge[data-tone='neutral'] { background: rgba(255, 255, 255, 0.14); color: var(--fi-text-dim); }
+
+/* Status label — icon + sentence-case text, no container */
+.fi-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fi-text-sm);
+  color: var(--fi-text);
+}
+.fi-status svg { display: block; }
+
+/* Buttons.
+   light  — white active pill
+   ghost  — frosted quiet pill
+   text   — bare icon + label */
+.fi-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-sm);
+  font-weight: 500;
+  border-radius: var(--fi-radius-pill);
+  border: 0;
+  cursor: pointer;
+  padding: 6px 14px;
+}
+.fi-btn[data-variant='light'] {
+  background: linear-gradient(180deg, #ffffff, var(--fi-light-pill));
+  color: var(--fi-light-pill-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.fi-btn[data-variant='ghost'] {
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  color: var(--fi-text-dim);
+  box-shadow: var(--fi-glass-highlight);
+}
+.fi-btn[data-variant='ghost']:hover { color: var(--fi-text); background: var(--fi-sheen-hover); }
+.fi-btn[data-variant='text'] {
+  background: transparent;
+  color: var(--fi-text-dim);
+  padding: 6px 4px;
+}
+.fi-btn[data-variant='text']:hover { color: var(--fi-text); }
+.fi-btn:focus-visible { outline: 1.5px solid var(--fi-text-dim); outline-offset: 2px; }
+.fi-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Filter bar — tiny label + frosted value-pill pairs */
+.fi-filters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.fi-filter { display: inline-flex; align-items: center; gap: 7px; }
+.fi-filter-label { font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+.fi-filter-value {
+  appearance: none;
+  border: 1px solid var(--fi-glass-edge);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-xs);
+  font-weight: 500;
+  color: var(--fi-text);
+  background: var(--fi-sheen);
+  box-shadow: var(--fi-glass-highlight);
+  padding: 4px 10px;
+  border-radius: var(--fi-radius-pill);
+}
+.fi-filter-value:hover { background: var(--fi-sheen-hover); }
+.fi-filter-value::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid var(--fi-text-faint);
+  border-bottom: 1px solid var(--fi-text-faint);
+  transform: rotate(45deg) translateY(-1px);
+}
+
+/* Tabs — neutral; active is the light pill */
+.fi-tabs { display: inline-flex; gap: 2px; }
+.fi-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fi-text-faint);
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-xs);
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: var(--fi-radius-pill);
+  cursor: pointer;
+}
+.fi-tab:hover { color: var(--fi-text-dim); }
+.fi-tab[aria-selected='true'] {
+  background: var(--fi-light-pill);
+  color: var(--fi-light-pill-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.fi-tab:focus-visible { outline: 1.5px solid var(--fi-text-dim); outline-offset: 2px; }
+
+/* Rank table — hairline rows, faint mono rank, right numerals */
+.fi-table { width: 100%; border-collapse: collapse; font-size: var(--fi-text-sm); }
+.fi-table th {
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  font-weight: 400;
+  color: var(--fi-text-faint);
+  text-align: left;
+  padding: 0 8px 6px;
+}
+.fi-table td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--fi-line);
+  color: var(--fi-text-dim);
+}
+.fi-td-rank { font-family: var(--fi-font-mono); color: var(--fi-text-faint); width: 34px; font-size: var(--fi-text-2xs); }
+.fi-td-name { color: var(--fi-text); white-space: nowrap; font-size: var(--fi-text-xs); }
+.fi-td-value { text-align: right; color: var(--fi-text); }
+
+/* Bucket legend */
+.fi-legend { display: flex; flex-direction: column; gap: 5px; }
+.fi-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-dim);
+}
+.fi-legend-swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+
+/* Arc gauge */
+.fi-gauge { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fi-gauge-reading { display: flex; align-items: baseline; gap: 4px; }
+.fi-gauge-value { font-family: var(--fi-font-num); font-size: var(--fi-text-num); font-weight: var(--fi-num-weight); letter-spacing: var(--fi-num-tracking); }
+.fi-gauge-max { font-family: var(--fi-font-mono); font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+.fi-gauge-label { font-size: var(--fi-text-xs); color: var(--fi-text-dim); text-align: center; }
+
+/* Micro bars */
+.fi-microbars-caption {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+  margin-top: 3px;
+}
+
+/* Roster row — frosted avatar + name pill */
+.fi-roster { display: flex; flex-direction: column; gap: 6px; }
+.fi-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  box-shadow: var(--fi-glass-highlight);
+  border-radius: var(--fi-radius-pill);
+  padding: 5px 12px 5px 5px;
+  font-size: var(--fi-text-sm);
+  color: var(--fi-text-dim);
+}
+.fi-roster-row:hover { color: var(--fi-text); background: var(--fi-sheen-hover); }
+.fi-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--fi-text);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+  flex: none;
+}
+.fi-roster-trail { margin-left: auto; display: flex; gap: 8px; color: var(--fi-text-faint); }
+
+/* Map flag — frosted floating alert over the map */
+.fi-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--fi-panel-solid) 62%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius-pill);
+  padding: 6px 12px;
+  font-size: var(--fi-text-xs);
+  color: var(--fi-text);
+  box-shadow: var(--fi-glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+.fi-flag-dismiss {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fi-text-faint);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 0 0 2px;
+  line-height: 1;
+}
+.fi-flag-dismiss:hover { color: var(--fi-text); }
+
+/* Map marker — frosted circular badge pinned on the map */
+.fi-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--fi-panel-solid) 82%, transparent);
+  border: 1px solid var(--fi-glass-edge);
+  box-shadow: var(--fi-glass-highlight), 0 3px 12px rgba(0, 0, 0, 0.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fi-marker[data-kind='danger']::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid var(--fi-danger);
+    animation: fi-ping 2.2s ease-out infinite;
+  }
+}
+@keyframes fi-ping {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* Block grid — the punch-card block matrix */
+.fi-blockgrid { display: grid; gap: 7px 0; font-size: var(--fi-text-xs); }
+.fi-blockgrid-row { display: flex; align-items: center; gap: 14px; }
+.fi-blockgrid-label { width: 52px; color: var(--fi-text-dim); flex: none; }
+.fi-blockgrid-dots { display: flex; gap: 7px; flex-wrap: wrap; }
+.fi-blockgrid-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.13); transition: background 0.5s ease, box-shadow 0.5s ease; }
+.fi-blockgrid-dot[data-on='true'] { background: var(--fi-text-dim); }
+.fi-blockgrid-dot[data-alert='true'] { background: var(--fi-danger); box-shadow: 0 0 6px var(--fi-danger); }
+
+/* Timeline scrubber */
+.fi-timeline { position: relative; padding-top: 26px; }
+.fi-timeline-track {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  position: relative;
+}
+.fi-timeline-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--fi-text));
+  transition: width 0.8s ease;
+}
+.fi-timeline-handle {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--fi-text);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.15);
+  transition: left 0.8s ease;
+}
+.fi-timeline-handle::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  box-shadow: 0 0 16px 5px rgba(255, 255, 255, 0.3);
+  opacity: 0;
+}
+.fi-timeline-chip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffffff, var(--fi-light-pill));
+  color: var(--fi-light-pill-ink);
+  font-size: var(--fi-text-2xs);
+  font-weight: 600;
+  border-radius: var(--fi-radius-pill);
+  padding: 3px 9px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: left 0.8s ease;
+}
+.fi-timeline-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+
+/* Line legend — drawn swatches, not typed dashes */
+.fi-linelegend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+.fi-linelegend-item { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Map stage — static terrain svg + absolutely stacked hot layer */
+.fi-mapstage { position: relative; }
+.fi-mapstage > svg { display: block; width: 100%; height: auto; }
+.fi-mapstage > svg.fi-map-hot { position: absolute; inset: 0; height: 100%; will-change: opacity; }
+.fi-mapglow { position: absolute; inset: 4%; pointer-events: none; }
+.fi-map-hot circle { transition: r 0.7s ease, fill 0.7s ease; }
+
+/* ─────────────────────────────────────────────────────────────
+   Motion
+   One orchestrated entrance, then quiet ambient life: the map
+   breathes, the live tip pulses, needles sweep once. Everything
+   respects prefers-reduced-motion.
+   ───────────────────────────────────────────────────────────── */
+
+.fi-btn, .fi-tab, .fi-filter-value, .fi-roster-row, .fi-flag-dismiss {
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+@keyframes fi-enter {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes fi-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fi-fadein {
+  from { opacity: 0; }
+}
+@keyframes fi-throb {
+  50% { opacity: 0.68; }
+}
+@keyframes fi-mapping {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  70% { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes fi-grow {
+  from { transform: scaleY(0); }
+}
+@keyframes fi-tip {
+  50% { opacity: 0.25; }
+}
+@keyframes fi-float {
+  50% { transform: translateY(-4px); }
+}
+@keyframes fi-blinkdot {
+  50% { opacity: 0.35; }
+}
+@keyframes fi-breathe {
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* charts draw once */
+  .fi-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: fi-draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both;
+  }
+  .fi-chart-area { animation: fi-fadein 0.9s ease 0.5s backwards; }
+  .fi-chart-forecast { animation: fi-fadein 0.6s ease 1.1s backwards; }
+  .fi-chart-tip { animation: fi-tip 2s ease-in-out 1.3s infinite; }
+
+  /* micro bars grow from the baseline */
+  .fi-microbars rect {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: fi-grow 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    transition: height 0.5s ease, y 0.5s ease;
+  }
+
+  /* gauge needle sweeps to every new reading */
+  .fi-needle { transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1); }
+
+  /* the hot layer of the map breathes; peaks ping */
+  .fi-map-hot { animation: fi-throb 3.4s ease-in-out infinite; }
+  .fi-map-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fi-mapping 3.2s ease-out infinite;
+  }
+
+  /* ambient life */
+  .fi-flag { animation: fi-float 5s ease-in-out infinite; will-change: transform; }
+  .fi-timeline-handle::after { animation: fi-breathe 2.4s ease-in-out infinite; }
+  .fi-blockgrid-dot[data-alert='true'] { animation: fi-blinkdot 2.8s ease-in-out infinite; }
+}
+
+/* Motion-free rendering — put fi-static on Stage (or any subtree) to
+   render everything at its settled state: screenshots, print, tests. */
+.fi-static *,
+.fi-static *::before,
+.fi-static *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.fi-static .fi-draw {
+  stroke-dashoffset: 0 !important;
+}

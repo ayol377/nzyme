@@ -55,7 +55,7 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
   const submitButton = () => {
     if (complete) {
       return (
-        <button type="button" className="btn btn-success w-100" onClick={onClose}>
+        <button type="button" className="fi-btn fi-btn-ok fi-w-full" onClick={onClose}>
           Done! Close dialog.
         </button>
       )
@@ -63,7 +63,7 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
       return (
         <button type="button"
                 disabled={!formReady() || isSubmitting}
-                className="btn btn-primary"
+                className="fi-btn fi-btn-light"
                 onClick={onSubmit}>
           { isSubmitting ? <span><i className="fa-solid fa-circle-notch fa-spin"></i> &nbsp;Saving ...</span> : "Save Monitor" }
         </button>
@@ -92,20 +92,20 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
   if (taps === null) {
     return (
       <React.Fragment>
-        <div className="modal-backdrop fade show"></div>
-        <div className="modal fade show" style={{display: "block"}}>
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h1 className="modal-title fs-5">Save Filter as Monitor</h1>
-                <button type="button" className="btn-close" onClick={onClose}></button>
+        <div className="fi-dialog-backdrop fade show"></div>
+        <div className="fi-dialog fade show" style={{display: "block"}}>
+          <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-centered fi-dialog-scrollable">
+            <div className="fi-dialog-content">
+              <div className="fi-dialog-header">
+                <h1 className="fi-dialog-title fi-text-lg">Save Filter as Monitor</h1>
+                <button type="button" className="fi-btn-close" onClick={onClose}></button>
               </div>
-              <div className="modal-body">
+              <div className="fi-dialog-body">
                 <LoadingSpinner />
               </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
-                <button type="button" className="btn btn-primary" disabled={true}>Create Monitor</button>
+              <div className="fi-dialog-footer">
+                <button type="button" className="fi-btn fi-btn-ghost" onClick={onClose}>Close</button>
+                <button type="button" className="fi-btn fi-btn-light" disabled={true}>Create Monitor</button>
               </div>
             </div>
           </div>
@@ -117,20 +117,20 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
   if (selectedTaps.length === 0) {
     return (
       <React.Fragment>
-        <div className="modal-backdrop fade show"></div>
-        <div className="modal fade show" style={{display: "block"}}>
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h1 className="modal-title fs-5">Save Filter as Monitor</h1>
-                <button type="button" className="btn-close" onClick={onClose}></button>
+        <div className="fi-dialog-backdrop fade show"></div>
+        <div className="fi-dialog fade show" style={{display: "block"}}>
+          <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-centered fi-dialog-scrollable">
+            <div className="fi-dialog-content">
+              <div className="fi-dialog-header">
+                <h1 className="fi-dialog-title fi-text-lg">Save Filter as Monitor</h1>
+                <button type="button" className="fi-btn-close" onClick={onClose}></button>
               </div>
-              <div className="modal-body">
-                <div className="alert alert-warning mb-0">You must select at least one tap to create a monitor.</div>
+              <div className="fi-dialog-body">
+                <div className="fi-note fi-note-warn fi-mb-0">You must select at least one tap to create a monitor.</div>
               </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
-                <button type="button" className="btn btn-primary" disabled={true}>Create Monitor</button>
+              <div className="fi-dialog-footer">
+                <button type="button" className="fi-btn fi-btn-ghost" onClick={onClose}>Close</button>
+                <button type="button" className="fi-btn fi-btn-light" disabled={true}>Create Monitor</button>
               </div>
             </div>
           </div>
@@ -142,26 +142,26 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
   if (appliedMonitor && !mode) {
     return (
       <React.Fragment>
-        <div className="modal-backdrop fade show"></div>
-        <div className="modal fade show" style={{display: "block"}}>
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h1 className="modal-title fs-5">Save Filter as Monitor</h1>
-                <button type="button" className="btn-close" onClick={onClose}></button>
+        <div className="fi-dialog-backdrop fade show"></div>
+        <div className="fi-dialog fade show" style={{display: "block"}}>
+          <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-centered fi-dialog-scrollable">
+            <div className="fi-dialog-content">
+              <div className="fi-dialog-header">
+                <h1 className="fi-dialog-title fi-text-lg">Save Filter as Monitor</h1>
+                <button type="button" className="fi-btn-close" onClick={onClose}></button>
               </div>
-              <div className="modal-body">
-                <button className="btn btn-primary"
+              <div className="fi-dialog-body">
+                <button className="fi-btn fi-btn-light"
                         onClick={(e) => { e.preventDefault(); setMode("OVERWRITE")}}>
                   Overwrite Monitor
                 </button>
-                <button className="btn btn-outline-primary ms-1"
+                <button className="fi-btn fi-btn-ghost fi-ms-1"
                         onClick={(e) => { e.preventDefault(); setMode("CREATE_NEW")}}>
                   Save as New Monitor
                 </button>
               </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
+              <div className="fi-dialog-footer">
+                <button type="button" className="fi-btn fi-btn-ghost" onClick={onClose}>Close</button>
               </div>
             </div>
           </div>
@@ -173,115 +173,115 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
   if (!mode || mode === "CREATE_NEW") {
     return (
       <React.Fragment>
-        <div className="modal-backdrop fade show"></div>
-        <div className="modal fade show" style={{display: "block"}}>
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h1 className="modal-title fs-5">Save Filter as Monitor</h1>
-                <button type="button" className="btn-close" onClick={onClose} disabled={isSubmitting}></button>
+        <div className="fi-dialog-backdrop fade show"></div>
+        <div className="fi-dialog fade show" style={{display: "block"}}>
+          <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-centered fi-dialog-scrollable">
+            <div className="fi-dialog-content">
+              <div className="fi-dialog-header">
+                <h1 className="fi-dialog-title fi-text-lg">Save Filter as Monitor</h1>
+                <button type="button" className="fi-btn-close" onClick={onClose} disabled={isSubmitting}></button>
               </div>
-              <div className="modal-body">
+              <div className="fi-dialog-body">
                 <p>
                   A <em>monitor</em> is a search that runs automatically on a schedule using your selected filters. If
                   the number of results exceeds the configured threshold, it triggers a detection event.
                 </p>
 
-                <h3 className="mt-4 mb-2">Monitor Details</h3>
+                <h3 className="fi-mt-4 fi-mb-2">Monitor Details</h3>
 
-                <div className="mb-3">
-                  <label htmlFor="monitor-name" className="form-label">Name</label>
+                <div className="fi-mb-3">
+                  <label htmlFor="monitor-name" className="fi-label">Name</label>
                   <input type="text"
-                         className="form-control"
+                         className="fi-input"
                          id="monitor-rule-name"
                          value={name}
                          onChange={e => setName(e.target.value)}/>
-                  <div className="form-text">
+                  <div className="fi-help">
                     The name of this monitor. Give it a name that helps to quickly identify what it is supposed to
                     alert on.
                   </div>
                 </div>
 
-                <div className="mb-3">
+                <div className="fi-mb-3">
                   <label htmlFor="monitor-description"
-                         className="form-label">Description <small>Optional</small></label>
-                  <textarea className="form-control"
+                         className="fi-label">Description <small>Optional</small></label>
+                  <textarea className="fi-input"
                             id="description"
                             value={description}
                             onChange={e => setDescription(e.target.value)}/>
-                  <div className="form-text">An optional description that provides more detail.</div>
+                  <div className="fi-help">An optional description that provides more detail.</div>
                 </div>
 
-                <h3 className="mt-4 mb-2">Taps</h3>
+                <h3 className="fi-mt-4 fi-mb-2">Taps</h3>
 
-                <p className="help-text mb-2">Data from the following taps will be considered for the monitor.</p>
+                <p className="help-text fi-mb-2">Data from the following taps will be considered for the monitor.</p>
 
                 <MonitorTapsTable allTaps={taps} selectedTaps={selectedTaps}/>
 
-                <h3 className="mt-4 mb-2">Filters</h3>
+                <h3 className="fi-mt-4 fi-mb-2">Filters</h3>
 
                 <AppliedFilterList filters={filters} hideHeadline={true}/>
 
-                <h3 className="mt-4 mb-2">Trigger</h3>
+                <h3 className="fi-mt-4 fi-mb-2">Trigger</h3>
 
-                <div className="mb-3">
-                  <label htmlFor="monitor-condition" className="form-label">Trigger Condition: Result Count</label>
-                  <div className="input-group">
+                <div className="fi-mb-3">
+                  <label htmlFor="monitor-condition" className="fi-label">Trigger Condition: Result Count</label>
+                  <div className="fi-inputgroup">
                     <input type="number"
                            min={0}
                            onKeyDown={onNumberInputKeyDown}
-                           className="form-control"
+                           className="fi-input"
                            id="monitor-condition"
                            value={triggerCondition}
                            onChange={e => setTriggerCondition(e.target.value)}/>
-                    <span className="input-group-text">Results</span>
+                    <span className="fi-inputgroup-text">Results</span>
                   </div>
-                  <div className="form-text">
+                  <div className="fi-help">
                     If the number of results exceeds the configured threshold, it triggers a detection event.
                   </div>
                 </div>
 
-                <div className="mb-3">
-                  <label htmlFor="monitor-interval" className="form-label">Interval</label>
-                  <div className="input-group">
+                <div className="fi-mb-3">
+                  <label htmlFor="monitor-interval" className="fi-label">Interval</label>
+                  <div className="fi-inputgroup">
                     <input type="number"
                            min={1}
                            onKeyDown={onNumberInputKeyDown}
-                           className="form-control"
+                           className="fi-input"
                            id="monitor-interval"
                            value={interval}
                            onChange={e => setInterval(e.target.value)}/>
-                    <span className="input-group-text">Minutes</span>
+                    <span className="fi-inputgroup-text">Minutes</span>
                   </div>
-                  <div className="form-text">How often to execute the monitor. Default: Run every minute.</div>
+                  <div className="fi-help">How often to execute the monitor. Default: Run every minute.</div>
                 </div>
 
-                <div className="mb-3">
-                  <label htmlFor="monitor-lookback" className="form-label">Lookback</label>
-                  <div className="input-group">
+                <div className="fi-mb-3">
+                  <label htmlFor="monitor-lookback" className="fi-label">Lookback</label>
+                  <div className="fi-inputgroup">
                     <input type="number"
                            min={1}
                            onKeyDown={onNumberInputKeyDown}
-                           className="form-control"
+                           className="fi-input"
                            id="monitor-lookback"
                            value={lookback}
                            onChange={e => setLookback(e.target.value)}/>
-                    <span className="input-group-text">Minutes</span>
+                    <span className="fi-inputgroup-text">Minutes</span>
                   </div>
-                  <div className="form-text">
+                  <div className="fi-help">
                     Time window for each check, measured back from the current time. Default: 1 Minute.
                   </div>
                 </div>
 
                 {showError ?
-                  <div className="alert alert-danger mb-0" role="alert">Something went wrong. Please try again or
+                  <div className="fi-note fi-note-danger fi-mb-0" role="alert">Something went wrong. Please try again or
                     contact
                     your administrator.</div> : null}
 
               </div>
-              <div className="modal-footer">
+              <div className="fi-dialog-footer">
                 {complete ? null :
-                  <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
+                  <button type="button" className="fi-btn fi-btn-ghost" onClick={onClose} disabled={isSubmitting}>
                     Close</button>}
                 {submitButton()}
               </div>
@@ -295,38 +295,38 @@ export default function SaveFilterAsMonitorDialog({filters, appliedMonitor, onSa
   if (mode === "OVERWRITE") {
     return (
       <React.Fragment>
-        <div className="modal-backdrop fade show"></div>
-        <div className="modal fade show" style={{display: "block"}}>
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h1 className="modal-title fs-5">Overwrite Existing Monitor</h1>
-                <button type="button" className="btn-close" onClick={onClose}></button>
+        <div className="fi-dialog-backdrop fade show"></div>
+        <div className="fi-dialog fade show" style={{display: "block"}}>
+          <div className="fi-dialog-panel fi-dialog-panel-lg fi-dialog-centered fi-dialog-scrollable">
+            <div className="fi-dialog-content">
+              <div className="fi-dialog-header">
+                <h1 className="fi-dialog-title fi-text-lg">Overwrite Existing Monitor</h1>
+                <button type="button" className="fi-btn-close" onClick={onClose}></button>
               </div>
-              <div className="modal-body">
-                <div className="alert alert-info">
+              <div className="fi-dialog-body">
+                <div className="fi-note fi-note-info">
                   You are overwriting the filter and taps configuration of the monitor <em>{appliedMonitor.name}</em>
                 </div>
 
-                <h3 className="mt-4 mb-2">Taps</h3>
+                <h3 className="fi-mt-4 fi-mb-2">Taps</h3>
 
-                <p className="help-text mb-2">Data from the following taps will be considered for the monitor.</p>
+                <p className="help-text fi-mb-2">Data from the following taps will be considered for the monitor.</p>
 
                 <MonitorTapsTable allTaps={taps} selectedTaps={selectedTaps}/>
 
-                <h3 className="mt-4 mb-2">Filters</h3>
+                <h3 className="fi-mt-4 fi-mb-2">Filters</h3>
 
                 <AppliedFilterList filters={filters} hideHeadline={true}/>
 
                 {showError ?
-                  <div className="alert alert-danger mb-0 mt-3" role="alert">Something went wrong. Please try again or
+                  <div className="fi-note fi-note-danger fi-mb-0 fi-mt-3" role="alert">Something went wrong. Please try again or
                     contact
                     your administrator.</div> : null}
 
               </div>
-              <div className="modal-footer">
+              <div className="fi-dialog-footer">
                 {complete ? null :
-                  <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
+                  <button type="button" className="fi-btn fi-btn-ghost" onClick={onClose} disabled={isSubmitting}>
                     Close</button>}
                 {submitButton()}
               </div>

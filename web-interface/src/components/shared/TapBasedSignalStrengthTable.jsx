@@ -12,14 +12,14 @@ function TapBasedSignalStrengthTable(props) {
 
   if (strengths.length === 0) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           No data recorded in requested time frame.
         </div>
     )
   }
 
   return (
-      <table className="table table-sm table-hover table-striped mb-0 mt-0">
+      <table className="fi-table fi-table-sm fi-mb-0 fi-mt-0">
         <thead>
         <tr>
           <th>Tap</th>

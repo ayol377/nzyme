@@ -74,29 +74,29 @@ export default function EthernetOverviewPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h1>Ethernet</h1>
         </div>
       </div>
 
       <WithPermission permission="alerts_view">
-        <div className="row mt-3">
-            <div className="col-4">
+        <div className="fi-row fi-mt-3">
+            <div className="fi-col-4">
               <NumberCard title="Active Alerts"
                           internalLink={ApiRoutes.ALERTS.INDEX}
                           value={alerts ? alerts.total_active : 0}
                           numberFormat="0,0"
                           fullHeight={true}
-                          className={(alerts ? (alerts.total_active > 0 ? "bg-danger" : null) : null)}/>
+                          className={(alerts ? (alerts.total_active > 0 ? "fi-badge-danger" : null) : null)}/>
             </div>
         </div>
       </WithPermission>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Active Assets"
                                      internalLink={ApiRoutes.ETHERNET.ASSETS.INDEX}
                                      timeRange={TimeRange.RELATIVE_HOURS_24}/>
@@ -109,10 +109,10 @@ export default function EthernetOverviewPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="ARP Packets"
                                      internalLink={ApiRoutes.ETHERNET.ASSETS.ARP.INDEX}
                                      timeRange={TimeRange.RELATIVE_HOURS_24}/>
@@ -122,9 +122,9 @@ export default function EthernetOverviewPage() {
           </div>
         </div>
 
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="DHCP Transactions"
                                      internalLink={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX}
                                      timeRange={TimeRange.RELATIVE_HOURS_24}/>
@@ -135,10 +135,10 @@ export default function EthernetOverviewPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="TCP/UDP: All Bytes Transferred"
                                      internalLink={ApiRoutes.ETHERNET.L4.OVERVIEW}
                                      timeRange={TimeRange.RELATIVE_HOURS_24} />
@@ -148,9 +148,9 @@ export default function EthernetOverviewPage() {
           </div>
         </div>
 
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="TCP/UDP: Internal Bytes Transferred"
                                      internalLink={ApiRoutes.ETHERNET.L4.OVERVIEW}
                                      timeRange={TimeRange.RELATIVE_HOURS_24} />
@@ -161,10 +161,10 @@ export default function EthernetOverviewPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="DNS Query Volume"
                                      internalLink={ApiRoutes.ETHERNET.DNS.INDEX}
                                      timeRange={TimeRange.RELATIVE_HOURS_24} />
@@ -176,9 +176,9 @@ export default function EthernetOverviewPage() {
           </div>
         </div>
 
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="DNS Response Volume"
                                      internalLink={ApiRoutes.ETHERNET.DNS.INDEX}
                                      timeRange={TimeRange.RELATIVE_HOURS_24} />
@@ -190,9 +190,9 @@ export default function EthernetOverviewPage() {
           </div>
         </div>
 
-        <div className="col-md-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="DNS NXDomain Responses"
                                      internalLink={ApiRoutes.ETHERNET.DNS.INDEX}
                                      timeRange={TimeRange.RELATIVE_HOURS_24} />

@@ -7,11 +7,11 @@ export default function TransparentIpAddressTable(props) {
   const addresses = props.addresses;
 
   if (!addresses || addresses.length === 0) {
-    return <div className="alert alert-info mb-0">No IP addresses found.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No IP addresses found.</div>
   }
 
   return (
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>IP Address</th>

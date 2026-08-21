@@ -3,7 +3,7 @@ import React from 'react'
 function ConfigurationUpdateFailedWarning (props) {
   if (props.failed) {
     return (
-            <div className="alert alert-danger">
+            <div className="fi-note fi-note-danger">
                 <i className="fa-solid fa-shake fa-triangle-exclamation"></i> Could not save the configuration. Please
                 check your nzyme log file for errors. <a href="https://go.nzyme.org/config-update-failed" target="_blank" rel="noreferrer">Help</a>
             </div>

@@ -58,48 +58,48 @@ function SuperAdminDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
                 </li>
-                <li className="breadcrumb-item">Super Administrators</li>
-                <li className="breadcrumb-item active" aria-current="page">{user.email}</li>
+                <li className="fi-breadcrumb-item">Super Administrators</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{user.email}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-3">
-            <span className="float-end">
-              <a className="btn btn-secondary" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>
+          <div className="fi-col-3">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>
                 Back
               </a>{' '}
-              <a className="btn btn-primary" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SUPERADMINS.EDIT(user.id)}>
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SUPERADMINS.EDIT(user.id)}>
                 Edit User
               </a>
             </span>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Super Administrator &quot;{user.email}&quot;</h1>
           </div>
         </div>
 
         <LoginThrottleWarning show={user.is_login_throttled} />
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>User Details</h3>
 
-                    <dl className="mb-0">
+                    <dl className="fi-mb-0">
                       <dt>Email Address / Username</dt>
                       <dd>{user.email}</dd>
 
@@ -109,8 +109,8 @@ function SuperAdminDetailsPage() {
                       <dt>MFA</dt>
                       <dd>
                         {user.mfa_disabled ?
-                            <span className="text-warning">Disabled</span>
-                            : <span className="text-success">Enabled</span>
+                            <span className="fi-text-warn">Disabled</span>
+                            : <span className="fi-text-ok">Enabled</span>
                         }
                       </dd>
 
@@ -129,10 +129,10 @@ function SuperAdminDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Last Activity</h3>
 
                     <LastUserActivity
@@ -147,11 +147,11 @@ function SuperAdminDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Delete User</h3>
 
                     <p>
@@ -159,7 +159,7 @@ function SuperAdminDetailsPage() {
                       administrator of this nzyme system.
                     </p>
 
-                    <button className="btn btn-sm btn-danger" onClick={deleteSuperAdmin} disabled={!isDeletable}>
+                    <button className="fi-btn fi-btn-sm fi-btn-danger" onClick={deleteSuperAdmin} disabled={!isDeletable}>
                       Delete User
                     </button>
                   </div>
@@ -167,17 +167,17 @@ function SuperAdminDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Reset MFA</h3>
 
                     <p>
                       The user will be logged out and prompted to set up new MFA credentials after logging back in.
                     </p>
 
-                    <button className="btn btn-sm btn-warning" onClick={resetMfa}>
+                    <button className="fi-btn fi-btn-sm fi-btn-warn" onClick={resetMfa}>
                       Reset MFA Credentials
                     </button>
                   </div>

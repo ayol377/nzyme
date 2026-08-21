@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useState} from "react";
 import MonitoredBSSIDFingerprintsModal from "./MonitoredBSSIDFingerprintsModal";
 import Dot11Service from "../../../services/Dot11Service";
 import {toast} from "react-toastify";
@@ -16,9 +16,12 @@ function MonitoredBSSIDs(props) {
   const bumpRevision = props.bumpRevision;
   const parentIsLoading = props.parentIsLoading;
 
+  // Which BSSID's fingerprint dialog is open, by UUID.
+  const [fingerprintsOpenFor, setFingerprintsOpenFor] = useState(null);
+
   if (!bssids || bssids.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           No monitored BSSIDs configured yet.
         </div>
     )
@@ -39,10 +42,10 @@ function MonitoredBSSIDs(props) {
 
   return (
       <React.Fragment>
-        {bssidAlertingEnabled ? null : <div className="alert alert-warning">Alerting for unexpected BSSIDs is disabled.</div>}
-        {fingerprintAlertingEnabled ? null : <div className="alert alert-warning">Alerting for unexpected fingerprints is disabled.</div>}
+        {bssidAlertingEnabled ? null : <div className="fi-note fi-note-warn">Alerting for unexpected BSSIDs is disabled.</div>}
+        {fingerprintAlertingEnabled ? null : <div className="fi-note fi-note-warn">Alerting for unexpected fingerprints is disabled.</div>}
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>BSSID</th>
@@ -61,14 +64,12 @@ function MonitoredBSSIDs(props) {
                 <td>{bssid.mac.oui ? bssid.mac.oui : "Unknown Vendor"}</td>
                 <td>{bssid.fingerprints.length}</td>
                 <td>
-                  {bssid.is_online ? <i className="fa-solid fa-circle-check text-success"></i>
-                      : <i className="fa-solid fa-triangle-exclamation text-danger"></i>}
+                  {bssid.is_online ? <i className="fa-solid fa-circle-check fi-text-ok"></i>
+                      : <i className="fa-solid fa-triangle-exclamation fi-text-danger"></i>}
                 </td>
                 <td>
-                  <a href="#"
-                     data-bs-toggle="modal"
-                     data-bs-target={"#bssid-fingerprints-" + bssid.mac.address.replaceAll(":", "")}>
-                    Manage Monitored Fingerprints
+                  <a href="#" onClick={(e) => { e.preventDefault(); setFingerprintsOpenFor(bssid.uuid); }}>
+                    Manage monitored fingerprints
                   </a>
                 </td>
                 <td>
@@ -82,6 +83,8 @@ function MonitoredBSSIDs(props) {
 
         {bssids.map(function(bssid, i) {
           return <MonitoredBSSIDFingerprintsModal key={"bssidmodal-" + i}
+                                                  open={fingerprintsOpenFor === bssid.uuid}
+                                                  onClose={() => setFingerprintsOpenFor(null)}
                                                   bssid={bssid}
                                                   bumpRevision={bumpRevision}
                                                   parentIsLoading={parentIsLoading} />

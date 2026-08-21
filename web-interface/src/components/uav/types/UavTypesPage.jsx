@@ -58,23 +58,23 @@ export default function UavTypesPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-10">
+      <div className="fi-row">
+        <div className="fi-col-10">
           <h1>Unmanned Aerial Vehicle (UAV) Types</h1>
         </div>
 
-        <div className="col-md-2 text-end">
-          <a href="https://go.nzyme.org/uav-types" className="btn btn-secondary">Help</a>
+        <div className="fi-col-2 fi-text-end">
+          <a href="https://go.nzyme.org/uav-types" className="fi-btn fi-btn-ghost">Help</a>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Custom Types" />
 
-              <p className="text-muted mt-0">
+              <p className="fi-text-muted fi-mt-0">
                 You can use custom types to associate UAVs with additional details, such as name, make, or model. These
                 types extend existing built-in types, allowing for more precise identification. A common use case is
                 assigning names or extra information to frequently detected UAVs, such as those in your own fleet or
@@ -88,7 +88,7 @@ export default function UavTypesPage() {
                                 perPage={customTypesPerPage} />
 
               <WithPermission permission="uav_monitoring_manage">
-                <a href={ApiRoutes.UAV.TYPES.CREATE} className="btn btn-sm btn-secondary mt-3">
+                <a href={ApiRoutes.UAV.TYPES.CREATE} className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-3">
                   Create Custom Type
                 </a>
               </WithPermission>
@@ -97,13 +97,13 @@ export default function UavTypesPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Built-In Types" />
 
-              <p className="text-muted mt-0">
+              <p className="fi-text-muted fi-mt-0">
                 Built-in types, provided through nzyme Connect, cover a wide range of known UAV models.
               </p>
 

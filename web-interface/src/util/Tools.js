@@ -70,6 +70,17 @@ export function isValidMACAddress(mac) {
 }
 
 export function sanitizeHtml(string) {
+  // A field the API omitted must not take the page down: this is called on
+  // values that are interpolated straight into markup, so anything that is
+  // not a string escapes to nothing rather than throwing.
+  if (string === null || string === undefined) {
+    return "";
+  }
+
+  if (typeof string !== "string") {
+    string = String(string);
+  }
+
   const map = {
     '&': '&amp;',
     '<': '&lt;',

@@ -54,7 +54,7 @@ export default function DNSLogResponseTable(props) {
   return (
       <tr>
         <td colSpan={COLSPAN} style={{paddingLeft: 20, paddingRight: 20}}>
-          <table className="table table-sm table-hover table-striped mb-1 mt-0">
+          <table className="fi-table fi-table-sm fi-mb-1 fi-mt-0">
             <thead>
             <tr>
               <th>Response Type</th>

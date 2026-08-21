@@ -9,10 +9,10 @@ function MonitorChannelAlertDetails(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Details</h3>
                 <dl>
                   <dt>Observed Channel</dt>
@@ -21,7 +21,7 @@ function MonitorChannelAlertDetails(props) {
                     ({numeral(alert.attributes.frequency).format("0,0")} MHz)
                   </dd>
 
-                  <p className="mb-0 mt-3">
+                  <p className="fi-mb-0 fi-mt-3">
                     The network was advertised on a channel not present in the list of expected channels. This might
                     suggest a potential attacker is being inattentive and isn't restricting spoofing exclusively to channels
                     used by legitimate access points.
@@ -31,16 +31,16 @@ function MonitorChannelAlertDetails(props) {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Possible false-positives</h3>
 
                 <p>
                   These circumstances can lead to false-positive alerts of this type:
                 </p>
 
-                <ul className="mb-0">
+                <ul className="fi-mb-0">
                   <li>The access point configuration was legitimately altered, and the nzyme network monitoring
                     configuration hasn't been updated accordingly.</li>
                   <li>Many access points may automatically select new channels based on RF spectrum congestion. Ensure

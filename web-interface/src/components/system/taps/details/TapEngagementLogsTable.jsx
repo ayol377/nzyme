@@ -23,17 +23,17 @@ export default function TapEngagementLogsTable({tapUuid}) {
   }
 
   if (logs.logs.length === 0) {
-    return <div className="alert alert-info mb-0">No engagement interface logs recorded.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No engagement interface logs recorded.</div>
   }
 
  return (
      <React.Fragment>
 
-       <p className="mb-2 mt-0">
+       <p className="fi-mb-2 fi-mt-0">
          <strong>Total:</strong> {numeral(logs.total).format("0,0")}
        </p>
 
-       <table className="table table-sm table-hover table-striped mb-4 mt-3">
+       <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
          <thead>
          <tr>
            <th style={{width: 200}}>Timestamp</th>

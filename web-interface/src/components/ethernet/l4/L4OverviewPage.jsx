@@ -53,18 +53,18 @@ export default function L4OverviewPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>TCP/UDP</h1>
           </div>
         </div>
 
         <L4SessionsNumbers statistics={statistics} timeRange={timeRange} setTimeRange={setTimeRange} filters={filters} />
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="All Bytes Transferred"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -75,9 +75,9 @@ export default function L4OverviewPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Internal Bytes Transferred"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -89,10 +89,10 @@ export default function L4OverviewPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="All Sessions/Conversations"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -103,9 +103,9 @@ export default function L4OverviewPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Internal Sessions/Conversations"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -117,10 +117,10 @@ export default function L4OverviewPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Session Filters"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -134,10 +134,10 @@ export default function L4OverviewPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Traffic Source MACs/Assets"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -151,9 +151,9 @@ export default function L4OverviewPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Traffic Destination MACs/Assets"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -168,10 +168,10 @@ export default function L4OverviewPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Traffic Source Addresses"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -185,9 +185,9 @@ export default function L4OverviewPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Traffic Destination Addresses"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -202,10 +202,10 @@ export default function L4OverviewPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Top Destination Ports"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -221,9 +221,9 @@ export default function L4OverviewPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Least Common Non-Ephemeral Destination Ports"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}
@@ -240,10 +240,10 @@ export default function L4OverviewPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Sessions"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange}

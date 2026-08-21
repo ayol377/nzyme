@@ -8,13 +8,13 @@ function TruncatedList({ items, limit = 5 }) {
 
   return (
     <div>
-      <ul className="mb-0">
+      <ul className="fi-mb-0">
         {visibleItems.map((item, i) => (
           <li key={i}>{item}</li>
         ))}
       </ul>
       {hasMore && !showAll && (
-        <button className="btn btn-sm btn-outline-secondary mt-3" onClick={() => setShowAll(true)}>
+        <button className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-3" onClick={() => setShowAll(true)}>
           Show all ({items.length})
         </button>
       )}

@@ -37,58 +37,58 @@ function EditOrganizationActionPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
                 </li>
-                <li className="breadcrumb-item">Organizations</li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">Organizations</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                     {organization.name}
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EVENTS_PAGE(organization.id)}>
                     Events &amp; Actions
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EVENTS.ACTIONS.DETAILS(organization.id, action.id)}>
                     {action.name}
                   </a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Edit</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Edit</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end"
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end"
                href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EVENTS.ACTIONS.DETAILS(organization.id, action.id)}>
               Back
             </a>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>Event Action &quot;{action.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Edit Action</h3>
 
-                    <div className="mb-3">
-                      <label htmlFor="actionType" className="form-label">Action Type</label>
+                    <div className="fi-mb-3">
+                      <label htmlFor="actionType" className="fi-label">Action Type</label>
                       <input type="text"
-                             className="form-control"
+                             className="fi-input"
                              id="actionType"
                              value={action.action_type_human_readable}
                              disabled={true} />

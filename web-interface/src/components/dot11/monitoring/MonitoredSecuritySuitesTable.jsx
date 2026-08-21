@@ -25,7 +25,7 @@ function MonitoredSecuritySuitesTable(props) {
 
   if (ssid.security_suites.length === 0) {
     return (
-        <div className="alert alert-info">
+        <div className="fi-note fi-note-info">
           No monitored security suites configured yet.
         </div>
     )
@@ -33,9 +33,9 @@ function MonitoredSecuritySuitesTable(props) {
 
   return (
       <React.Fragment>
-        {alertingEnabled ? null : <div className="alert alert-warning">Alerting for unexpected security suites is disabled.</div>}
+        {alertingEnabled ? null : <div className="fi-note fi-note-warn">Alerting for unexpected security suites is disabled.</div>}
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Security Suite</th>

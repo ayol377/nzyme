@@ -50,7 +50,7 @@ function TenantUserTaps(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 35}}>&nbsp;</th>
@@ -74,7 +74,7 @@ function TenantUserTaps(props) {
           </tbody>
         </table>
 
-        <button className="btn btn-sm btn-secondary" disabled={formSubmitting} onClick={onSubmit}>
+        <button className="fi-btn fi-btn-sm fi-btn-ghost" disabled={formSubmitting} onClick={onSubmit}>
           {formSubmitting ? "Please wait ..." : "Update Tap Permissions" }
         </button>
       </React.Fragment>

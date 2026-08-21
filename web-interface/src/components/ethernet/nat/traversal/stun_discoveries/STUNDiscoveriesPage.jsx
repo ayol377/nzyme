@@ -57,17 +57,17 @@ export default function STUNDiscoveriesPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <SectionMenuBar items={NAT_MENU_ITEMS}
                           activeRoute={ApiRoutes.ETHERNET.NAT.TRAVERSAL.STUN_DISCOVERY.INDEX} />
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Filters"
                                      helpLink="https://go.nzyme.org/stun-discoveries"
                                      timeRange={timeRange}
@@ -81,10 +81,10 @@ export default function STUNDiscoveriesPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Top Clients"
                                      fixedTimeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())}/>
@@ -96,9 +96,9 @@ export default function STUNDiscoveriesPage() {
             </div>
           </div>
         </div>
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Top Servers"
                                      fixedTimeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())}/>
@@ -112,10 +112,10 @@ export default function STUNDiscoveriesPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="All Discoveries"
                                      timeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())} />
@@ -126,10 +126,10 @@ export default function STUNDiscoveriesPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="All Discoveries"
                                      timeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())} />

@@ -66,7 +66,7 @@ function BSSIDsPage() {
     }
 
     if (bssids.total === 0) {
-      return <div className="alert alert-info mb-0">No BSSIDs matching the filters found.</div>
+      return <div className="fi-note fi-note-info fi-mb-0">No BSSIDs matching the filters found.</div>
     }
 
     return <BSSIDsTable bssids={bssids}
@@ -83,10 +83,10 @@ function BSSIDsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Filters"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange} />
@@ -103,10 +103,10 @@ function BSSIDsPage() {
         </div>
 
         <RenderConditionally render={monitorsReady}>
-          <div className="row mt-3">
-            <div className="col-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Active BSSIDs" slim={true}
                                          refreshAction={() => setRevision(new Date())}
                                          timeRange={timeRange}/>
@@ -120,9 +120,9 @@ function BSSIDsPage() {
                 </div>
               </div>
             </div>
-            <div className="col-6">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Active SSIDs" slim={true}
                                          refreshAction={() => setRevision(new Date())}
                                          timeRange={timeRange} />
@@ -138,15 +138,15 @@ function BSSIDsPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Access Points / BSSIDs"
                                          refreshAction={() => setRevision(new Date())}
                                          fixedAppliedTimeRange={timeRange} />
 
-                  <p className="text-muted">
+                  <p className="fi-text-muted">
                     List of all access points advertised by recorded beacon or probe response frames. Click on a BSSID
                     to open a list of all advertised SSIDs and their respective channels.
                   </p>

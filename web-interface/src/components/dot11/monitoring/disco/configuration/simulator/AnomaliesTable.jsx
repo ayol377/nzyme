@@ -12,12 +12,12 @@ function AnomaliesTable(props) {
   }
 
   if (anomalies.anomalies.length === 0) {
-    return <div className="alert alert-info mb-0">No anomalies detected.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No anomalies detected.</div>
   }
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped mb-3">
+        <table className="fi-table fi-table-sm fi-mb-3">
           <thead>
           <tr>
             <th>Timestamp</th>

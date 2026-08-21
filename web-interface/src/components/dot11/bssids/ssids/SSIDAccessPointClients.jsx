@@ -1,14 +1,17 @@
-import React from "react";
+import React, {useState} from "react";
+import {Modal} from "../../../../ds-ext";
 import ApiRoutes from "../../../../util/ApiRoutes";
 import Dot11MacAddress from "../../../shared/context/macs/Dot11MacAddress";
 
 function SSIDAccessPointClients(props) {
 
+  const [showAll, setShowAll] = useState(false);
+
   const clients = props.clients.filter(c => c);
 
   if (!clients || clients.length === 0) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           No clients have been recorded.
         </div>
     )
@@ -16,9 +19,9 @@ function SSIDAccessPointClients(props) {
 
   return (
       <React.Fragment>
-        <p className="mb-1">Total Clients: {clients.length}</p>
+        <p className="fi-mb-1">Total Clients: {clients.length}</p>
 
-        <table className="table table-sm table-hover table-striped mb-0">
+        <table className="fi-table fi-table-sm fi-mb-0">
           <thead>
           <tr>
             <th>Client Address</th>
@@ -37,22 +40,12 @@ function SSIDAccessPointClients(props) {
                 </tr>
                 )
           })}
-          {clients.length > 5 ? <tr><td colSpan={2} className="text-center"><a href="#" data-bs-toggle="modal" data-bs-target="#ssid-bssid-clients">Show more clients</a></td></tr> : null }
+          {clients.length > 5 ? <tr><td colSpan={2} className="fi-text-center"><a href="#" onClick={(e) => { e.preventDefault(); setShowAll(true); }}>Show more clients</a></td></tr> : null }
           </tbody>
         </table>
 
-        <div className="modal configuration-dialog" id="ssid-bssid-clients"
-             data-bs-keyboard="true" data-bs-backdrop="static" tabIndex="-1"
-             aria-labelledby="staticBackdropLabel" aria-hidden="true">
-          <div className="modal-dialog">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h3 className="modal-title">Clients of Access Point</h3>
-                <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-              </div>
-
-              <div className="modal-body">
-                <table className="table table-sm table-hover table-striped mb-0">
+        <Modal open={showAll} onClose={() => setShowAll(false)} title="Clients of access point">
+                <table className="fi-table fi-table-sm fi-mb-0">
                   <thead>
                   <tr>
                     <th>Client Address</th>
@@ -73,10 +66,7 @@ function SSIDAccessPointClients(props) {
                   })}
                   </tbody>
                 </table>
-              </div>
-            </div>
-          </div>
-        </div>
+        </Modal>
       </React.Fragment>
   )
 

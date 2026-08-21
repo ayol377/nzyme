@@ -11,22 +11,21 @@ export default function QuotaConfigurationModalSubmitButton(props) {
   if (submittedSuccessfully) {
     return (
       <button type="button"
-              data-bs-dismiss="modal"
               onClick={onFinishedClick}
-              className="btn btn-success w-100">
+              className="fi-btn fi-btn-ok fi-w-full">
         <i className="fa-regular fa-thumbs-up"></i>&nbsp;
-        <span>Quota Updated &#8211; Close Dialog</span>
+        <span>Quota updated &#8211; close dialog</span>
       </button>
     )
   } else {
     return (
       <button type="button"
-              className="btn btn-primary"
+              className="fi-btn fi-btn-light"
               onClick={onClick}
               disabled={disabled}>
         {submitting
-          ? <span><i className="fa-solid fa-circle-notch fa-spin"></i> &nbsp;Saving ...</span>
-          : 'Save Quota'}
+          ? <span><i className="fa-solid fa-circle-notch fa-spin"></i> &nbsp;Saving …</span>
+          : 'Save quota'}
       </button>
     )
   }

@@ -193,7 +193,7 @@ export default function UavMap(props) {
   }, [plottedTrack, mapInitialized]);
 
   if (!uav || !uav.summary.latitude || !uav.summary.longitude) {
-    return <div className="alert alert-info mb-0">No Location Data available.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No Location Data available.</div>
   }
 
   return (

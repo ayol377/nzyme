@@ -38,14 +38,14 @@ export default function STUNSessionDetails({sessionId}) {
   const mappedAddresses = () => {
     if (session.mapped_addresses === null || session.mapped_addresses.length === 0) {
       return (
-        <ul className="mb-0">
+        <ul className="fi-mb-0">
           <li>None</li>
         </ul>
       )
     }
 
     return (
-      <ol className="mb-0">
+      <ol className="fi-mb-0">
         {session.mapped_addresses.map((a, i) => {
           return (
             <li key={i}>
@@ -63,13 +63,13 @@ export default function STUNSessionDetails({sessionId}) {
 
   return (
     <>
-      <div className="row mt-3">
-        <div className="col-md-3">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-3">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Metadata" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Status</dt>
                 <dd>{capitalizeFirstLetterAndLowercase(session.status)}</dd>
               </dl>
@@ -77,9 +77,9 @@ export default function STUNSessionDetails({sessionId}) {
           </div>
         </div>
 
-        <div className="col-md-3">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-3">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Mapped Addresses" />
 
               {mappedAddresses()}

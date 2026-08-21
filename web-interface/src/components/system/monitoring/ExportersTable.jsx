@@ -11,7 +11,7 @@ function ExportersTable (props) {
   const exporters = props.summary.exporters
 
   return (
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
             <thead>
             <tr>
                 <th>Exporter Type</th>

@@ -47,21 +47,21 @@ export default function SidebarTitleForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="title" className="form-label">Title (Maximum 12 characters)</label>
-          <input type="title" className="form-control" id="title" value={sidebarTitle || ""}
+        <div className="fi-mb-3">
+          <label htmlFor="title" className="fi-label">Title (Maximum 12 characters)</label>
+          <input type="title" className="fi-input" id="title" value={sidebarTitle || ""}
                  maxLength={12}
                  onChange={(e) => setSidebarTitle(e.target.value)}/>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="title" className="form-label">Subtitle (Optional, Maximum 28 characters)</label>
-          <input type="title" className="form-control" id="title" value={sidebarSubtitle || ""}
+        <div className="fi-mb-3">
+          <label htmlFor="title" className="fi-label">Subtitle (Optional, Maximum 28 characters)</label>
+          <input type="title" className="fi-input" id="title" value={sidebarSubtitle || ""}
                  maxLength={28}
                  onChange={(e) => setSidebarSubtitle(e.target.value)}/>
         </div>
 
-        <button type="submit" className="btn btn-sm btn-secondary" onClick={onSubmit} disabled={!sidebarTitle}>
+        <button type="submit" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={onSubmit} disabled={!sidebarTitle}>
           Save
         </button>
 

@@ -19,30 +19,30 @@ function EventTypesTableFilter(props) {
 
   return (
       <React.Fragment>
-        <div className="form-check-inline">
+        <div className="fi-form-check-inline">
           <strong>Category Filter:</strong>
         </div>
 
-        <div className="form-check form-switch form-check-inline">
-          <input className="form-check-input"
+        <div className="fi-form-check fi-form-switch fi-form-check-inline">
+          <input className="fi-checkbox"
                  id="filterAuthentication"
                  type="checkbox"
                  role="switch"
                  checked={categories.includes("AUTHENTICATION")}
                  onChange={() => handleCategorySelect("AUTHENTICATION") } />
-          <label className="form-check-label" htmlFor="filterAuthentication">
+          <label className="fi-form-check-label" htmlFor="filterAuthentication">
             Authentication
           </label>
         </div>
 
-        <div className="form-check form-switch form-check-inline">
-          <input className="form-check-input"
+        <div className="fi-form-check fi-form-switch fi-form-check-inline">
+          <input className="fi-checkbox"
                  id="filterHealthIndicator"
                  type="checkbox"
                  role="switch"
                  checked={categories.includes("HEALTH_INDICATOR")}
                  onChange={() => handleCategorySelect("HEALTH_INDICATOR") } />
-          <label className="form-check-label" htmlFor="filterHealthIndicator">
+          <label className="fi-form-check-label" htmlFor="filterHealthIndicator">
             System Health Indicator
           </label>
         </div>

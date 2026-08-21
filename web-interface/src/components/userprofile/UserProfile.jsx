@@ -17,7 +17,7 @@ function UserProfile() {
   }
 
   return (
-      <dl className="mb-0">
+      <dl className="fi-mb-0">
         <dt>Email / Username</dt>
         <dd>{profile.email}</dd>
         <dt>Name</dt>

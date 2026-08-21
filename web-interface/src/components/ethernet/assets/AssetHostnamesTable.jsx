@@ -32,16 +32,16 @@ export default function AssetHostnamesTable(props) {
   }
 
   if (hostnames.hostnames.length === 0) {
-    return <div className="alert alert-info mb-0">No hostnames found.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No hostnames found.</div>
   }
 
   return (
       <React.Fragment>
-        <p className="mb-2 mt-0">
+        <p className="fi-mb-2 fi-mt-0">
           <strong>Total:</strong> {numeral(hostnames.total).format("0,0")}
         </p>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Hostname {columnSorting("hostname")}</th>
@@ -66,7 +66,7 @@ export default function AssetHostnamesTable(props) {
                   <td>
                     <WithPermission permission="ethernet_assets_manage">
                       <a href="#" onClick={(e) => onDeleteHostname(e, hostname.id)}>
-                        <i className="fa fa-trash-alt text-danger" title="Delete Hostname"></i>
+                        <i className="fa fa-trash-alt fi-text-danger" title="Delete Hostname"></i>
                       </a>
                     </WithPermission>
                   </td>

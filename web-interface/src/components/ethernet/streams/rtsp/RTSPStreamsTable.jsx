@@ -70,29 +70,29 @@ export default function RTSPStreamsTable(props) {
   }
 
   if (data.streams.length === 0) {
-    return <div className="mb-0 alert alert-info">No RTSP streams were observed during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No RTSP streams were observed during selected time range.</div>
   }
 
   return (
     <React.Fragment>
       <strong>Total:</strong> {numeral(data.total).format("0,0")}
 
-      <table className="table table-sm table-hover table-striped mb-4 mt-3">
+      <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
         <thead>
         <tr>
           <th>&nbsp;</th>
           <th>ID</th>
-          <th className="hide-narrow">State</th>
+          <th className="fi-hide-narrow">State</th>
           <th>Type</th>
           <th>Client Address</th>
           <th>Client MAC</th>
           <th>Server Address</th>
           <th>Server MAC</th>
-          <th className="hide-narrow">RX</th>
-          <th className="hide-narrow">TX</th>
+          <th className="fi-hide-narrow">RX</th>
+          <th className="fi-hide-narrow">TX</th>
           <th>Duration</th>
           <th>Established At</th>
-          <th className="hide-narrow">Last Activity</th>
+          <th className="fi-hide-narrow">Last Activity</th>
         </tr>
         </thead>
         <tbody>
@@ -107,7 +107,7 @@ export default function RTSPStreamsTable(props) {
                   <FullCopyShortenedId value={stream.setup_tcp_session_key} />
                 </a>
               </td>
-              <td className="hide-narrow">{stream.state}</td>
+              <td className="fi-hide-narrow">{stream.state}</td>
               <td>{stream.stream_l4_type}</td>
               <td>
                 <L4Address address={stream.stream_source}
@@ -139,11 +139,11 @@ export default function RTSPStreamsTable(props) {
                                                                       filterElement={macFilter(stream.stream_destination.mac, "stream_destination_mac")}
                                                                       withAssetLink withAssetName /> : null} />
               </td>
-              <td className="hide-narrow">{numeral(stream.stream_bytes_rx).format("0b")}</td>
-              <td className="hide-narrow">{numeral(stream.stream_bytes_tx).format("0b")}</td>
+              <td className="fi-hide-narrow">{numeral(stream.stream_bytes_rx).format("0b")}</td>
+              <td className="fi-hide-narrow">{numeral(stream.stream_bytes_tx).format("0b")}</td>
               <td><FullCopy shortValue={formatDurationMs(stream.duration_ms)} fullValue={stream.duration_ms} /></td>
               <td title={moment(stream.setup_established_at).format()}>{moment(stream.setup_established_at).fromNow()}</td>
-              <td className="hide-narrow"
+              <td className="fi-hide-narrow"
                   title={stream.last_activity ? moment(stream.last_activity).format() : "Underlying connection data may be missing."}>
                 {stream.last_activity ? moment(stream.last_activity).fromNow() : "Unknown"}
               </td>

@@ -6,10 +6,10 @@ export default function L4SessionsNumbers({ statistics, timeRange, setTimeRange 
 
   if (!statistics) {
     return (
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <GenericWidgetLoadingSpinner height={135} />
               </div>
             </div>
@@ -19,15 +19,15 @@ export default function L4SessionsNumbers({ statistics, timeRange, setTimeRange 
   }
 
   return (
-      <div className="row mt-3">
-        <div className="col-md-3">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-3">
             <ByteSizeCard title="Total Traffic"
                           setTimeRange={setTimeRange}
                           timeRange={timeRange}
                           value={statistics.numbers.bytes_tcp + statistics.numbers.bytes_udp} />
         </div>
 
-        <div className="col-md-3">
+        <div className="fi-col-3">
           <ByteSizeCard title="Total Internal Traffic"
                         setTimeRange={setTimeRange}
                         timeRange={timeRange}

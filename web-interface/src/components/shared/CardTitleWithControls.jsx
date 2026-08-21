@@ -35,8 +35,8 @@ function CardTitleWithControls(props) {
   const timeRangeButton = () => {
     if (setTimeRange && timeRange) {
       return (
-        <button className="btn card-title-option"
-                title="Toggle Time Range Selector"
+        <button className="fi-cardhead-action"
+                title="Toggle time range selector"
                 disabled={disabled}
                 onClick={(e) => {
                   e.preventDefault();
@@ -55,7 +55,7 @@ function CardTitleWithControls(props) {
 
     if (disabled) {
       return (
-        <button className="btn card-title-option"
+        <button className="fi-cardhead-action"
                 title="Help"
                 disabled={true}
                 onClick={(e) => {
@@ -67,7 +67,7 @@ function CardTitleWithControls(props) {
     }
 
     return (
-      <a href={helpLink} className="card-title-option" title="Help" target="_blank">
+      <a href={helpLink} className="fi-cardhead-action" title="Help" target="_blank">
         <i className="fa-solid fa-question"></i>
       </a>
     )
@@ -80,7 +80,7 @@ function CardTitleWithControls(props) {
 
     if (disabled) {
       return (
-        <button className="btn card-title-option"
+        <button className="fi-cardhead-action"
                 title="Navigate"
                 disabled={true}
                 onClick={(e) => {
@@ -92,7 +92,7 @@ function CardTitleWithControls(props) {
     }
 
     return (
-      <a href={internalLink} className="card-title-option" title="Navigate">
+      <a href={internalLink} className="fi-cardhead-action" title="Navigate">
         <i className="fa-solid fa-diamond-turn-right"></i>
       </a>
     )
@@ -101,7 +101,7 @@ function CardTitleWithControls(props) {
   const refreshButton = () => {
     if (refreshAction) {
       return (
-        <button className="btn card-title-option"
+        <button className="fi-cardhead-action"
                 title="Refresh"
                 disabled={disabled}
                 onClick={(e) => {
@@ -120,7 +120,7 @@ function CardTitleWithControls(props) {
     }
 
     return (
-      <div className="mb-3">
+      <div className="fi-mb-3">
         <TimeRangeSelector timeRange={timeRange}
                            setTimeRange={setTimeRange}
                            urlKey={urlKey}
@@ -135,8 +135,8 @@ function CardTitleWithControls(props) {
     }
 
     return (
-      <div className="row">
-        <div className="col-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <AppliedTimeRange timeRange={timeRange ? timeRange : fixedAppliedTimeRange}/>
         </div>
       </div>
@@ -144,25 +144,21 @@ function CardTitleWithControls(props) {
   }
 
   return (
-    <div className="card-title" style={slim ? {marginBottom: 0} : {}}>
-      <div className="row">
-        <div className="col-10">
-          <h3>{title} {smallText()}</h3>
-        </div>
+    <div className="fi-cardhead" style={slim ? {marginBottom: 0} : {}}>
+      <div className="fi-cardhead-row">
+        <h3 className="fi-card-title">{title} {smallText()}</h3>
 
-        <div className="col-2 text-end">
+        <div className="fi-cardhead-actions">
           {timeRangeButton()}
           {internalLinkButton()}
           {helpLinkButton()}
           {refreshButton()}
         </div>
-
-        {timeRangeDialog()}
       </div>
 
-      {appliedTimeRange()}
+      {timeRangeDialog()}
 
-      {slim ? null : <hr />}
+      {appliedTimeRange()}
     </div>
   )
 }

@@ -30,20 +30,20 @@ export default function ConnectPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>nzyme Connect</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-3">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-3">
             <ConnectStatus status={status}/>
           </div>
-          <div className="col-md-9">
-            <div className="card">
-              <div className="card-body">
-                <p className="mb-3">
+          <div className="fi-col-9">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <p className="fi-mb-3">
                   The optional nzyme Connect APIs provide a link to up-to-date information and cluster improvements,
                   including:
                 </p>
@@ -54,7 +54,7 @@ export default function ConnectPage() {
                   <li>Health monitoring for all of your clusters</li>
                 </ul>
 
-                <p className="mb-0">
+                <p className="fi-mb-0">
                   You can get your free API key
                   at <a href="https://connect.nzyme.org/" target="_blank">https://connect.nzyme.org/</a>. Please refer
                   to the <a href="https://connect.nzyme.org/faq" target="_blank">frequently asked questions</a> to
@@ -65,10 +65,10 @@ export default function ConnectPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Provided Services</h3>
 
                 <p>
@@ -87,11 +87,11 @@ export default function ConnectPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
-                <table className="table table-sm table-hover table-striped">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <table className="fi-table fi-table-sm">
                   <thead>
                   <tr>
                     <th>Configuration</th>

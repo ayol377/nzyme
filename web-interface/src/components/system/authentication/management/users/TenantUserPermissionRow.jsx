@@ -19,7 +19,7 @@ function TenantUserPermissionRow(props) {
 
             {permission.respects_tap_scope ?
                 null
-                : <span className="text-warning"><i className="fa fa-warning"></i> This permission does not consider tap scope.</span>}
+                : <span className="fi-text-warn"><i className="fa fa-warning"></i> This permission does not consider tap scope.</span>}
           </td>
         </tr>
       </React.Fragment>

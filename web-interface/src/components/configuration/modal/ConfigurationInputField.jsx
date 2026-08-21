@@ -13,30 +13,30 @@ function ConfigurationInputField (props) {
   switch (props.type) {
     case 'STRING':
       return <input type="text"
-                          className="form-control"
+                          className="fi-input"
                           autoComplete="off"
                           value={props.value ? props.value : ''} onChange={(e) => updateValue(e.target.value) }/>
     case 'STRING_ENCRYPTED':
       return <input type="text"
-                          className="form-control"
+                          className="fi-input"
                           autoComplete="off"
                           value={props.value ? props.value : ''} onChange={(e) => updateValue(e.target.value) }/>
     case 'NUMBER':
       return <input type="number"
-                          className="form-control"
+                          className="fi-input"
                           autoComplete="off"
                           value={props.value ? props.value : ''} onChange={(e) => updateValue(parseInt(e.target.value, 10))} />
     case 'BOOLEAN':
       return (
-                <div className="form-check form-switch">
-                    <input className="form-check-input"
+                <div className="fi-form-check fi-form-switch">
+                    <input className="fi-checkbox"
                            autoComplete="off"
                            type="checkbox"
                            role="switch"
                            id={'switch-' + props.fieldKey}
                            checked={ props.value }
                            onChange={(e) => { updateValue(e.target.checked) }} />
-                    <label className="form-check-label" htmlFor={'switch-' + props.fieldKey}>
+                    <label className="fi-form-check-label" htmlFor={'switch-' + props.fieldKey}>
                         {props.title}
                     </label>
                 </div>
@@ -53,7 +53,7 @@ function ConfigurationInputField (props) {
       }
 
       return (
-          <select className="form-select" onChange={(e) => { updateValue(e.target.value) }} defaultValue={props.value}>
+          <select className="fi-select" onChange={(e) => { updateValue(e.target.value) }} defaultValue={props.value}>
             <option value="">Please select an option</option>
             {options.sort((a, b) => a.localeCompare(b)).map(function (option, i) {
               return <option key={"configoption-" + i}>{option}</option>

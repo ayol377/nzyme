@@ -24,7 +24,7 @@ export default function OrganizationQuotasTable(props) {
     }
 
     return (
-        <span className="text-danger text-bold"><i className="fa fa-warning" /> Quota Exceeded</span>
+        <span className="fi-text-danger fi-text-bold"><i className="fa fa-warning" /> Quota Exceeded</span>
     )
   }
 
@@ -34,7 +34,7 @@ export default function OrganizationQuotasTable(props) {
 
   return (
     <React.Fragment>
-      <table className="table table-sm table-hover table-striped mb-0">
+      <table className="fi-table fi-table-sm fi-mb-0">
         <thead>
         <tr>
           <th>Quota Type</th>
@@ -48,21 +48,15 @@ export default function OrganizationQuotasTable(props) {
           return (
               <tr key={i}>
                 <td>{q.type_human_readable}</td>
-                <td className={q.quota == null ? "text-muted" : ""}>
+                <td className={q.quota == null ? "fi-text-muted" : ""}>
                   {numeral(q.use).format("0,0")} {aboveQuotaWarning(q)}
                 </td>
                 <td>
                   {q.quota != null ? numeral(q.quota).format("0,0") :
-                      <span className="text-success">No Quota / Unlimited</span>}
+                      <span className="fi-text-ok">No Quota / Unlimited</span>}
                 </td>
                 <td>
                   <WithExactRole role="SUPERADMIN">
-                    <a href="#"
-                       data-bs-toggle="modal"
-                       data-bs-target={"#quota-config-" + q.type}>
-                      Configure Quota
-                    </a>
-
                     <QuotaConfigurationModal quota={q} onSubmit={onSave} onFinish={onUpdate} />
                   </WithExactRole>
                 </td>

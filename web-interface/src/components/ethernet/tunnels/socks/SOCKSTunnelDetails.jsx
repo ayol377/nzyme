@@ -45,13 +45,13 @@ export default function SOCKSTunnelDetails({sessionId}) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Details" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>SOCKS Type</dt>
                   <dd>{tunnel.socks_type}</dd>
                   <dt>Authentication Status</dt>
@@ -61,18 +61,18 @@ export default function SOCKSTunnelDetails({sessionId}) {
                   <dt>Connection Status</dt>
                   <dd><GenericConnectionStatus status={tunnel.connection_status} /></dd>
                   <dt>Username</dt>
-                  <dd>{tunnel.username ? tunnel.username : <span className="text-muted">n/a</span>}</dd>
+                  <dd>{tunnel.username ? tunnel.username : <span className="fi-text-muted">n/a</span>}</dd>
                 </dl>
               </div>
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Tunnel Source &amp; Destination" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Client Address</dt>
                   <dd><L4Address address={tunnel.client} /></dd>
                   <dt>Client Asset</dt>
@@ -98,12 +98,12 @@ export default function SOCKSTunnelDetails({sessionId}) {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Metadata" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Tunneled Bytes</dt>
                   <dd>{numeral(tunnel.tunneled_bytes).format("0,0b")}</dd>
                   <dt>Duration</dt>
@@ -113,7 +113,7 @@ export default function SOCKSTunnelDetails({sessionId}) {
                   <dt>Terminated at</dt>
                   <dd>
                     {tunnel.terminated_at ? moment(tunnel.terminated_at).format() :
-                        <span className="text-muted">n/a</span>}
+                        <span className="fi-text-muted">n/a</span>}
                   </dd>
                   <dt>Underlying TCP Session</dt>
                   <dd><TCPSessionLink sessionId={tunnel.tcp_session_key} startTime={tunnel.established_at} /></dd>

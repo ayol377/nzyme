@@ -1,41 +1,37 @@
-import React from "react";
+import React from 'react'
+import { Dropdown, MenuItem } from '../../ds-ext'
 
-function AlertActionMultiSelector(props) {
-
-  const show = props.show;
-  const selectedRows = props.selectedRows;
-  const onDeleteSelected = props.onDeleteSelected;
-  const onResolveSelected = props.onResolveSelected;
+function AlertActionMultiSelector (props) {
+  const show = props.show
+  const selectedRows = props.selectedRows
+  const onDeleteSelected = props.onDeleteSelected
+  const onResolveSelected = props.onResolveSelected
 
   if (!show) {
-    return null;
+    return null
   }
 
+  const nothingSelected = selectedRows.length === 0
+
   return (
-      <div className="dropdown">
-        <a className="btn btn-sm btn-outline-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-          {selectedRows.length} Selected ...
-        </a>
-
-        <ul className="dropdown-menu">
-          <li>
-            <a className={"dropdown-item" + (selectedRows.length === 0 ? " disabled" : "")}
-               onClick={onDeleteSelected}
-               href="#">
-              Delete
-            </a>
-          </li>
-          <li>
-            <a className={"dropdown-item" + (selectedRows.length === 0 ? " disabled" : "")}
-               onClick={onResolveSelected}
-               href="#">
-              Mark as Resolved
-            </a>
-          </li>
-        </ul>
-      </div>
+    <Dropdown
+      trigger={({ open, toggle }) => (
+        <button className="fi-btn fi-btn-sm fi-btn-ghost" type="button" aria-expanded={open} onClick={toggle}>
+          {selectedRows.length} selected …
+        </button>
+      )}>
+      {({ close }) => (
+        <React.Fragment>
+          <MenuItem danger disabled={nothingSelected} onClick={(e) => { onDeleteSelected(e); close() }}>
+            Delete
+          </MenuItem>
+          <MenuItem disabled={nothingSelected} onClick={(e) => { onResolveSelected(e); close() }}>
+            Mark as resolved
+          </MenuItem>
+        </React.Fragment>
+      )}
+    </Dropdown>
   )
-
 }
 
-export default AlertActionMultiSelector;
+export default AlertActionMultiSelector

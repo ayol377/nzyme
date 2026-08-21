@@ -21,17 +21,17 @@ export default function UavTimelineTable(props) {
   }
 
   if (timeline.count === 0) {
-    return <div className="alert alert-info mb-0">No UAV tracks recorded.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No UAV tracks recorded.</div>
   }
 
   return (
     <React.Fragment>
-      <p className="text-muted">
+      <p className="fi-text-muted">
         Timeline &amp; Tracks always use data from all taps of your selected tenants and override a possible manual
         tap selection.
       </p>
 
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th style={{width: 25}}>&nbsp;</th>
@@ -57,8 +57,8 @@ export default function UavTimelineTable(props) {
               </td>
               <td><LongDistance feet={t.min_distance} /></td>
               <td><LongDistance feet={t.max_distance} /></td>
-              <td>{moment(t.seen_from).format()} <span className="text-muted">({moment(t.seen_from).fromNow()})</span></td>
-              <td>{moment(t.seen_to).format()} <span className="text-muted">({moment(t.seen_to).fromNow()})</span></td>
+              <td>{moment(t.seen_from).format()} <span className="fi-text-muted">({moment(t.seen_from).fromNow()})</span></td>
+              <td>{moment(t.seen_to).format()} <span className="fi-text-muted">({moment(t.seen_to).fromNow()})</span></td>
               <td title={numeral(t.duration_seconds).format("0,0") + " sec"}>
                 {t.duration_human_readable}
               </td>

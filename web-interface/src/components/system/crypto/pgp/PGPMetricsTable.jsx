@@ -6,7 +6,7 @@ function PGPMetricsTable(props) {
   if (props.showNodes) {
     const nodeMetrics = props.metrics.node_metrics
     return (
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Metric</th>
@@ -22,7 +22,7 @@ function PGPMetricsTable(props) {
           {Object.keys(nodeMetrics).map(function (key, i) {
             return (
               <React.Fragment key={"pgpmetrics-" + key}>
-                <tr className="table-span-heading">
+                <tr className="fi-table-span-heading">
                   <td colSpan={7}>{key}</td>
                 </tr>
                 <TimerRow title="Encryption Operations" timer={nodeMetrics[key].pgp_encryption_timer}/>
@@ -35,7 +35,7 @@ function PGPMetricsTable(props) {
     )
   } else {
     return (
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Metric</th>

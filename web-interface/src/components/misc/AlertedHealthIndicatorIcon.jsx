@@ -6,16 +6,16 @@ export default function AlertedHealthIndicatorIcon(props) {
   const healthIndicatorLevel = props.healthIndicatorLevel;
 
   const icon = (additionalClass) => {
-    return <i className={"sidebar-icon " + iconClass + " " + (additionalClass ? additionalClass : "")}/>
+    return <i className={iconClass + " " + (additionalClass ? additionalClass : "")}/>
   }
 
   if (healthIndicatorLevel) {
     if (healthIndicatorLevel === "ORANGE") {
-      return icon("text-warning blink");
+      return icon("fi-text-warn blink");
     }
 
     if (healthIndicatorLevel === "RED") {
-      return icon("text-danger blink");
+      return icon("fi-text-danger blink");
     }
   }
 

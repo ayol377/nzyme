@@ -17,7 +17,7 @@ function SignalStrength(props) {
   if (selectedTapCount === null || selectedTapCount > 1) {
     return (
         <span title="Not available when multiple taps are selected." style={{cursor: "help"}}>
-          <i className="fa-solid fa-signal text-muted"></i> N/A
+          <i className="fa-solid fa-signal fi-text-muted"></i> N/A
         </span>
     )
   }

@@ -46,13 +46,13 @@ export default function NTPTransactionDetails({ transactionId }) {
 
   return (
     <>
-      <div className="row mt-3">
-        <div className="col-md-3">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-3">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Client and Server" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Client Address</dt>
                 <dd><L4Address address={transaction.client} /></dd>
                 <dt>Client Asset</dt>
@@ -78,53 +78,53 @@ export default function NTPTransactionDetails({ transactionId }) {
           </div>
         </div>
 
-        <div className="col-md-3">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-3">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Details" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Complete</dt>
-                <dd>{transaction.complete ? <span className="text-success">Complete</span>
-                  : <span className="text-warning">Incomplete</span>}</dd>
+                <dd>{transaction.complete ? <span className="fi-text-ok">Complete</span>
+                  : <span className="fi-text-warn">Incomplete</span>}</dd>
                 <dt>Stratum</dt>
-                <dd>{transaction.stratum ? transaction.stratum : <span className="text-muted">n/a</span>}</dd>
+                <dd>{transaction.stratum ? transaction.stratum : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>Clock Reference</dt>
-                <dd>{transaction.reference_id ? transaction.reference_id : <span className="text-muted">n/a</span>}</dd>
+                <dd>{transaction.reference_id ? transaction.reference_id : <span className="fi-text-muted">n/a</span>}</dd>
               </dl>
             </div>
           </div>
         </div>
 
-        <div className="col-md-3">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-3">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Timing &amp; Performance" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Round Trip Time (RTT)</dt>
                 <dd>{transaction.rtt_seconds ? <span>{formatSubMicro(transaction.rtt_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</dd>
+                  : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>Server Processing Time (SPT)</dt>
                 <dd>{transaction.server_processing_seconds ? <span>{formatSubMicro(transaction.server_processing_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</dd>
+                  : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>Root Delay</dt>
                 <dd>{transaction.root_delay_seconds ? <span>{formatSubMicro(transaction.root_delay_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</dd>
+                  : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>Root Dispersion</dt>
                 <dd>{transaction.root_dispersion_seconds ? <span>{formatSubMicro(transaction.root_dispersion_seconds)}</span>
-                  : <span className="text-muted">n/a</span>}</dd>
+                  : <span className="fi-text-muted">n/a</span>}</dd>
               </dl>
             </div>
           </div>
         </div>
 
-        <div className="col-md-3">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-3">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Metadata" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Initiated at</dt>
                 <dd>{moment(initiated_at).format()}</dd>
                 <dt>Underlying UDP Session</dt>

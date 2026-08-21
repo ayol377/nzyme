@@ -166,30 +166,30 @@ function MonitoredNetworkDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-7">
+        <div className="fi-row">
+          <div className="fi-col-7">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item">Monitored Networks</li>
-                <li className="breadcrumb-item active" aria-current="page">{ssid.ssid}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item">Monitored Networks</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{ssid.ssid}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-5">
-            <span className="float-end">
-              <a className="btn btn-secondary" href={ApiRoutes.DOT11.MONITORING.CONFIGURATION_IMPORT(ssid.uuid)}>
+          <div className="fi-col-5">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.DOT11.MONITORING.CONFIGURATION_IMPORT(ssid.uuid)}>
                 Import Configuration
               </a>{' '}
               <ToggleMonitoringStatusButton ssid={ssid} bumpRevision={bumpRevision}/>{' '}
-              <a className="btn btn-danger" href="#" onClick={onDelete}>Delete</a>{' '}
-              <a className="btn btn-primary" href={ApiRoutes.DOT11.MONITORING.INDEX}>Back</a>
+              <a className="fi-btn fi-btn-danger" href="#" onClick={onDelete}>Delete</a>{' '}
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.INDEX}>Back</a>
             </span>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>
               Monitored Network &quot;{ssid.ssid}&quot; {isLoading ? <RefreshGears/> : null}
             </h1>
@@ -198,13 +198,13 @@ function MonitoredNetworkDetailsPage() {
 
         <MonitoringDisabledWarning show={!ssid.is_enabled}/>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Alert Status <small>Last 15 minutes</small></h3>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   It can take up to 5 minutes for an alert to automatically resolve after resolution. Manually mark an
                   alert as resolved on the alert details page if you want to speed this up.
                 </p>
@@ -214,12 +214,12 @@ function MonitoredNetworkDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Metadata</h3>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>Configuration created at</dt>
                   <dd title={moment(ssid.creeated_at).format()}>{moment(ssid.created_at).fromNow()}</dd>
                   <dt>Configuration last changed at</dt>
@@ -230,16 +230,16 @@ function MonitoredNetworkDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
-                <div className="row mb-2">
-                  <div className="col-md-8">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <div className="fi-row fi-mb-2">
+                  <div className="fi-col-8">
                     <h3>Monitored BSSIDs / Access Points of Network {isLoading ? <RefreshGears/> : null}</h3>
                   </div>
-                  <div className="col-md-4">
-                    <button type="button" onClick={deleteAllBSSIDs} className="btn btn-danger float-end button-sm">Delete all BSSIDs</button>
+                  <div className="fi-col-4">
+                    <button type="button" onClick={deleteAllBSSIDs} className="fi-btn fi-btn-danger fi-float-end fi-btn-sm">Delete all BSSIDs</button>
                   </div>
                 </div>
 
@@ -250,13 +250,13 @@ function MonitoredNetworkDetailsPage() {
                                  bumpRevision={bumpRevision}
                                  parentIsLoading={isLoading}/>
 
-                <div className="input-group mb-3">
+                <div className="fi-inputgroup fi-mb-3">
                   <input type="text"
-                         className="form-control"
+                         className="fi-input"
                          placeholder="18:7C:0B:D6:EC:F8"
                          value={newBSSID}
                          onChange={(e) => setNewBSSID(e.target.value)}/>
-                  <button className="btn btn-secondary"
+                  <button className="fi-btn fi-btn-ghost"
                           disabled={!addBSSIDFormEnabled()}
                           onClick={() => {
                             addBSSID(newBSSID)
@@ -269,24 +269,24 @@ function MonitoredNetworkDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Monitored Channels {isLoading ? <RefreshGears/> : null}</h3>
 
                 <MonitoredChannelsTable ssid={ssid}
                                         alertingEnabled={ssid.enabled_unexpected_channel}
                                         bumpRevision={bumpRevision}/>
 
-                <div className="input-group mb-3">
+                <div className="fi-inputgroup fi-mb-3">
                   <input type="number"
-                         className="form-control"
+                         className="fi-input"
                          placeholder="2462"
                          value={newChannel}
                          onChange={(e) => setNewChannel(e.target.value)}/>
-                  <span className="input-group-text">MHz</span>
-                  <button className="btn btn-secondary"
+                  <span className="fi-inputgroup-text">MHz</span>
+                  <button className="fi-btn fi-btn-ghost"
                           disabled={!addChannelFormEnabled()}
                           onClick={() => {
                             addChannel(newChannel)
@@ -298,22 +298,22 @@ function MonitoredNetworkDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Monitored Security Suites {isLoading ? <RefreshGears/> : null}</h3>
 
                 <MonitoredSecuritySuitesTable ssid={ssid}
                                               alertingEnabled={ssid.enabled_unexpected_security_suites}
                                               bumpRevision={bumpRevision}/>
 
-                <div className="input-group mb-3">
+                <div className="fi-inputgroup fi-mb-3">
                   <input type="text"
-                         className="form-control"
+                         className="fi-input"
                          placeholder="CCMP-CCMP/PSK"
                          value={newSecuritySuite}
                          onChange={(e) => setNewSecuritySuite(e.target.value)}/>
-                  <button className="btn btn-secondary"
+                  <button className="fi-btn fi-btn-ghost"
                           disabled={!addSecuritySuiteFormEnabled()}
                           onClick={() => {
                             addSecuritySuite(newSecuritySuite)
@@ -326,13 +326,13 @@ function MonitoredNetworkDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Deauthentication/Disassociation Monitor</h3>
 
-                <div className="mt-3">
+                <div className="fi-mt-3">
                   <DiscoDetectionDetails monitoredNetwork={ssid}/>
                 </div>
 
@@ -342,7 +342,7 @@ function MonitoredNetworkDetailsPage() {
                                             selectedTapUuid={discoSimulationTapUuid}
                                             monitoredNetwork={ssid}/>
 
-                <p className="mt-2 mb-0 text-muted">
+                <p className="fi-mt-2 fi-mb-0 fi-text-muted">
                   Anomalies highlighted on chart with red background. <strong>You can configure this monitor
                   from the alert overview at the top of this page.</strong>
                 </p>

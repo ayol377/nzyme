@@ -8,7 +8,7 @@ function InputLabel (props) {
 
   return (
         <div>
-            <label htmlFor="config-value" className="form-label float-start">
+            <label htmlFor="config-value" className="fi-label fi-float-start">
                 {props.config.key_human_readable}
             </label>
 

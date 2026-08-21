@@ -31,14 +31,14 @@ function TapSecret (props) {
 
   return (
   <div className="tap-secret">
-    <form className="form-floating">
-      <input type="text" className="form-control" placeholder={secret} value={secret} readOnly={true} />
+    <form className="">
+      <input type="text" className="fi-input" placeholder={secret} value={secret} readOnly={true} />
       <label>Secret</label>
     </form>
 
-    <div className="mt-2">
-      <button className="btn btn-sm btn-primary" onClick={toggle}>{buttonText}</button>&nbsp;
-      <button className="btn btn-sm btn-warning" onClick={onCycle}>Cycle Secret</button>
+    <div className="fi-mt-2">
+      <button className="fi-btn fi-btn-sm fi-btn-light" onClick={toggle}>{buttonText}</button>&nbsp;
+      <button className="fi-btn fi-btn-sm fi-btn-warn" onClick={onCycle}>Cycle Secret</button>
     </div>
   </div>
   )

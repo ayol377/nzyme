@@ -17,16 +17,16 @@ function MonitoringPage () {
 
   return (
         <div>
-            <div className="row">
-                <div className="col-12">
+            <div className="fi-row">
+                <div className="fi-col-12">
                     <h1>Monitoring &amp; Metrics</h1>
                 </div>
             </div>
 
-            <div className="row mt-2">
-                <div className="col-xl-12 col-xxl-6">
-                    <div className="card">
-                        <div className="card-body">
+            <div className="fi-row fi-mt-2">
+                <div className="fi-col-12 fi-col-6">
+                    <div className="fi-card">
+                        <div className="fi-card-body">
                             <h3>Metrics Exporters</h3>
 
                             <p>

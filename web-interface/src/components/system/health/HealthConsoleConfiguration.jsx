@@ -35,13 +35,13 @@ function HealthConsoleConfiguration(props) {
   }
 
   if (!indicators) {
-    return <div className="alert alert-info">No indicators.</div>
+    return <div className="fi-note fi-note-info">No indicators.</div>
   }
 
   return (
-      <div className="row">
-        <div className="col-md-12">
-          <table className="table table-sm table-hover table-striped">
+      <div className="fi-row">
+        <div className="fi-col-12">
+          <table className="fi-table fi-table-sm">
             <thead>
             <tr>
               <th>Indicator</th>
@@ -65,7 +65,7 @@ function HealthConsoleConfiguration(props) {
             </tbody>
           </table>
 
-          <button className="btn btn-success" onClick={saveConfiguration}>Save Configuration</button>
+          <button className="fi-btn fi-btn-ok" onClick={saveConfiguration}>Save Configuration</button>
         </div>
       </div>
   )

@@ -64,32 +64,32 @@ function TLSWildcardCertificateUploadPage() {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
-                <li className="breadcrumb-item">TLS</li>
-                <li className="breadcrumb-item active" aria-current="page">Upload TLS Wildcard Certificate</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
+                <li className="fi-breadcrumb-item">TLS</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Upload TLS Wildcard Certificate</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-2">
-            <a className="btn btn-primary float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
           </div>
 
-          <div className="col-12">
+          <div className="fi-col-12">
             <h1>
               Upload TLS Wildcard Certificate
             </h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Upload TLS Wildcard Certificate</h3>
 
                 <p>
@@ -100,14 +100,14 @@ function TLSWildcardCertificateUploadPage() {
 
                 <TLSCertificateHelp />
 
-                <div className="mb-3">
-                  <label htmlFor="fu-certificate" className="form-label">
+                <div className="fi-mb-3">
+                  <label htmlFor="fu-certificate" className="fi-label">
                     Node Matcher (Regular Expression)
                   </label>
-                  <div className="input-group mb-3">
-                    <input className="form-control form-control-sm" name="node_matcher"
+                  <div className="fi-inputgroup fi-mb-3">
+                    <input className="fi-input fi-input-sm" name="node_matcher"
                            onChange={updateRegex} type="text" />
-                    <button className="btn btn-sm btn-secondary"
+                    <button className="fi-btn fi-btn-sm fi-btn-ghost"
                             onClick={testNodeMatcher}
                             disabled={!testNodeMatcherButtonActive()}>
                       Test Regex

@@ -35,7 +35,7 @@ export default function EthernetMacAddressContextOverlay(props) {
     return (
         <React.Fragment>
           <a href={ApiRoutes.ETHERNET.ASSETS.DETAILS(assetId)}
-             className="btn btn-sm btn-outline-primary">
+             className="fi-btn fi-btn-sm fi-btn-ghost">
             Open Asset Page
           </a>{' '}
         </React.Fragment>
@@ -60,7 +60,7 @@ export default function EthernetMacAddressContextOverlay(props) {
               <dt>Device Type:</dt>
               <dd>Ethernet</dd>
               <dt>OUI:</dt>
-              <dd>{oui ? truncate(oui, 20) : <span className="text-muted">Unknown</span>}</dd>
+              <dd>{oui ? truncate(oui, 20) : <span className="fi-text-muted">Unknown</span>}</dd>
               <dt>Has Notes:</dt>
               <dd>No</dd>
             </dl>
@@ -71,7 +71,7 @@ export default function EthernetMacAddressContextOverlay(props) {
 
             <WithPermission permission="mac_context_manage">
               <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.CREATE + "?address=" + encodeURIComponent(address)}
-                 className="btn btn-sm btn-outline-secondary">
+                 className="fi-btn fi-btn-sm fi-btn-ghost">
                 Add Context
               </a>
             </WithPermission>
@@ -98,7 +98,7 @@ export default function EthernetMacAddressContextOverlay(props) {
             <dt>Device Type:</dt>
             <dd>Ethernet Device</dd>
             <dt>OUI:</dt>
-            <dd>{oui ? truncate(oui, 20) : <span className="text-muted">Unknown</span>}</dd>
+            <dd>{oui ? truncate(oui, 20) : <span className="fi-text-muted">Unknown</span>}</dd>
             <dt>IP Address</dt>
             <dd><FirstContextIpAddress addresses={ctx.context.transparent_ip_addresses}/></dd>
             <dt>Hostname</dt>
@@ -112,7 +112,7 @@ export default function EthernetMacAddressContextOverlay(props) {
           {assetLink()}
 
           <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(ctx.context.uuid)}
-             className="btn btn-sm btn-outline-primary">
+             className="fi-btn fi-btn-sm fi-btn-ghost">
             Context Details
           </a>
         </div>

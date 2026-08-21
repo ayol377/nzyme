@@ -26,50 +26,50 @@ function BuiltinBanditDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-7">
+        <div className="fi-row">
+          <div className="fi-col-7">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Bandits</a></li>
-                <li className="breadcrumb-item">Built-In</li>
-                <li className="breadcrumb-item active" aria-current="page">{bandit.name}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Bandits</a></li>
+                <li className="fi-breadcrumb-item">Built-In</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{bandit.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-5">
-            <span className="float-end">
-              <a className="btn btn-primary" href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Back</a>
+          <div className="fi-col-5">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Back</a>
             </span>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>
               Built-In Bandit &quot;{bandit.name}&quot;
             </h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Description</h3>
 
-                <p className="mb-0">
+                <p className="fi-mb-0">
                   {bandit.description}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Fingerprints</h3>
 
                 <p>

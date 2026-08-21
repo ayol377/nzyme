@@ -1,0 +1,153 @@
+/* ─────────────────────────────────────────────────────────────
+   Layout and utility layer.
+
+   The application was written against Bootstrap's grid and spacing
+   utilities. Those are gone; these are their replacements, expressed
+   only in --fi-* tokens and named so nothing reads as Bootstrap.
+
+   Grid: 12 columns, collapsing to one below 900px — the same
+   behaviour the old col-md-* classes had at their breakpoint.
+   ───────────────────────────────────────────────────────────── */
+
+.fi-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--fi-space-4);
+  align-content: start;
+}
+.fi-row + .fi-row { margin-top: var(--fi-space-4); }
+
+/* Cells span the full width until there is room to sit side by side. */
+[class*='fi-col-'] { min-width: 0; grid-column: span 12; }
+.fi-col-auto { min-width: 0; grid-column: auto; }
+
+@media (min-width: 900px) {
+  .fi-col-1 { grid-column: span 1; }
+  .fi-col-2 { grid-column: span 2; }
+  .fi-col-3 { grid-column: span 3; }
+  .fi-col-4 { grid-column: span 4; }
+  .fi-col-5 { grid-column: span 5; }
+  .fi-col-6 { grid-column: span 6; }
+  .fi-col-7 { grid-column: span 7; }
+  .fi-col-8 { grid-column: span 8; }
+  .fi-col-9 { grid-column: span 9; }
+  .fi-col-10 { grid-column: span 10; }
+  .fi-col-11 { grid-column: span 11; }
+  .fi-col-12 { grid-column: span 12; }
+}
+
+/* A nested row inside a cell should not re-introduce the outer gutter. */
+.fi-row > [class*='fi-col-'] > .fi-row:only-child { margin-top: 0; }
+
+/* The application nests a row directly inside a row in a number of places,
+   and occasionally drops a bare element into one. Bootstrap's flex rows
+   stretched those to the full width; a grid row would auto-place them into a
+   single 1/12 track instead and collapse the content to a sliver. Anything
+   sitting in a row that is not a cell spans the whole width. */
+.fi-row > *:not([class*='fi-col-']) { grid-column: 1 / -1; }
+
+/* ── Spacing ────────────────────────────────────────────────── */
+
+.fi-mt-0 { margin-top: 0 !important; }
+.fi-mt-1 { margin-top: var(--fi-space-1); }
+.fi-mt-2 { margin-top: var(--fi-space-2); }
+.fi-mt-3 { margin-top: var(--fi-space-4); }
+.fi-mt-4 { margin-top: var(--fi-space-5); }
+.fi-mt-5 { margin-top: var(--fi-space-6); }
+
+.fi-mb-0 { margin-bottom: 0 !important; }
+.fi-mb-1 { margin-bottom: var(--fi-space-1); }
+.fi-mb-2 { margin-bottom: var(--fi-space-2); }
+.fi-mb-3 { margin-bottom: var(--fi-space-4); }
+.fi-mb-4 { margin-bottom: var(--fi-space-5); }
+.fi-mb-5 { margin-bottom: var(--fi-space-6); }
+
+.fi-ms-1 { margin-left: var(--fi-space-1); }
+.fi-me-1 { margin-right: var(--fi-space-1); }
+
+.fi-p-0 { padding: 0 !important; }
+.fi-pt-1 { padding-top: var(--fi-space-1); }
+.fi-pt-3 { padding-top: var(--fi-space-4); }
+.fi-pb-3 { padding-bottom: var(--fi-space-4); }
+.fi-py-5 { padding-top: var(--fi-space-6); padding-bottom: var(--fi-space-6); }
+.fi-p-4, .fi-p-lg-5 { padding: var(--fi-space-5); }
+.fi-pe-0 { padding-right: 0 !important; }
+.fi-ps-0 { padding-left: 0 !important; }
+.fi-m-0 { margin: 0 !important; }
+
+/* ── Flex helpers ───────────────────────────────────────────── */
+
+.fi-flex { display: flex; }
+.fi-flex-col { flex-direction: column; }
+.fi-items-center { align-items: center; }
+.fi-items-start { align-items: flex-start; }
+.fi-justify-center { justify-content: center; }
+.fi-justify-between { justify-content: space-between; }
+.fi-gap-2 { gap: var(--fi-space-2); }
+.fi-float-end { float: right; }
+.fi-float-start { float: left; }
+.fi-w-full { width: 100%; }
+.fi-h-full { height: 100%; }
+.fi-vh-full { min-height: 100vh; }
+.fi-block { display: block; }
+.fi-hidden { display: none; }
+.fi-gap-0 { gap: 0; }
+
+/* ── Text ───────────────────────────────────────────────────── */
+
+.fi-text-muted { color: var(--fi-text-dim); }
+.fi-text-faint { color: var(--fi-text-faint); }
+.fi-text-ok { color: var(--fi-ok); }
+.fi-text-warn { color: var(--fi-warn); }
+.fi-text-danger { color: var(--fi-danger); }
+.fi-text-primary { color: var(--fi-text); }
+.fi-text-end { text-align: right; }
+.fi-text-center { text-align: center; }
+.fi-text-bold { font-weight: 600; }
+.fi-text-light { font-weight: 300; }
+.fi-text-normal { font-weight: 400; }
+.fi-italic { font-style: italic; }
+.fi-text-lg { font-size: var(--fi-text-md); }
+.fi-display { font-size: var(--fi-text-title); font-weight: 300; letter-spacing: -0.01em; }
+.fi-small { font-size: var(--fi-text-xs); }
+.fi-cursor-help { cursor: help; }
+.fi-strikethrough { text-decoration: line-through; }
+
+/* ── Headings ───────────────────────────────────────────────── */
+
+h1, h2, h3, h4, h5, h6 { font-weight: 400; color: var(--fi-text); margin: 0 0 var(--fi-space-3); }
+h1 { font-size: var(--fi-text-title); font-weight: 300; letter-spacing: -0.01em; line-height: 1.1; }
+h2 { font-size: 22px; font-weight: 300; }
+h3 { font-size: 17px; }
+h4 { font-size: 15px; }
+h5, h6 { font-size: var(--fi-text-md); color: var(--fi-text-dim); }
+
+p { margin: 0 0 var(--fi-space-3); }
+hr { border: 0; border-top: 1px solid var(--fi-line); margin: var(--fi-space-4) 0; }
+
+dt { color: var(--fi-text-dim); font-size: var(--fi-text-xs); font-weight: 400; }
+dd { color: var(--fi-text); margin: 0 0 var(--fi-space-2); }
+
+/* ── Narrow mode ────────────────────────────────────────────── */
+
+.fi-page[data-narrow='true'] .fi-hide-narrow { display: none; }
+
+/* ── Section title, the DS tick ─────────────────────────────── */
+
+.fi-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fi-text-sm);
+  font-weight: 500;
+  color: var(--fi-text);
+  margin: 0 0 var(--fi-space-3);
+}
+.fi-section-title::before {
+  content: '';
+  width: 3px;
+  height: 11px;
+  background: var(--fi-danger);
+  border-radius: 1px;
+  flex: none;
+}

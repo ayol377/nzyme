@@ -71,21 +71,21 @@ function TLSCertificateUploadForm(props) {
 
   return (
       <React.Fragment>
-        <div className="mb-3">
-          <label htmlFor="fu-certificate" className="form-label">
+        <div className="fi-mb-3">
+          <label htmlFor="fu-certificate" className="fi-label">
             Certificate PEM File
           </label>
-          <input className="form-control form-control-sm" name="certificate" id="fu-certificate"
+          <input className="fi-input fi-input-sm" name="certificate" id="fu-certificate"
                  onChange={onCertChange} type="file" disabled={certTestSuccessResult !== null} />
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="fu-key" className="form-label">Private Key File</label>
-          <input className="form-control form-control-sm" name="private_key" id="fu-key"
+        <div className="fi-mb-3">
+          <label htmlFor="fu-key" className="fi-label">Private Key File</label>
+          <input className="fi-input fi-input-sm" name="private_key" id="fu-key"
                  onChange={onKeyChange} type="file" disabled={certTestSuccessResult !== null} />
         </div>
 
-        <button className="btn btn-sm btn-primary" disabled={!certButtonActive()}
+        <button className="fi-btn fi-btn-sm fi-btn-light" disabled={!certButtonActive()}
                 onClick={testCertificate}>
           Test Certificate
         </button>

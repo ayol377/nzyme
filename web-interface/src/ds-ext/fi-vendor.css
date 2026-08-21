@@ -1,0 +1,152 @@
+/* ─────────────────────────────────────────────────────────────
+   Third-party surfaces pulled into the scene.
+
+   Leaflet, Plotly, react-datepicker and react-toastify all ship
+   light-mode chrome. Bootstrap used to sit under them; now these
+   rules do, and they only ever read --fi-* tokens.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Leaflet ────────────────────────────────────────────────── */
+
+.leaflet-container {
+  background: var(--fi-bg-raised);
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-xs);
+  border-radius: var(--fi-radius);
+  outline: none;
+}
+.leaflet-control-container .leaflet-control {
+  border: 1px solid var(--fi-glass-edge) !important;
+  border-radius: var(--fi-radius) !important;
+  box-shadow: var(--fi-glass-highlight), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden;
+}
+.leaflet-bar a,
+.leaflet-control-zoom a,
+.leaflet-touch .leaflet-bar a {
+  background: color-mix(in srgb, var(--fi-panel-solid) 88%, transparent);
+  color: var(--fi-text-dim);
+  border-bottom: 1px solid var(--fi-line);
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+}
+.leaflet-bar a:hover { background: var(--fi-panel-solid); color: var(--fi-text); }
+.leaflet-bar a.leaflet-disabled { color: var(--fi-text-faint); opacity: 0.5; }
+.leaflet-control-attribution {
+  background: rgba(5, 7, 13, 0.7) !important;
+  color: var(--fi-text-faint) !important;
+  font-size: var(--fi-text-2xs) !important;
+}
+.leaflet-control-attribution a { color: var(--fi-text-dim); }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: linear-gradient(150deg, rgba(34, 48, 76, 0.9), rgba(8, 12, 22, 0.94));
+  backdrop-filter: blur(14px);
+  color: var(--fi-text);
+  border: 1px solid var(--fi-glass-edge);
+  box-shadow: var(--fi-glass-highlight), 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+.leaflet-popup-content-wrapper { border-radius: var(--fi-radius); }
+.leaflet-popup-content { margin: 11px 13px; font-size: var(--fi-text-sm); line-height: 1.5; }
+.leaflet-popup-close-button { color: var(--fi-text-faint) !important; }
+.leaflet-popup-close-button:hover { color: var(--fi-text) !important; }
+.leaflet-tooltip {
+  background: color-mix(in srgb, var(--fi-panel-solid) 92%, transparent);
+  border: 1px solid var(--fi-glass-edge);
+  color: var(--fi-text);
+  font-size: var(--fi-text-2xs);
+  border-radius: 6px;
+  box-shadow: var(--fi-glass-highlight), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.leaflet-tooltip-left::before { border-left-color: var(--fi-glass-edge); }
+.leaflet-tooltip-right::before { border-right-color: var(--fi-glass-edge); }
+.leaflet-tooltip-top::before { border-top-color: var(--fi-glass-edge); }
+.leaflet-tooltip-bottom::before { border-bottom-color: var(--fi-glass-edge); }
+
+/* Raster basemaps are lit for daylight; damp them into the dark scene. */
+.leaflet-tile-pane { filter: invert(1) hue-rotate(190deg) brightness(0.86) contrast(0.9) saturate(0.55); }
+
+/* ── Plotly ─────────────────────────────────────────────────── */
+
+.js-plotly-plot .plotly .modebar {
+  background: transparent !important;
+}
+.js-plotly-plot .plotly .modebar-btn path { fill: var(--fi-text-faint) !important; }
+.js-plotly-plot .plotly .modebar-btn:hover path { fill: var(--fi-text) !important; }
+.js-plotly-plot .plotly .main-svg { background: transparent !important; }
+.js-plotly-plot .plotly .hoverlayer .hovertext {
+  fill: var(--fi-panel-solid) !important;
+  stroke: var(--fi-glass-edge) !important;
+}
+.js-plotly-plot .plotly .hoverlayer .hovertext text { fill: var(--fi-text) !important; }
+
+/* ── react-datepicker ───────────────────────────────────────── */
+
+.react-datepicker {
+  background: linear-gradient(150deg, rgba(34, 48, 76, 0.9), rgba(8, 12, 22, 0.94));
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight), 0 22px 54px rgba(0, 0, 0, 0.55);
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-xs);
+  color: var(--fi-text);
+}
+.react-datepicker__header {
+  background: transparent;
+  border-bottom: 1px solid var(--fi-line);
+  padding-top: 10px;
+}
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker__day-name {
+  color: var(--fi-text-dim);
+  font-weight: 500;
+  font-size: var(--fi-text-2xs);
+}
+.react-datepicker__day, .react-datepicker__time-list-item {
+  color: var(--fi-text-dim);
+  border-radius: var(--fi-radius-pill);
+}
+.react-datepicker__day:hover, .react-datepicker__time-list-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fi-text);
+}
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected,
+.react-datepicker__time-list-item--selected {
+  background: var(--fi-light-pill) !important;
+  color: var(--fi-light-pill-ink) !important;
+  font-weight: 600;
+}
+.react-datepicker__day--outside-month { color: var(--fi-text-faint); }
+.react-datepicker__day--disabled { color: var(--fi-text-faint); opacity: 0.45; }
+.react-datepicker__triangle { display: none; }
+.react-datepicker__navigation-icon::before { border-color: var(--fi-text-faint); }
+.react-datepicker__navigation:hover .react-datepicker__navigation-icon::before { border-color: var(--fi-text); }
+.react-datepicker__time-container,
+.react-datepicker__time,
+.react-datepicker__time-box { background: transparent; border-color: var(--fi-line); }
+.react-datepicker-popper { z-index: 950; }
+
+/* ── react-toastify ─────────────────────────────────────────── */
+
+.Toastify__toast-container { font-family: var(--fi-font); }
+.Toastify__toast {
+  background: linear-gradient(150deg, rgba(34, 48, 76, 0.88), rgba(8, 12, 22, 0.94));
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight), 0 20px 48px rgba(0, 0, 0, 0.55);
+  color: var(--fi-text);
+  font-size: var(--fi-text-sm);
+  padding: 12px 14px;
+}
+.Toastify__toast-body { color: var(--fi-text); }
+.Toastify__close-button { color: var(--fi-text-faint); opacity: 1; }
+.Toastify__close-button:hover { color: var(--fi-text); }
+.Toastify__progress-bar { background: var(--fi-text-dim); }
+.Toastify__toast--success .Toastify__progress-bar { background: var(--fi-ok); }
+.Toastify__toast--warning .Toastify__progress-bar { background: var(--fi-warn); }
+.Toastify__toast--error .Toastify__progress-bar { background: var(--fi-danger); }

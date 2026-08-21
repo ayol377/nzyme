@@ -25,13 +25,13 @@ export default function CustomTypesTable(props) {
   }
 
   if (types.count === 0) {
-    return <div className="alert alert-info mb-0">No custom UAV types defined.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No custom UAV types defined.</div>
   }
 
   return (
     <React.Fragment>
 
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Name</th>
@@ -51,7 +51,7 @@ export default function CustomTypesTable(props) {
           return (
             <tr key={i}>
               <td>{t.name}</td>
-              <td>{t.model ? t.model : <span className="text-muted">n/a</span>}</td>
+              <td>{t.model ? t.model : <span className="fi-text-muted">n/a</span>}</td>
               <td><UavModelType type={t.type} /></td>
               <td><UavClassification classification={t.default_classification} /></td>
               <td><UavSerialNumberMatch matchType={t.match_type} matchValue={t.match_value} /></td>

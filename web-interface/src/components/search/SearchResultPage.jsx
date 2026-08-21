@@ -6,7 +6,7 @@ function SearchResultPage() {
   usePageTitle("Search Results");
 
   return (
-      <div className="alert alert-danger">
+      <div className="fi-note fi-note-danger">
         Under construction.
       </div>
   )

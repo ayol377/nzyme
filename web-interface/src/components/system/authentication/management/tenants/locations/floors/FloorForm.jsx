@@ -26,11 +26,11 @@ function FloorForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="number" className="form-label">Floor Number</label>
-          <input type="number" className="form-control" id="number" aria-describedby="number" placeholder="0"
+        <div className="fi-mb-3">
+          <label htmlFor="number" className="fi-label">Floor Number</label>
+          <input type="number" className="fi-input" id="number" aria-describedby="number" placeholder="0"
                  value={number} onChange={(e) => { updateValue(e, setNumber) }}/>
-          <div className="form-text">
+          <div className="fi-help">
             The floor number. For example, ground level would be 0 and the first floor would be 1. Must be unique for
             this location. Does not have to be continuous across the location and does not have to start at 0. For
             example, you could only have floors 20 and 25 if you are leasing space in a larger building or only deploy
@@ -38,20 +38,20 @@ function FloorForm(props) {
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="name" className="form-label">Name <small>Optional</small></label>
-          <input type="text" className="form-control" id="description" placeholder="Ground Level"
+        <div className="fi-mb-3">
+          <label htmlFor="name" className="fi-label">Name <small>Optional</small></label>
+          <input type="text" className="fi-input" id="description" placeholder="Ground Level"
                     value={name} onChange={(e) => { updateValue(e, setName) }}/>
-          <div className="form-text">
+          <div className="fi-help">
             The name of this floor. Defaults to the floor number (like &quot;Floor 1&quot;) if not provided
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="pathLossExponent" className="form-label">Path Loss Exponent</label>
-          <input type="number" className="form-control" id="pathLossExponent" step="0.1"
+        <div className="fi-mb-3">
+          <label htmlFor="pathLossExponent" className="fi-label">Path Loss Exponent</label>
+          <input type="number" className="fi-input" id="pathLossExponent" step="0.1"
                     value={pathLossExponent} onChange={(e) => { updateValue(e, setPathLossExponent) }}/>
-          <div className="form-text">
+          <div className="fi-help">
             The path loss exponent quantifies how rapidly the signal strength diminishes with distance between taps
             on this floor and a signal source, increasing in environments with thicker walls and more obstacles to
             account for greater signal attenuation. The default value of <code>3.0</code> is a average value for North
@@ -61,7 +61,7 @@ function FloorForm(props) {
           </div>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady()}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady()}>
           {submitText}
         </button>
 

@@ -628,8 +628,8 @@ export default function Filters(props) {
 
   return (
       <div className="filters">
-        <div className="input-group">
-          <select className="form-select form-select-sm" value={selectedFilter.field}
+        <div className="fi-inputgroup">
+          <select className="fi-select fi-input-sm" value={selectedFilter.field}
                   onChange={onFilterSelected}>
             <option value="0">Select a Field</option>
 
@@ -638,7 +638,7 @@ export default function Filters(props) {
             })}
           </select>
 
-          <select className="form-select form-select-sm" value={selectedOperator.name}
+          <select className="fi-select fi-input-sm" value={selectedOperator.name}
                   onChange={onOperatorSelected} disabled={!selectionMade}>
             {Object.keys(allowedOperators).map((op, i) => {
               return <option value={allowedOperators[op].name} key={i}>{allowedOperators[op].sign}</option>
@@ -651,7 +651,7 @@ export default function Filters(props) {
                             onChange={onFilterValueChanged}
                             disabled={!selectionMade || (selectionMade && selectedOperator.no_value)} />
 
-          <button className="btn btn-primary" type="button"
+          <button className="fi-btn fi-btn-light" type="button"
                   disabled={validatorsFailed || selectedFilter.field === "0"}
                   onClick={onFilterAdded}>
             Add Filter
@@ -660,13 +660,13 @@ export default function Filters(props) {
           { onSaveAsMonitor && monitorType ?
             <>
               <WithPermission permission={requiredUserPermissionForMonitorWriteAccess(monitorType)}>
-                <button className="btn btn-outline-secondary" type="button"
+                <button className="fi-btn fi-btn-ghost" type="button"
                         disabled={Object.keys(filters).length === 0}
                         onClick={toggleSaveAsMonitor}>
                   { appliedMonitor ? "Save Monitor" : "Save as new Monitor" }
                 </button>
               </WithPermission>
-              <button className="btn btn-outline-secondary" type="button" onClick={toggleApplyExistingMonitor}>
+              <button className="fi-btn fi-btn-ghost" type="button" onClick={toggleApplyExistingMonitor}>
                 Load Existing Monitor
               </button>
 
@@ -681,27 +681,27 @@ export default function Filters(props) {
 
 
         { appliedMonitor ?
-          <a href="#" className="btn btn-outline-secondary btn-sm mt-2" onClick={clearMonitor}>Clear Monitor</a> : null }
+          <a href="#" className="fi-btn fi-btn-ghost fi-btn-sm fi-mt-2" onClick={clearMonitor}>Clear Monitor</a> : null }
         { showMonitorClearedHint ?
-          <div className="alert alert-info alert-dismissible mt-2 mb-0">
+          <div className="fi-note fi-note-info fi-mt-2 fi-mb-0">
             Monitor cleared. Tap selection may have changed. Please verify.
 
-            <button type="button" className="btn-close" onClick={(e) => {
+            <button type="button" className="fi-btn-close" onClick={(e) => {
               e.preventDefault();
               setShowMonitorClearedHint(false)
             }}></button>
           </div> : null}
         { (appliedMonitor && appliedMonitor.partial_data) ?
-          <div className="alert alert-warning mt-2 mb-0">
+          <div className="fi-note fi-note-warn fi-mt-2 fi-mb-0">
             At least one tap of the loaded monitor is not accessible by you. You may see partial
             data. Please check the monitor configuration.
           </div> : null }
 
         { showUrlAppliedFilterHint ?
-          <div className="alert alert-info alert-dismissible mt-2 mb-0">
+          <div className="fi-note fi-note-info fi-mt-2 fi-mb-0">
             Monitor loaded. Tap selection may have changed. Please verify.
 
-            <button type="button" className="btn-close" onClick={(e) => {
+            <button type="button" className="fi-btn-close" onClick={(e) => {
               e.preventDefault();
               setShowUrlAppliedFilterHint(false)
             }}></button>

@@ -121,20 +121,20 @@ export default function UavDetailsPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={ApiRoutes.UAV.INDEX}>UAVs</a></li>
-              <li className="breadcrumb-item">{uav.summary.identifier.substring(0, 7)}</li>
-              <li className="breadcrumb-item active" aria-current="page">Details</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.UAV.INDEX}>UAVs</a></li>
+              <li className="fi-breadcrumb-item">{uav.summary.identifier.substring(0, 7)}</li>
+              <li className="fi-breadcrumb-item active" aria-current="page">Details</li>
             </ol>
           </nav>
         </div>
       </div>
 
-      <div className="row mt-2">
-        <div className="col-12">
+      <div className="fi-row fi-mt-2">
+        <div className="fi-col-12">
           <h1>
             <UavActiveIndicator active={uav.summary.is_active} />{' '}
             UAV &quot;{uav.summary.identifier.substring(0, 7)}&quot;
@@ -144,14 +144,14 @@ export default function UavDetailsPage() {
 
       <UavInactiveWarning show={!uav.summary.is_active} />
 
-      <div className="row mt-3">
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="UAV Information"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Designation</dt>
                 <dd>{uav.summary.designation}</dd>
                 <dt>Classification</dt>
@@ -175,47 +175,47 @@ export default function UavDetailsPage() {
                   {uav.summary.uav_model_model ? <span>({uav.summary.uav_model_model})</span> : null}
                 </dd>
                 <dt>Name</dt>
-                <dd>{uav.summary.uav_model_name ? uav.summary.uav_model_name : <span className="text-muted">n/a</span>}</dd>
+                <dd>{uav.summary.uav_model_name ? uav.summary.uav_model_name : <span className="fi-text-muted">n/a</span>}</dd>
               </dl>
             </div>
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="IDs and License"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>UAV Serial Number</dt>
-                <dd>{uav.summary.id_serial ? uav.summary.id_serial : <span className="text-muted">n/a</span>}</dd>
+                <dd>{uav.summary.id_serial ? uav.summary.id_serial : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>UAV Registration</dt>
-                <dd>{uav.summary.id_registration ? uav.summary.id_registration : <span className="text-muted">n/a</span>}</dd>
+                <dd>{uav.summary.id_registration ? uav.summary.id_registration : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>UAV Traffic Management ID</dt>
-                <dd>{uav.summary.id_utm ? uav.summary.id_utm : <span className="text-muted">n/a</span>}</dd>
+                <dd>{uav.summary.id_utm ? uav.summary.id_utm : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>UAV Session ID</dt>
-                <dd>{uav.summary.id_session ? uav.summary.id_session : <span className="text-muted">n/a</span>}</dd>
+                <dd>{uav.summary.id_session ? uav.summary.id_session : <span className="fi-text-muted">n/a</span>}</dd>
                 <dt>Operator License ID</dt>
-                <dd>{uav.summary.operator_id ? uav.summary.operator_id : <span className="text-muted">n/a</span>}</dd>
+                <dd>{uav.summary.operator_id ? uav.summary.operator_id : <span className="fi-text-muted">n/a</span>}</dd>
               </dl>
             </div>
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Metadata"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Detection Source</dt>
                 <dd><UavDetectionSource source={uav.summary.detection_source} /></dd>
                 <dt>First Seen</dt>
                 <dd>
                   {moment(uav.summary.first_seen).format()}{' '}
-                  <span className="text-muted">
+                  <span className="fi-text-muted">
                     (Note: This value is affected by data retention times.)
                   </span>
                 </dd>
@@ -227,10 +227,10 @@ export default function UavDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Map View"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -249,10 +249,10 @@ export default function UavDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Timeline &amp; Tracks"
                                      timeRange={timelineTimeRange}
                                      setTimeRange={setTimelineTimeRange} />
@@ -268,10 +268,10 @@ export default function UavDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="UAV Vector"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -297,9 +297,9 @@ export default function UavDetailsPage() {
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Operator Position"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -323,9 +323,9 @@ export default function UavDetailsPage() {
           </div>
         </div>
 
-        <div className="col-4">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-4">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Distance From Taps"
                                      fixedAppliedTimeRange={Presets.ALL_TIME}/>
 
@@ -333,7 +333,7 @@ export default function UavDetailsPage() {
                 Distance of last vector information from taps.
               </p>
 
-              <table className="table table-sm table-hover table-striped">
+              <table className="fi-table fi-table-sm">
                 <thead>
                 <tr>
                   <th>Tap</th>

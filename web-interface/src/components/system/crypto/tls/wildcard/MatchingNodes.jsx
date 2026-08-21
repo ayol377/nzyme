@@ -14,7 +14,7 @@ function MatchingNodes(props) {
   }
 
   return (
-      <ul className="mb-0">
+      <ul className="fi-mb-0">
         {nodes.sort((a, b) => a.node_name.localeCompare(b.node_name)).map(function (key, i) {
           return (
             <li key={"node" + i}>

@@ -4,7 +4,7 @@ import FilterValueIcon from "../../shared/filtering/FilterValueIcon";
 
 export default function L4AddressList({addresses, setFilters, fields, field, count = 1, asList = false}) {
   if (!addresses || addresses.length === 0) {
-    return <span className="text-muted">None</span>
+    return <span className="fi-text-muted">None</span>
   }
 
   const shown = addresses.slice(0, count);
@@ -20,13 +20,13 @@ export default function L4AddressList({addresses, setFilters, fields, field, cou
                                                                        field={field}
                                                                        value={address.address} /> : null }
                suffixElement={isLast && remaining > 0 ? (
-                 asList ? <li>+ {remaining} more</li> : <span className="text-muted">&nbsp;+ {remaining} more</span>
+                 asList ? <li>+ {remaining} more</li> : <span className="fi-text-muted">&nbsp;+ {remaining} more</span>
                ) : null} />
   }
 
   if (asList) {
     return (
-      <ul style={{listStyleType: "none"}} className="m-0 p-0">
+      <ul style={{listStyleType: "none"}} className="fi-m-0 fi-p-0">
         {shown.map((address, i) => {
           return <li>{element(address, i)}</li>
         })}

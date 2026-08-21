@@ -62,45 +62,45 @@ function AlertSubscriptionDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.ALERTS.INDEX}>Alerts</a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.ALERTS.SUBSCRIPTIONS.INDEX}>Subscriptions</a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">
+                <li className="fi-breadcrumb-item active" aria-current="page">
                   {detectionType.title}
                 </li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end" href={ApiRoutes.ALERTS.SUBSCRIPTIONS.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.ALERTS.SUBSCRIPTIONS.INDEX}>Back</a>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Subscriptions of Detection Event &quot;{detectionType.title}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Subscribed Actions</h3>
 
                 <EventSubscriptionsTable organizationId={organizationId}
                                          subscriptions={detectionType.subscriptions}
                                          onUnsubscribeClick={onUnsubscribeClick} />
 
-                <h4 className="mt-4 mb-0">Subscribe Action</h4>
+                <h4 className="fi-mt-4 fi-mb-0">Subscribe Action</h4>
                 <EventSubscriptionActionSelector onSubmit={onActionSelect}
                                                  actions={actions.actions}
                                                  subscriptionError={subscriptionError} />

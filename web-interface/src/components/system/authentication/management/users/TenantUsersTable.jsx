@@ -27,7 +27,7 @@ function TenantUsersTable(props) {
 
   if (users.users.length === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           This tenant does not have any users.
         </div>
     )
@@ -35,7 +35,7 @@ function TenantUsersTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>

@@ -25,16 +25,16 @@ function HealthPage(props) {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Health Console</h1>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <p className="help-text">
                   An nzyme deployment is constantly monitoring itself for common issues. Resolution steps will appear
                   below if an indicator is illuminated in orange or red.
@@ -44,7 +44,7 @@ function HealthPage(props) {
 
                 <HealthConsole indicators={indicators} />
 
-                <p className="mt-3 mb-0">
+                <p className="fi-mt-3 fi-mb-0">
                   <strong>Important:</strong> Checks are performed periodically and it can take up to 60 seconds for an indicator to extinguish
                   after problem resolution.
                 </p>
@@ -53,10 +53,10 @@ function HealthPage(props) {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Consequences</h3>
 
                 <Consequences indicators={indicators} />
@@ -65,14 +65,14 @@ function HealthPage(props) {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Configuration</h3>
 
-                <div className="row">
-                  <div className="col-md-12">
+                <div className="fi-row">
+                  <div className="fi-col-12">
                     <p>
                       You can enable or disable individual indicators. Disabled indicators will be marked as disabled, not run,
                       and not trigger event subscriptions.

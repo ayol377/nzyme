@@ -9,7 +9,7 @@ function EventSubscriptionsTable(props) {
 
   if (!subscriptions || subscriptions.length === 0) {
     return (
-        <div className="alert alert-info mb-0">
+        <div className="fi-note fi-note-info fi-mb-0">
           There are no actions subscribed to this event type.
         </div>
     )
@@ -17,7 +17,7 @@ function EventSubscriptionsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>

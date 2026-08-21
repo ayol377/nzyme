@@ -9,7 +9,7 @@ export default function AppliedFilterList(props) {
 
   if (!filters || Object.keys(filters).length === 0) {
     return (
-      <div className="applied-filters-empty mt-3">
+      <div className="applied-filters-empty fi-mt-3">
         <span className="applied-filters-empty-text">No filters defined.</span>
       </div>
     );
@@ -19,10 +19,10 @@ export default function AppliedFilterList(props) {
 
   return (
     <>
-      {hideHeadline ? null : <h5 className="applied-filters-headline mt-3">Active Filters
+      {hideHeadline ? null : <h5 className="applied-filters-headline fi-mt-3">Active Filters
         { appliedMonitor ? <small> &#40;Monitor: {appliedMonitor.name}	&#41;</small> : null}</h5> }
 
-      <div className="applied-filters mt-1">
+      <div className="applied-filters fi-mt-1">
         {filterGroups.map((filterGroup, i) => {
           return (
             <React.Fragment key={i}>

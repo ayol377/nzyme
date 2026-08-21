@@ -47,28 +47,28 @@ function DiscoPage() {
   return (
       <React.Fragment>
         <MonitoredNetworkContext.Provider value={{network: monitoredNetwork, setNetwork: setMonitoredNetwork}} >
-          <div className="row">
-            <div className="col-md-3">
+          <div className="fi-row">
+            <div className="fi-col-3">
               <h1>Disconnection Activity</h1>
             </div>
 
-            <div className="col-md-9">
-              <div className="float-end">
-                <a href="https://go.nzyme.org/disco" className="btn btn-secondary">Help</a>
+            <div className="fi-col-9">
+              <div className="fi-float-end">
+                <a href="https://go.nzyme.org/disco" className="fi-btn fi-btn-ghost">Help</a>
               </div>
             </div>
           </div>
 
-          <div className="row">
-            <div className="col-md-12">
+          <div className="fi-row">
+            <div className="fi-col-12">
               <MonitoredNetworkSelector />
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-12">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Disconnection Frames Observed"
                                          timeRange={discoHistogramTimeRange}
                                          setTimeRange={setDiscoHistogramTimeRange} />
@@ -77,7 +77,7 @@ function DiscoPage() {
                                   timeRange={discoHistogramTimeRange}
                                   setTimeRange={setDiscoHistogramTimeRange} />
 
-                  <p className="mb-0 mt-3 text-muted">
+                  <p className="fi-mb-0 fi-mt-3 fi-text-muted">
                     <i>Disconnection activity</i> refers to the sum of deauthentication and disassociation frames.
                   </p>
                 </div>
@@ -85,10 +85,10 @@ function DiscoPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Deauthentication Frames Observed"
                                          timeRange={deauthHistogramTimeRange}
                                          setTimeRange={setDeauthHistogramTimeRange} />
@@ -100,9 +100,9 @@ function DiscoPage() {
               </div>
             </div>
 
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Disassociation Frames Observed"
                                          timeRange={disassocHistogramTimeRange}
                                          setTimeRange={setDisassocHistogramTimeRange} />
@@ -115,10 +115,10 @@ function DiscoPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-12">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Top Pairs"
                                          timeRange={pairsTimeRange}
                                          setTimeRange={setPairsTimeRange} />
@@ -129,10 +129,10 @@ function DiscoPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Top Senders"
                                          timeRange={sendersTimeRange}
                                          setTimeRange={setSendersTimeRange} />
@@ -142,9 +142,9 @@ function DiscoPage() {
               </div>
             </div>
 
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Top Receivers"
                                          timeRange={receiversTimeRange}
                                          setTimeRange={setReceiversTimeRange} />

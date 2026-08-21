@@ -66,39 +66,39 @@ export default function MonitoredClientsConfigurationPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-7">
+        <div className="fi-row">
+          <div className="fi-col-7">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item">Monitored Networks</li>
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item">Monitored Networks</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Allowed Clients</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Allowed Clients</li>
               </ol>
             </nav>
           </div>
-          <div className="col-md-5">
-            <span className="float-end">
-              <a className="btn btn-secondary" href="https://go.nzyme.org/wifi-client-monitoring">Help</a>&nbsp;
-              <a className="btn btn-primary" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
+          <div className="fi-col-5">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href="https://go.nzyme.org/wifi-client-monitoring">Help</a>&nbsp;
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
             </span>
           </div>
         </div>
 
-        <div className="col-md-12">
+        <div className="fi-col-12">
           <h1>Allowed Clients</h1>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Configuration</h3>
 
-                <table className="table table-sm table-hover table-striped">
+                <table className="fi-table fi-table-sm">
                   <thead>
                   <tr>
                     <th>Configuration</th>
@@ -143,13 +143,13 @@ export default function MonitoredClientsConfigurationPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3 style={{display: "inline-block"}}>Clients</h3>
 
-                <button className="btn btn-danger btn-sm float-end" onClick={onDeleteAll}>Delete All</button>
+                <button className="fi-btn fi-btn-danger fi-btn-sm fi-float-end" onClick={onDeleteAll}>Delete All</button>
                 <br style={{clear: "both"}}/>
 
                 <p>

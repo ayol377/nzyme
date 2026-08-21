@@ -34,13 +34,13 @@ function RelatedMonitoredNetwork(props) {
 
   if (!userHasPermission(user, "dot11_monitoring_manage")) {
     return (
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Related Network Monitor Data</h3>
 
-                <div className="alert alert-info mb-0">
+                <div className="fi-note fi-note-info fi-mb-0">
                   Your user cannot access network monitor configuration.
                 </div>
               </div>
@@ -52,13 +52,13 @@ function RelatedMonitoredNetwork(props) {
 
   if (ssidDeleted) {
     return (
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Related Network Monitor Data</h3>
 
-                <div className="alert alert-info mb-0">
+                <div className="fi-note fi-note-info fi-mb-0">
                   Monitored network has been deleted since alert was raised.
                 </div>
               </div>
@@ -73,10 +73,10 @@ function RelatedMonitoredNetwork(props) {
   }
 
   return (
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3>Related Network Monitor Data</h3>
 
               <RelatedMonitoredNetworkData ssid={ssid} />

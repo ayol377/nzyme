@@ -58,16 +58,16 @@ export function NTPOverviewPage() {
 
   return (
     <>
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <SectionMenuBar items={TIME_MENU_ITEMS} activeRoute={ApiRoutes.ETHERNET.TIME.NTP.INDEX}/>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Filters"
                                      timeRange={timeRange}
                                      setTimeRange={setTimeRange} />
@@ -80,10 +80,10 @@ export function NTPOverviewPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Transactions"
                                      fixedTimeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())}/>
@@ -94,10 +94,10 @@ export function NTPOverviewPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Top Servers"
                                      fixedTimeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())}/>
@@ -109,9 +109,9 @@ export function NTPOverviewPage() {
             </div>
           </div>
         </div>
-        <div className="col-md-6">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Client Request/Response Ratio"
                                      fixedTimeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())}/>
@@ -125,10 +125,10 @@ export function NTPOverviewPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Transactions"
                                      fixedTimeRange={timeRange}
                                      refreshAction={() => setRevision(new Date())}/>

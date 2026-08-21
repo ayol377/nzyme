@@ -28,7 +28,7 @@ function InlineTapSelector(props) {
 
   if (taps && taps.length === 0) {
     return (
-        <div className="alert alert-warning mt-3 mb-0">
+        <div className="fi-note fi-note-warn fi-mt-3 fi-mb-0">
           You have no Nzyme taps. You need Nzyme taps to perform the selected action.
         </div>
     )
@@ -36,7 +36,7 @@ function InlineTapSelector(props) {
 
   if (!selectedTapUuid) {
     return (
-        <div className="mt-4">
+        <div className="fi-mt-4">
           <LoadingSpinner />
         </div>
     )
@@ -44,9 +44,9 @@ function InlineTapSelector(props) {
 
   return (
       <React.Fragment>
-        <div className="input-group">
-          <span className="input-group-text">Select Tap:</span>
-          <select className="form-select"
+        <div className="fi-inputgroup">
+          <span className="fi-inputgroup-text">Select Tap:</span>
+          <select className="fi-select"
                   name="method"
                   value={selectedTapUuid}
                   onChange={(e) => { setSelectedTapUuid(e.target.value); onTapSelected(e.target.value) }}>

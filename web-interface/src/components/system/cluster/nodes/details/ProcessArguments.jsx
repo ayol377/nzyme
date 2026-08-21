@@ -17,7 +17,7 @@ function ProcessArguments(props) {
       return (
           <div className="node-process-arguments">
             <code>{props.arguments.slice(0, 350)}</code>{' '}
-            <button className="btn btn-link" onClick={onExpandClick}>[expand]</button>
+            <button className="fi-btn fi-btn-link" onClick={onExpandClick}>[expand]</button>
           </div>
       )
     }

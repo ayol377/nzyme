@@ -6,11 +6,11 @@ class RSSI extends React.Component {
 
     let color
     if (rssi >= -60) {
-      color = 'text-success'
+      color = 'fi-text-ok'
     } else if (rssi >= -70) {
-      color = 'text-warning'
+      color = 'fi-text-warn'
     } else {
-      color = 'text-danger'
+      color = 'fi-text-danger'
     }
 
     return (

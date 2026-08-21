@@ -1,0 +1,457 @@
+/* ─────────────────────────────────────────────────────────────
+   Application frame — sidebar, top bar, content well, footer.
+
+   The frame is chrome, so it is colorless: the sidebar is a
+   darker slab of the same scene, the active nav item is the
+   light pill, and the only color anywhere is a status dot.
+   ───────────────────────────────────────────────────────────── */
+
+.fi-shell {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────── */
+
+.fi-side {
+  width: 232px;
+  flex: none;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--fi-space-5) var(--fi-space-3) var(--fi-space-4);
+  background: linear-gradient(180deg, rgba(10, 14, 23, 0.86), rgba(5, 7, 13, 0.94));
+  backdrop-filter: blur(14px);
+  border-right: 1px solid var(--fi-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fi-space-4);
+}
+
+.fi-side-brand { padding: 0 var(--fi-space-2); }
+.fi-side-brand a { display: inline-flex; align-items: center; }
+.fi-side-brand img { max-width: 128px; height: auto; display: block; }
+.fi-side-brand-text {
+  font-size: var(--fi-text-md);
+  font-weight: 500;
+  color: var(--fi-text);
+  letter-spacing: 0.01em;
+}
+.fi-side-subtitle {
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+  margin: 3px 0 0;
+  padding: 0 var(--fi-space-2);
+}
+
+/* Identity block — frosted row, same vocabulary as the DS roster */
+.fi-side-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  box-shadow: var(--fi-glass-highlight);
+  border-radius: var(--fi-radius-pill);
+  padding: 5px 12px 5px 5px;
+}
+.fi-side-user-name {
+  font-size: var(--fi-text-xs);
+  color: var(--fi-text);
+  line-height: 1.25;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fi-side-user-link {
+  display: block;
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+.fi-side-user-link:hover { color: var(--fi-text-dim); text-decoration: none; }
+
+.fi-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+
+.fi-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 11px;
+  border-radius: var(--fi-radius-pill);
+  font-size: var(--fi-text-sm);
+  color: var(--fi-text-dim);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.fi-nav-link:hover { background: rgba(255, 255, 255, 0.05); color: var(--fi-text); text-decoration: none; }
+.fi-nav-link[data-active='true'] {
+  background: var(--fi-light-pill);
+  color: var(--fi-light-pill-ink);
+  font-weight: 500;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.fi-nav-icon {
+  width: 15px;
+  flex: none;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.fi-nav-link[data-active='true'] .fi-nav-icon { opacity: 1; }
+.fi-nav-count {
+  margin-left: auto;
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+
+/* Submenu — a disclosure, driven by React state rather than
+   Bootstrap's collapse plugin */
+.fi-nav-group { display: flex; flex-direction: column; }
+.fi-nav-group-head {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--fi-font);
+}
+.fi-nav-group-caret {
+  margin-left: auto;
+  font-size: 9px;
+  opacity: 0.5;
+  transition: transform 0.18s ease;
+}
+.fi-nav-group[data-open='true'] .fi-nav-group-caret { transform: rotate(180deg); }
+.fi-nav-sub {
+  list-style: none;
+  margin: 2px 0 var(--fi-space-2);
+  padding: 0 0 0 var(--fi-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  position: relative;
+}
+.fi-nav-sub::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 3px;
+  bottom: 3px;
+  width: 1px;
+  background: var(--fi-line);
+}
+.fi-nav-sub .fi-nav-link { font-size: var(--fi-text-xs); padding: 5px 10px; }
+
+/* ── Main column ────────────────────────────────────────────── */
+
+.fi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.fi-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fi-space-4);
+  padding: var(--fi-space-3) var(--fi-space-5);
+  background: rgba(5, 7, 13, 0.7);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--fi-line);
+}
+.fi-topbar-group { display: flex; align-items: center; gap: var(--fi-space-2); min-width: 0; }
+.fi-topbar-search { width: clamp(180px, 26vw, 320px); }
+
+.fi-content { flex: 1; }
+
+/* ── Footer ─────────────────────────────────────────────────── */
+
+.fi-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fi-space-4);
+  flex-wrap: wrap;
+  padding: var(--fi-space-4) var(--fi-space-5) var(--fi-space-5);
+  border-top: 1px solid var(--fi-line);
+  margin-top: var(--fi-space-6);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+.fi-footer a { color: var(--fi-text-faint); }
+.fi-footer a:hover { color: var(--fi-text-dim); }
+.fi-footer-motto { font-style: italic; }
+
+/* ── Centred single-card screens (login, MFA, setup, tenant) ── */
+
+.fi-solo {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--fi-space-5);
+}
+.fi-solo-card { width: 100%; max-width: 460px; }
+.fi-solo-card[data-size='lg'] { max-width: 720px; }
+
+/* ── Small screens ──────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .fi-shell { flex-direction: column; }
+  .fi-side {
+    width: 100%;
+    height: auto;
+    position: static;
+    border-right: 0;
+    border-bottom: 1px solid var(--fi-line);
+  }
+  .fi-page { padding: var(--fi-space-4); }
+  .fi-topbar { padding: var(--fi-space-3) var(--fi-space-4); flex-wrap: wrap; }
+}
+
+/* ── Boot mark ──────────────────────────────────────────────── */
+
+.fi-boot-mark { max-width: 210px; height: auto; grid-area: 1 / 1; opacity: 0.9; }
+.fi-boot-mark-layer2 { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .fi-boot-mark-layer2 { animation: fi-throb 2.4s ease-in-out infinite; }
+}
+
+/* ── Tap selector ───────────────────────────────────────────── */
+
+.fi-tapsel-menu { min-width: 320px; max-width: 400px; padding: var(--fi-space-2); }
+.fi-tapsel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: var(--fi-text-xs);
+  color: var(--fi-text-dim);
+}
+.fi-tapsel-row:hover { background: rgba(255, 255, 255, 0.05); color: var(--fi-text); }
+.fi-tapsel-caret { flex: 0 0 14px; width: 14px; text-align: center; color: var(--fi-text-faint); cursor: default; }
+.fi-tapsel-caret-btn { cursor: pointer; }
+.fi-tapsel-caret-btn:hover { color: var(--fi-text); }
+.fi-tapsel-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.fi-tapsel-name { color: var(--fi-text); font-weight: 500; }
+.fi-tapsel-muted { color: var(--fi-text-faint); font-style: italic; }
+.fi-tapsel-meta { flex: 0 0 auto; font-family: var(--fi-font-mono); font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+.fi-tapsel-scroll { max-height: 340px; overflow-y: auto; overflow-x: hidden; }
+.fi-tapsel-icon { margin-right: 6px; color: var(--fi-text-faint); }
+.fi-tapsel-offline { color: var(--fi-warn); }
+
+/* ── Public dashboard ───────────────────────────────────────────
+   A shared link has no sidebar, no top bar and no navigation: it
+   is one quiet board that stands on its own. */
+
+.fi-public { min-height: 100vh; }
+.fi-public-inner { max-width: 1360px; margin: 0 auto; padding: var(--fi-space-6) var(--fi-space-5); }
+
+.fi-public-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fi-space-5);
+  flex-wrap: wrap;
+  margin-bottom: var(--fi-space-5);
+}
+.fi-public-title {
+  font-size: var(--fi-text-title);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.1;
+}
+.fi-public-sub { margin: var(--fi-space-1) 0 0; font-size: var(--fi-text-sm); color: var(--fi-text-dim); }
+.fi-public-stamp { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.fi-public-time { font-family: var(--fi-font-mono); font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+
+.fi-public-severity { display: flex; flex-direction: column; gap: var(--fi-space-4); align-items: center; }
+
+.fi-public-subsystems { display: flex; flex-direction: column; gap: 9px; }
+.fi-public-subsystem { display: flex; align-items: baseline; justify-content: space-between; gap: var(--fi-space-3); }
+.fi-public-note { font-family: var(--fi-font-mono); font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+
+.fi-public-taps { display: flex; flex-wrap: wrap; gap: var(--fi-space-3) var(--fi-space-5); }
+.fi-public-tap {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 5px 12px;
+  border-radius: var(--fi-radius-pill);
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  box-shadow: var(--fi-glass-highlight);
+}
+
+.fi-public-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fi-space-4);
+  margin-top: var(--fi-space-6);
+  padding-top: var(--fi-space-4);
+  border-top: 1px solid var(--fi-line);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+
+.fi-public-empty {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fi-space-2);
+  text-align: center;
+  padding: var(--fi-space-5);
+  color: var(--fi-text-dim);
+  font-size: var(--fi-text-sm);
+}
+.fi-public-empty-title { font-size: var(--fi-text-md); color: var(--fi-text); margin: 0; }
+.fi-public-empty p { margin: 0; max-width: 46ch; }
+
+/* ── Public dashboard share management ──────────────────────── */
+
+.fi-share-token {
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+.fi-share-link { display: flex; align-items: center; gap: var(--fi-space-2); }
+
+/* ── Collapsed sidebar ──────────────────────────────────────────
+   The rail keeps the icons and drops everything else. Widths are
+   the only thing that changes, so the navigation does not reflow
+   into a different structure when it is toggled. */
+
+.fi-side-collapse {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding: 7px 11px;
+  border: 0;
+  border-top: 1px solid var(--fi-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fi-text-faint);
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-xs);
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.fi-side-collapse:hover { color: var(--fi-text); background: rgba(255, 255, 255, 0.04); }
+
+.fi-side[data-collapsed='true'] { width: 62px; padding-left: var(--fi-space-2); padding-right: var(--fi-space-2); }
+.fi-side[data-collapsed='true'] .fi-nav-label,
+.fi-side[data-collapsed='true'] .fi-side-subtitle,
+.fi-side[data-collapsed='true'] .fi-side-user-name,
+.fi-side[data-collapsed='true'] .fi-side-user-link,
+.fi-side[data-collapsed='true'] .fi-nav-group-caret { display: none; }
+
+.fi-side[data-collapsed='true'] .fi-nav-link,
+.fi-side[data-collapsed='true'] .fi-side-collapse { justify-content: center; padding-left: 0; padding-right: 0; }
+
+.fi-side[data-collapsed='true'] .fi-side-user { justify-content: center; padding: 5px; }
+.fi-side[data-collapsed='true'] .fi-side-brand img { max-width: 40px; }
+.fi-side[data-collapsed='true'] .fi-side-brand-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 44px;
+}
+
+/* Sub-items keep their indent guide but lose the label, so a section that is
+   open still reads as a group of related icons. */
+.fi-side[data-collapsed='true'] .fi-nav-sub { padding-left: 0; }
+.fi-side[data-collapsed='true'] .fi-nav-sub::before { display: none; }
+.fi-side[data-collapsed='true'] .fi-nav-sub .fi-nav-link { opacity: 0.75; }
+
+/* ── Unauthenticated screens ────────────────────────────────────
+   Sign-in, MFA, first-run setup and the not-connected notice.
+   One split card on the scene: the form on the left, a visual on
+   the right that steps aside on narrow displays. Replaces the
+   Bootstrap-era onebox.css these screens used to load. */
+
+.fi-auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--fi-space-5);
+}
+
+.fi-auth-card {
+  width: 100%;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  background: var(--fi-glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight), 0 30px 80px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+/* Setup and MFA run without a visual, so the form takes the width. */
+.fi-auth-card[data-solo='true'] { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+.fi-auth-card[data-wide='true'] { max-width: 1120px; }
+
+.fi-auth-form { padding: var(--fi-space-6); min-width: 0; }
+.fi-auth-form h1 {
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--fi-space-2);
+}
+.fi-auth-form p { color: var(--fi-text-dim); font-size: var(--fi-text-sm); }
+.fi-auth-form hr { margin: var(--fi-space-4) 0; }
+
+/* The splash: video or a tenant's own image, cropped to fill. */
+.fi-auth-visual {
+  position: relative;
+  min-height: 420px;
+  background: #05070d;
+  border-left: 1px solid var(--fi-line);
+}
+.fi-auth-visual video,
+.fi-auth-visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* A password field with its reveal control tucked inside. */
+.fi-auth-secret { position: relative; }
+.fi-auth-secret .fi-input { padding-right: 34px; }
+.fi-auth-reveal {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fi-text-faint);
+  cursor: pointer;
+  font-size: 12px;
+}
+.fi-auth-reveal:hover { color: var(--fi-text); }
+
+@media (max-width: 900px) {
+  .fi-auth-card { grid-template-columns: minmax(0, 1fr); }
+  .fi-auth-visual { display: none; }
+  .fi-auth-form { padding: var(--fi-space-5); }
+}

@@ -8,7 +8,7 @@ import Papa from "papaparse";
 import {MODE_BAR_CHART, MODE_EXPORT, MODE_TABLE} from "./HistogramModes";
 import {EXPORT_TYPE_CSV, EXPORT_TYPE_JSON, EXPORT_TYPE_TEXT} from "./ExportTypes";
 import HistogramValue from "./HistogramValue";
-import Store from "../../../util/Store";
+import { FiChart, fiAxis, Dropdown, MenuItem } from '../../../ds-ext'
 import FilterValueIcon from "../../shared/filtering/FilterValueIcon";
 import {L4_SESSIONS_FILTER_FIELDS} from "../../ethernet/l4/L4SessionFilterFields";
 
@@ -41,7 +41,7 @@ function TwoColumnHistogram(props) {
         x: x,
         y: y,
         type: 'bar',
-        marker: { color: Store.get('dark_mode') ? '#e6e6e6' : '#1d30d7' },
+        marker: { color: FiChart.series[0] },
         orientation: "h"
       }
     ]
@@ -112,7 +112,7 @@ function TwoColumnHistogram(props) {
   }
 
   const copiedToClipboard = () => {
-    return <i className="fa-solid fa-check text-success" style={{position: "relative", top: 3, right: -7}}></i>
+    return <i className="fa-solid fa-check fi-text-ok" style={{position: "relative", top: 3, right: -7}}></i>
   }
 
   if (!data) {
@@ -124,7 +124,7 @@ function TwoColumnHistogram(props) {
         <React.Fragment>
           {header()}
 
-          <table className="table table-sm table-hover table-striped mb-0 mt-3">
+          <table className="fi-table fi-table-sm fi-mb-0 fi-mt-3">
             <thead>
             <tr>
               <th>#</th>
@@ -136,7 +136,7 @@ function TwoColumnHistogram(props) {
             {data.values.map((d, i) => {
               return (
                   <tr key={i}>
-                    <td className="text-muted">{i+1}</td>
+                    <td className="fi-text-muted">{i+1}</td>
                     <td>
                       <HistogramValue value={d.column_one}
                                       filterElement={filterElement(columnFilterElements[0], d.column_one)} />
@@ -159,7 +159,7 @@ function TwoColumnHistogram(props) {
         <React.Fragment>
           {header()}
 
-          <div className="mt-3">
+          <div className="fi-mt-3">
             <SimpleBarChart
                 height={100+(data.values.length*30)}
                 customMarginBottom={25}
@@ -176,36 +176,31 @@ function TwoColumnHistogram(props) {
         <React.Fragment>
           {header()}
 
-          <div className="mt-3">
-            <textarea className="histogram-data-export form-control" value={exportData()} readOnly={true} />
+          <div className="fi-mt-3">
+            <textarea className="histogram-data-export fi-input" value={exportData()} readOnly={true} />
 
-            <div className="btn-group mt-1" style={{marginRight: 2}}>
-              <button className="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                Format: {exportType}
-              </button>
-              <ul className="dropdown-menu">
-                <li>
-                  <a className="dropdown-item" href="#"
-                     onClick={(e) => {e.preventDefault(); setExportType(EXPORT_TYPE_JSON)}}>
-                    JSON
-                  </a>
-                </li>
-                <li>
-                  <a className="dropdown-item" href="#"
-                     onClick={(e) => {e.preventDefault(); setExportType(EXPORT_TYPE_CSV)}}>
-                    CSV
-                  </a>
-                </li>
-                <li>
-                  <a className="dropdown-item" href="#"
-                     onClick={(e) => {e.preventDefault(); setExportType(EXPORT_TYPE_TEXT)}}>
-                    Text
-                  </a>
-                </li>
-              </ul>
+            <div className="fi-mt-1" style={{marginRight: 2}}>
+              <Dropdown
+                trigger={({open, toggle}) => (
+                  <button className="fi-btn fi-btn-ghost fi-btn-sm" type="button"
+                          aria-expanded={open} onClick={toggle}>
+                    Format: {exportType}
+                  </button>
+                )}>
+                {({close}) => (
+                  <React.Fragment>
+                  <MenuItem key="JSON" active={exportType === EXPORT_TYPE_JSON}
+                            onClick={() => { setExportType(EXPORT_TYPE_JSON); close() }}>JSON</MenuItem>
+                  <MenuItem key="CSV" active={exportType === EXPORT_TYPE_CSV}
+                            onClick={() => { setExportType(EXPORT_TYPE_CSV); close() }}>CSV</MenuItem>
+                  <MenuItem key="Text" active={exportType === EXPORT_TYPE_TEXT}
+                            onClick={() => { setExportType(EXPORT_TYPE_TEXT); close() }}>Text</MenuItem>
+                  </React.Fragment>
+                )}
+              </Dropdown>
             </div>
 
-            <button className="btn btn-sm btn-outline-secondary mt-1" onClick={exportToClipboard}>
+            <button className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-1" onClick={exportToClipboard}>
               Copy to clipboard
             </button>
 

@@ -1,11 +1,11 @@
-import React, {useContext, useEffect} from "react";
-import {UserContext} from "../../App";
+import React from 'react'
+import { useEffect } from 'react'
+import { Select } from '../../ds-ext'
 
-function TenantSelector(props) {
-
-  const tenants = props.tenants;
-  const tenant = props.tenant;
-  const setTenant = props.setTenant;
+function TenantSelector (props) {
+  const tenants = props.tenants
+  const tenant = props.tenant
+  const setTenant = props.setTenant
 
   useEffect(() => {
     if (tenants) {
@@ -14,31 +14,28 @@ function TenantSelector(props) {
         setTenant(tenants.tenants[0].id)
       }
     }
-  }, [tenants]);
+  }, [tenants])
 
   if (!tenants) {
     return (
-        <select className="form-select mb-3" disabled={true}>
-          <option>Select an Organization first.</option>
-        </select>
+      <Select disabled={true}>
+        <option>Select an organization first.</option>
+      </Select>
     )
   }
 
   return (
-      <select className="form-select mb-3"
-              value={tenant}
-              onChange={(e) => setTenant(e.target.value)}>
-        <option value="">Select a Tenant</option>
-        {tenants.tenants.map(function(tenant, i) {
-          return (
-              <option value={tenant.id} key={"tenant-" + i}>
-                {tenant.name}
-              </option>
-          )
-        })}
-      </select>
+    <Select value={tenant} onChange={(e) => setTenant(e.target.value)}>
+      <option value="">Select a tenant</option>
+      {tenants.tenants.map(function (tenant, i) {
+        return (
+          <option value={tenant.id} key={'tenant-' + i}>
+            {tenant.name}
+          </option>
+        )
+      })}
+    </Select>
   )
-
 }
 
-export default TenantSelector;
+export default TenantSelector

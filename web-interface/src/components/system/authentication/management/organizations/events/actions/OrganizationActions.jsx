@@ -27,7 +27,7 @@ function OrganizationActions(props) {
                       page={page}
                       setPage={setPage} />
 
-        <a className="btn btn-secondary btn-sm"
+        <a className="fi-btn fi-btn-ghost fi-btn-sm"
            href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EVENTS.ACTIONS.CREATE(organizationId)}>
           Create Action
         </a>

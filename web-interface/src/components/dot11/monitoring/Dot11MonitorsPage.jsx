@@ -45,21 +45,21 @@ export default function Dot11MonitorsPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-10">
+      <div className="fi-row">
+        <div className="fi-col-10">
           <SectionMenuBar items={MONITORING_MENU_ITEMS}
                           activeRoute={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}/>
         </div>
 
-        <div className="col-md-2">
-          <a href="https://go.nzyme.org/wifi-monitors" className="btn btn-secondary float-end">Help</a>
+        <div className="fi-col-2">
+          <a href="https://go.nzyme.org/wifi-monitors" className="fi-btn fi-btn-ghost fi-float-end">Help</a>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3 style={{display: "inline-block"}}>Access Point Monitors</h3>
 
               <MonitorsTable monitors={bssidMonitors} page={bssidPage} setPage={setBssidPage} perPage={perPage} />
@@ -68,10 +68,10 @@ export default function Dot11MonitorsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3 style={{display: "inline-block"}}>Connected Client Monitors</h3>
 
               <MonitorsTable monitors={connectedClientMonitors} page={connectedClientPage} setPage={setConnectedClientPage} perPage={perPage} />
@@ -80,10 +80,10 @@ export default function Dot11MonitorsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <h3 style={{display: "inline-block"}}>Disconnected Client Monitors</h3>
 
               <MonitorsTable monitors={disconnectedClientMonitors} page={disconnectedClientPage} setPage={setDisconnectedClientPage} perPage={perPage} />

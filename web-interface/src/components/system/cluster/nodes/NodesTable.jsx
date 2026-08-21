@@ -17,19 +17,19 @@ function NodesTable(props) {
   }
 
   return (
-      <div className="row">
-        <div className="col-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h3 style={{display: "inline-block"}}>All Nodes</h3>
 
-          <div className="form-check form-switch float-end">
-            <input className="form-check-input" type="checkbox" role="switch"
+          <div className="fi-form-check fi-form-switch fi-float-end">
+            <input className="fi-checkbox" type="checkbox" role="switch"
                    id="showOfflineNodes"onChange={updateOfflineNodesSelection} />
-            <label className="form-check-label" htmlFor="showOfflineNodes">
+            <label className="fi-form-check-label" htmlFor="showOfflineNodes">
               Show offline and deleted nodes
             </label>
           </div>
 
-          <table className="table table-sm table-hover table-striped">
+          <table className="fi-table fi-table-sm">
             <thead>
             <tr>
               <th>Name</th>

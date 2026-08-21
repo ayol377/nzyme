@@ -17,7 +17,7 @@ function AlertsTableRow(props) {
       <tr>
         <RenderConditionally render={!hideControls}>
           <td>
-            <input className="form-check-input"
+            <input className="fi-checkbox"
                    type="checkbox"
                    checked={isSelected}
                    onChange={() => onSelect(alert.id)} />

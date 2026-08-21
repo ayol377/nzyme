@@ -37,16 +37,16 @@ export default function DNSTransactionsTable(props) {
   }
 
   if (data.logs.length === 0) {
-    return <div className="mb-0 alert alert-info">No DNS transactions were recorded during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No DNS transactions were recorded during selected time range.</div>
   }
 
   return (
       <React.Fragment>
-        <p className="mb-2 mt-2">
+        <p className="fi-mb-2 fi-mt-2">
           <strong>Total:</strong> {numeral(data.total).format("0,0")}
         </p>
 
-        <table className="table table-sm table-hover table-striped mb-4">
+        <table className="fi-table fi-table-sm fi-mb-4">
           <thead>
           <tr>
             <th>Timestamp</th>

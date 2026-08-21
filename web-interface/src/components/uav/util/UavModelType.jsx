@@ -5,7 +5,7 @@ export default function UavModelType(props) {
   const type = props.type;
 
   if (!type) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   switch (type) {

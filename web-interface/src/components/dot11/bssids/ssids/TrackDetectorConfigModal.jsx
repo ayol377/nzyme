@@ -1,4 +1,5 @@
 import React, {useContext, useState} from "react";
+import {Modal} from "../../../../ds-ext";
 import Dot11Service from "../../../../services/Dot11Service";
 import {toast} from "react-toastify";
 import TrackDetectorConfigModalButton from "./TrackDetectorConfigModalButton";
@@ -9,6 +10,9 @@ const dot11Service = new Dot11Service();
 function TrackDetectorConfigModal(props) {
 
   const user = useContext(UserContext);
+
+  const open = props.open;
+  const onClose = props.onClose;
 
   const bssid = props.bssid;
   const ssid = props.ssid;
@@ -40,7 +44,8 @@ function TrackDetectorConfigModal(props) {
   }
 
   const onSuccessModalClose = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
+    setFormSubmitted(false);
     setRevision(prevRev => prevRev + 1);
   }
 
@@ -51,16 +56,15 @@ function TrackDetectorConfigModal(props) {
   }
 
   return (
-      <div className="modal fade"
-           id="track-detector-config"
-           tabIndex="-1">
-        <div className="modal-dialog">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h1 className="modal-title fs-5">Track Detector Configuration</h1>
-              <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div className="modal-body">
+      <Modal open={open}
+             onClose={onClose}
+             title="Track detector configuration"
+             footer={
+               <TrackDetectorConfigModalButton formSubmitted={formSubmitted}
+                                               onSuccessModalClose={onSuccessModalClose}
+                                               onSubmit={updateConfig}
+                                               disabled={!formReady()} />
+             }>
               <p>
                 The default track detector config is not always able to reliably detect signal tracks in all
                 environments. You can change the detector configuration for this specific BSSID, SSID and channel
@@ -68,59 +72,49 @@ function TrackDetectorConfigModal(props) {
               </p>
 
               {user.is_superadmin ?
-                  <div className="alert alert-warning">You are logged in as super administrator and changes you are
+                  <div className="fi-note fi-note-warn">You are logged in as super administrator and changes you are
                     making to this track detector configuration will be saved for the organization the currently selected
                     tap belongs to.</div> : null }
 
-              <div className="mb-3">
-                <label htmlFor="wf_config_frame_threshold" className="form-label">Frame Threshold</label>
+              <div className="fi-mb-3">
+                <label htmlFor="wf_config_frame_threshold" className="fi-label">Frame Threshold</label>
                 <input type="text"
-                       className="form-control"
+                       className="fi-input"
                        id="wf_config_frame_threshold"
                        onChange={(e) => setFrameThreshold(e.target.value)}
                        value={frameThreshold} />
-                <div id="wf_config_frame_threshold_help" className="form-text">
+                <div id="wf_config_frame_threshold_help" className="fi-help">
                   Minimum number of minutes with successively recorded frames required to start a new track.{' '}
                   <strong>Default:</strong> {config.frame_threshold_default}
                 </div>
               </div>
-              <div className="mb-3">
-                <label htmlFor="wf_config_gap_threshold" className="form-label">Gap Threshold</label>
+              <div className="fi-mb-3">
+                <label htmlFor="wf_config_gap_threshold" className="fi-label">Gap Threshold</label>
                 <input type="text"
-                       className="form-control"
+                       className="fi-input"
                        id="wf_config_gap_threshold"
                        onChange={(e) => setGapThreshold(e.target.value)}
                        value={gapThreshold} />
-                <div id="wf_config_gap_threshold_help" className="form-text">
+                <div id="wf_config_gap_threshold_help" className="fi-help">
                   Maximum number of minutes with no recorded frames allowed before a track ends.{' '}
                   <strong>Default:</strong> {config.gap_threshold_default}
                 </div>
               </div>
-              <div className="mb-3">
-                <label htmlFor="wf_config_jitter_threshold" className="form-label">Signal Centerline Jitter</label>
+              <div className="fi-mb-3">
+                <label htmlFor="wf_config_jitter_threshold" className="fi-label">Signal Centerline Jitter</label>
                 <input type="text"
-                       className="form-control"
+                       className="fi-input"
                        id="wf_config_jitter_threshold"
                        onChange={(e) => setCenterlineJitter(e.target.value)}
                        value={centerlineJitter}/>
-                <div id="wf_config_jitter_threshold_help" className="form-text">
+                <div id="wf_config_jitter_threshold_help" className="fi-help">
                   Maximum dBm of strength a signal is allowed to deviate from the track centerline. Think of this like
                   the <i>width</i> of the track. Signals outside of the allowed jitter range will not break a track,
                   but also not taken into account for track calculation.{' '}
                   <strong>Default:</strong> {config.signal_centerline_jitter_default}
                 </div>
               </div>
-            </div>
-            <div className="modal-footer">
-              <TrackDetectorConfigModalButton formSubmitted={formSubmitted}
-                                              onSuccessModalClose={onSuccessModalClose}
-                                              onSubmit={updateConfig}
-                                              disabled={!formReady()} />
-
-            </div>
-          </div>
-        </div>
-      </div>
+      </Modal>
   )
 
 }

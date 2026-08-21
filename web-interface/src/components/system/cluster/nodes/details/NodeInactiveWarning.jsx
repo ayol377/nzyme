@@ -3,7 +3,7 @@ import React from 'react'
 function NodeInactiveWarning (props) {
   if (!props.node.active) {
     return (
-        <div className="alert alert-danger">
+        <div className="fi-note fi-note-danger">
           <i className="fa-solid fa-triangle-exclamation"></i> This node has not recently reported data and is
           offline. Some data you see on this page is likely outdated.
         </div>

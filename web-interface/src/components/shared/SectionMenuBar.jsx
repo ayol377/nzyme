@@ -7,15 +7,15 @@ export default function SectionMenuBar({items, activeRoute}) {
   const user = useContext(UserContext);
 
   return (
-      <ul className="nav nav-tabs section-menu-bar">
+      <ul className="nav fi-tabs-nav section-menu-bar">
         {items.map((item, i) => {
           if (item.with_permission && !userHasPermission(user, item.with_permission)) {
             return null;
           }
 
           return (
-              <li key={i} className="nav-item">
-                <a className={"nav-link " + (item.href === activeRoute ? "active" : "")} href={item.href}>
+              <li key={i} className="fi-nav-item">
+                <a className={"fi-tab-link " + (item.href === activeRoute ? "active" : "")} href={item.href}>
                   {item.name}
                 </a>
               </li>

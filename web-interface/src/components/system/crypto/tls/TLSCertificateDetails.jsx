@@ -13,7 +13,7 @@ function TLSCertificateDetails(props) {
   const expiresAt = moment(cert.expires_at);
 
   return (
-      <dl className="tls-cert-details mt-3">
+      <dl className="tls-cert-details fi-mt-3">
         <dt>Source/Type</dt>
         <dd><TLSCertificateSourceType type={cert.sourcetype} /></dd>
         <dt>Valid From</dt>

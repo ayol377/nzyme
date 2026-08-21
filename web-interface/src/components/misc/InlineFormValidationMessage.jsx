@@ -9,7 +9,7 @@ function InlineFormValidationMessage(props) {
   }
 
   return (
-      <span className="text-danger">{message}</span>
+      <span className="fi-text-danger">{message}</span>
   )
 
 }

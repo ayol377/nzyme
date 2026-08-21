@@ -28,19 +28,19 @@ function FloorPlanTapsTable(props) {
     if (tap.is_placed_on_map) {
       if (tap.floor_id === floorId) {
         return {
-          status: <span className="badge bg-success">Placed On This Floor</span>,
+          status: <span className="fi-badge fi-badge-ok">Placed On This Floor</span>,
           action: <a href="#" onClick={(e) => {e.preventDefault(); onRemoveTap(tap.uuid)}}>Remove From This Floor</a>
         }
       } else {
         return {
-          status: <span className="badge bg-secondary">Placed On Other Location/Floor</span>,
-          action: <span className="text-muted">n/a</span>
+          status: <span className="fi-badge fi-badge-neutral">Placed On Other Location/Floor</span>,
+          action: <span className="fi-text-muted">n/a</span>
         }
       }
 
     } else {
       return {
-        status: <span className="badge bg-warning">Not Placed Anywhere</span>,
+        status: <span className="fi-badge fi-badge-warn">Not Placed Anywhere</span>,
         action: <a href="#" onClick={(e) => {e.preventDefault();onTapPlaced(tap)}}>Place On This Floor</a>
       }
     }
@@ -52,7 +52,7 @@ function FloorPlanTapsTable(props) {
 
   if (taps.taps.length === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           This tenant does not have any taps.
         </div>
     )
@@ -60,7 +60,7 @@ function FloorPlanTapsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>
@@ -74,7 +74,7 @@ function FloorPlanTapsTable(props) {
             return (
                 <tr key={"tap-" + i}>
                   <td>{taps.taps[i].name}</td>
-                  <td>{taps.taps[i].last_report ? moment(taps.taps[i].last_report).format() : <span className="text-warning">None</span>}</td>
+                  <td>{taps.taps[i].last_report ? moment(taps.taps[i].last_report).format() : <span className="fi-text-warn">None</span>}</td>
                   <td>{placementStatus(taps.taps[i]).status}</td>
                   <td>{placementStatus(taps.taps[i]).action}</td>
                 </tr>

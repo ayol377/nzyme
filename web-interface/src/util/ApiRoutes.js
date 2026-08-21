@@ -132,7 +132,8 @@ const ApiRoutes = {
     },
     CONNECT: '/system/connect',
     LOOKANDFEEL: '/system/lookandfeel',
-    SUBSYSTEMS: '/system/subsystems'
+    SUBSYSTEMS: '/system/subsystems',
+    PUBLIC_DASHBOARDS: '/system/public-dashboards'
   },
   SEARCH: {
     RESULTS: '/search/results'
@@ -155,6 +156,7 @@ const ApiRoutes = {
         SESSION_DETAILS: (sessionKey, startTime) => `/ethernet/l4/udp/${sessionKey}/${startTime}`
       }
     },
+    TRAFFIC_MAP: '/ethernet/trafficmap',
     ASSETS: {
       INDEX: '/ethernet/assets',
       DETAILS: uuid => `/ethernet/assets/${uuid}`,
@@ -294,6 +296,11 @@ const ApiRoutes = {
     }
   },
   NOT_FOUND: '/notfound',
+  /* Unauthenticated. The token in the path is the whole credential, so
+     these pages render outside the shell and never touch the session. */
+  PUBLIC: {
+    DASHBOARD: (token) => `/public/d/${token}`
+  },
   ALERTS: {
     INDEX: '/alerts/overview',
     DETAILS: (uuid) => `/alerts/show/${uuid}`,

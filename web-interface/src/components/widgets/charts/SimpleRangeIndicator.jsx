@@ -1,6 +1,6 @@
 import React from "react";
-import Plot from 'react-plotly.js'
-import Store from "../../../util/Store";
+import Plot from './LazyPlot'
+import { FiChart, fiAxis } from '../../../ds-ext'
 
 function SimpleRangeIndicator(props) {
 
@@ -8,16 +8,6 @@ function SimpleRangeIndicator(props) {
   const valueformat = props.valueformat ? props.valueformat : undefined
   const tickformat = props.tickformat ? props.tickformat : undefined
 
-  const colors = {}
-  if (Store.get('dark_mode')) {
-    colors.background = '#1c1c22'
-    colors.text = '#c4c4d4'
-    colors.bar = '#33333d';
-  } else {
-    colors.background = '#f9f9f9'
-    colors.text = '#111111'
-    colors.bar = '#1d30d7'
-  }
 
   const data = [
     {
@@ -25,8 +15,14 @@ function SimpleRangeIndicator(props) {
       value: props.value,
       type: "indicator",
       mode: "gauge+number",
-      number: { suffix: suffix, font: { size: 34 }, valueformat: valueformat },
-      gauge: { axis: { range: props.range, ticksuffix: suffix, tickformat: tickformat }, bar: {color: colors.bar} }
+      number: { suffix: suffix, font: { ...FiChart.numFont, size: 34 }, valueformat: valueformat },
+      gauge: {
+        axis: { range: props.range, ticksuffix: suffix, tickformat: tickformat,
+                tickfont: { size: 10, color: FiChart.faint }, tickcolor: FiChart.lines },
+        bar: { color: FiChart.series[0], thickness: 0.7 },
+        bgcolor: 'rgba(255, 255, 255, 0.05)',
+        borderwidth: 0
+      }
     }
   ]
 
@@ -36,13 +32,9 @@ function SimpleRangeIndicator(props) {
           data={data}
           layout={{
             margin: { t: 0, b: 0, l: 40, r: 40 },
-            font: {
-              family: "'Nunito Sans', sans-serif",
-              size: 12,
-              color: colors.text
-            },
-            paper_bgcolor: colors.background,
-            plot_bgcolor: colors.background
+            font: FiChart.font,
+            paper_bgcolor: FiChart.background,
+            plot_bgcolor: FiChart.background
           }}
           config={{
             displayModeBar: false,

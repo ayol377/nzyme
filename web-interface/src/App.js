@@ -11,13 +11,16 @@ import OverviewPage from './components/overview/OverviewPage'
 import NotConnectedPage from './components/misc/NotConnectedPage'
 import NotFoundPage from './components/misc/NotFoundPage'
 import ApiRoutes from './util/ApiRoutes'
+import PublicDashboardPage from './components/public/PublicDashboardPage'
+import TrafficMapPage from './components/ethernet/l4/trafficmap/TrafficMapPage'
+import PublicDashboardsPage from './components/system/publicdashboards/PublicDashboardsPage'
+import { Panel, Button } from './ds-ext'
 import Footer from './components/layout/Footer'
 import LoginPage from './components/system/authentication/LoginPage'
 import Store from './util/Store'
 import PingService from './services/PingService'
 import Sidebar from './components/layout/Sidebar'
 import VersionPage from './components/system/VersionPage'
-import DarkMode from './components/layout/DarkMode'
 import TapsPage from './components/system/taps/TapsPage'
 import TapDetailsPage from './components/system/taps/details/TapDetailsPage'
 import TapMetricsDetailsPage from './components/system/taps/details/metrics/TapMetricsDetailsPage'
@@ -191,8 +194,8 @@ const isAuthenticated = function() {
   return Store.get("sessionid") !== undefined;
 }
 
-const isDarkMode = function() {
-  return Store.get("dark_mode") === undefined ? false : Store.get("dark_mode");
+const isSidebarCollapsed = function() {
+  return Store.get("sidebar_collapsed") === undefined ? false : Store.get("sidebar_collapsed");
 }
 
 const isNarrowMode = function() {
@@ -209,8 +212,8 @@ function App() {
   const [revision, setRevision] = useState(new Date());
   const [apiConnected, setApiConnected] = useState(true);
   const [authenticated, setAuthenticated] = useState(isAuthenticated());
-  const [darkModeEnabled, setDarkModeEnabled] = useState(isDarkMode());
   const [narrowModeEnabled, setNarrowModeEnabled] = useState(isNarrowMode());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isSidebarCollapsed());
   const [mfaRequired, setMfaRequired] = useState(true);
   const [mfaSetup, setMfaSetup] = useState(false);
   const [mfaEntryExpiresAt, setMfaEntryExpiresAt] = useState(null);
@@ -286,7 +289,6 @@ function App() {
     pingService.ping(setApiConnected, setNzymeInformation, function() {
       fetchSessionInfo(function() {
         setAuthenticated(isAuthenticated());
-        setDarkModeEnabled(isDarkMode());
         setNarrowModeEnabled(isNarrowMode());
         setFullyLoaded(true);
       });
@@ -296,9 +298,8 @@ function App() {
   }, [revision]);
 
   useEffect(() => {
-    Store.set("dark_mode", darkModeEnabled);
-    setRevision(new Date());
-  }, [darkModeEnabled]);
+    Store.set("sidebar_collapsed", sidebarCollapsed);
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     Store.set("narrow_mode", narrowModeEnabled);
@@ -317,12 +318,27 @@ function App() {
     });
   }
 
+  /*
+   * Public dashboards render before every gate below: no session, no tenant
+   * selection, no shell. Their only credential is the token in the URL, and
+   * the payload they read is aggregates.
+   */
+  if (window.location.pathname.startsWith('/public/')) {
+    return (
+        <Router>
+          <Toast />
+          <Routes>
+            <Route path={ApiRoutes.PUBLIC.DASHBOARD(':token')} element={<PublicDashboardPage />}/>
+            <Route path="*" element={<PublicDashboardPage />}/>
+          </Routes>
+        </Router>
+    )
+  }
+
   if (!apiConnected) {
     // API not connected. Show error page.
     return (
-        <div className="nzyme">
-          <DarkMode enabled={false} />
-
+        <div className="fi-scene">
           <Toast />
           <NotConnectedPage />
         </div>
@@ -330,15 +346,13 @@ function App() {
   }
 
   if (!fullyLoaded) {
-    return <InitializingPage darkModeEnabled={darkModeEnabled} />
+    return <InitializingPage />
   }
 
   if (nzymeInformation && nzymeInformation.show_setup_wizard) {
     // API connected but initial setup not performed yet. Show initial onboarding.
     return (
-        <div className="nzyme">
-          <DarkMode enabled={false} />
-
+        <div className="fi-scene">
           <Toast />
 
           <SetupWizardPage onActionCompleted={() => setRevision(new Date())} />
@@ -354,9 +368,7 @@ function App() {
     Store.delete("selected_tenant");
 
     return (
-        <div className="nzyme">
-          <DarkMode enabled={false} />
-
+        <div className="fi-scene">
           <Toast />
           <LoginPage customImage={nzymeInformation.login_image} onActionCompleted={() => setRevision(new Date())} />
         </div>
@@ -367,7 +379,7 @@ function App() {
       if (mfaSetup) {
         // MFA is set up for this user. Show MFA challenge.
         return (
-            <div className="nzyme">
+            <div className="fi-scene">
               <Toast />
 
               <MFAEntryPage mfaEntryExpiresAt={mfaEntryExpiresAt}
@@ -378,7 +390,7 @@ function App() {
       } else {
         // MFA is not set up for this user yet. Show setup page.
         return (
-          <div className="nzyme">
+          <div className="fi-scene">
             <Toast />
 
             <MFASetupPage customImage={nzymeInformation.login_image}
@@ -394,34 +406,29 @@ function App() {
 
         if (userInformation.is_superadmin || userInformation.is_orgadmin) {
           return (
-              <div className="nzyme">
+              <div className="fi-scene">
                 <UserContext.Provider value={userInformation}>
-                  <div className="container">
-                    <div className="row mt-5">
-                      <div className="col-12">
-                        <div className="card">
-                          <div className="card-body">
-                            <h1>Select Tenant</h1>
+                  <div className="fi-solo">
+                    <Panel title="Select tenant" className="fi-solo-card" data-size="lg">
+                      <p style={{color: "var(--fi-text-dim)"}}>
+                        Select the tenant you want to use the web interface as. This does not affect your user&apos;s
+                        privileges but is required to access tenant-specific dialogs and pages.
+                      </p>
 
-                            <p>
-                              Select the tenant you want to use the web interface as. This does not affect your user&apos;s
-                              privileges but is required to access tenant-specific dialogs and pages.
-                            </p>
+                      <p style={{color: "var(--fi-text-dim)"}}>
+                        You can change the tenant at any time using the top navigation bar later.
+                      </p>
 
-                            <p>
-                              <strong>You can change the tenant at any time using the top navigation bar later.</strong>
-                            </p>
+                      <GlobalTenantSelectorForm onSelectionMade={onTenantSelectionMade} />
 
-                            <GlobalTenantSelectorForm onSelectionMade={onTenantSelectionMade} />
-
-                            {selectedOrganization && selectedTenant ?
-                                <button type="button" className="btn btn-primary" onClick={saveTenantSelection}>Select Tenant</button>
-                                : <button type="button" className="btn btn-primary" disabled={true}>Select Tenant</button> }
-                          </div>
-                        </div>
+                      <div style={{marginTop: "var(--fi-space-4)"}}>
+                        <Button variant="light"
+                                disabled={!(selectedOrganization && selectedTenant)}
+                                onClick={saveTenantSelection}>
+                          Select tenant
+                        </Button>
                       </div>
-                    </div>
-
+                    </Panel>
                   </div>
                 </UserContext.Provider>
               </div>
@@ -436,25 +443,23 @@ function App() {
       // Connected, authenticated and MFA'd. Tenant and Org selected. Show full interface.
       return (
           <Router>
-            <DarkMode enabled={darkModeEnabled} />
-
-            <div className="nzyme d-flex">
+            <div className="fi-scene fi-shell">
               <AppContext.Provider value={{logout: logout, setRevision: setRevision}}>
                 <UserContext.Provider value={userInformation}>
                   <TapContext.Provider value={{set: setSelectedTaps, taps: selectedTaps, selectorEnabled: tapSelectorEnabled, setSelectorEnabled: setTapSelectorEnabled}}>
                     <AlertContext.Provider value={alertInformation}>
-                      <Sidebar branding={branding} />
+                      <Sidebar branding={branding}
+                               collapsed={sidebarCollapsed}
+                               setCollapsed={setSidebarCollapsed} />
 
-                      <div id="main" className={"flex-fill" + (isNarrowMode() ? " narrow" : "")} >
+                      <div className="fi-main">
                         <Toast />
-                        <NavigationBar darkModeEnabled={darkModeEnabled}
-                                       setDarkModeEnabled={setDarkModeEnabled}
-                                       narrowModeEnabled={narrowModeEnabled}
+                        <NavigationBar narrowModeEnabled={narrowModeEnabled}
                                        setNarrowModeEnabled={setNarrowModeEnabled}
                                        onLogout={onLogout} />
 
-                        <div className="container-fluid">
-                          <div className="content">
+                        <div className="fi-content">
+                          <div className="fi-page" data-narrow={narrowModeEnabled ? "true" : undefined}>
                             <Routes>
                               <Route path={ApiRoutes.DASHBOARD} element={<OverviewPage />}/>
 
@@ -547,6 +552,7 @@ function App() {
                               <Route path={ApiRoutes.SYSTEM.DATABASE.INDEX} element={<DatabasePage />} />
 
                               { /* System/Misc. */}
+                              <Route path={ApiRoutes.SYSTEM.PUBLIC_DASHBOARDS} element={<PublicDashboardsPage />}/>
                               <Route path={ApiRoutes.SYSTEM.VERSION} element={<VersionPage />}/>
                               <Route path={ApiRoutes.SYSTEM.LOOKANDFEEL} element={<LookAndFeelPage onSettingsUpdated={() => setRevision(new Date())} />} />
                               <Route path={ApiRoutes.SYSTEM.CONNECT} element={<ConnectPage />}/>
@@ -569,6 +575,7 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.L4.UDP.SESSION_DETAILS(':sessionKey', ':startTime')} element={<UDPSessionDetailsPage />}/>
 
                                 { /* Ethernet/Assets. */}
+                                <Route path={ApiRoutes.ETHERNET.TRAFFIC_MAP} element={<TrafficMapPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.INDEX} element={<EthernetAssetsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DETAILS(`:uuid`)} element={<AssetDetailsPage />} />
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} element={<DHCPTransactionsPage />}/>

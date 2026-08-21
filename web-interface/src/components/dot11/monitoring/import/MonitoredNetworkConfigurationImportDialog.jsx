@@ -67,9 +67,9 @@ function MonitoredNetworkConfigurationImportDialog(props) {
 
   const currentlyMonitored = (state) => {
     if (state) {
-      return <span><i className="fa-regular fa-circle-check text-success"></i> Monitored</span>
+      return <span><i className="fa-regular fa-circle-check fi-text-ok"></i> Monitored</span>
     } else {
-      return <span><i className="fa-regular fa-circle-xmark text-danger"></i> Not Monitored</span>
+      return <span><i className="fa-regular fa-circle-xmark fi-text-danger"></i> Not Monitored</span>
     }
   }
 
@@ -148,7 +148,7 @@ function MonitoredNetworkConfigurationImportDialog(props) {
 
   const noDataWarning = (data) => {
     if (!data || data.length === 0) {
-      return <div className="alert alert-info">
+      return <div className="fi-note fi-note-info">
         No data was located for the monitored network. Ensure that access points broadcasting this network are present
         and within the range of the nzyme taps accessible to your user.
       </div>
@@ -157,7 +157,7 @@ function MonitoredNetworkConfigurationImportDialog(props) {
 
   if (!previewImport) {
     return (
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => setPreviewImport(true)}>
+        <button type="button" className="fi-btn fi-btn-light fi-btn-sm" onClick={() => setPreviewImport(true)}>
           Preview Import
         </button>
     )
@@ -171,7 +171,7 @@ function MonitoredNetworkConfigurationImportDialog(props) {
       <React.Fragment>
         <h4>BSSIDs</h4>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 55}}>Import</th>
@@ -186,7 +186,7 @@ function MonitoredNetworkConfigurationImportDialog(props) {
             return (
                 <tr key={i}>
                   <td style={{textAlign: "center"}}>
-                    <input className="form-check-input"
+                    <input className="fi-checkbox"
                            type="checkbox"
                            checked={bssidIsSelected(bssid.bssid.address)}
                            onChange={() => onBSSIDSelection(bssid.bssid.address)}/>
@@ -205,16 +205,16 @@ function MonitoredNetworkConfigurationImportDialog(props) {
 
         {noDataWarning(importData.bssids)}
 
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => selectAll("bssids")}>
+        <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={() => selectAll("bssids")}>
           Select All BSSIDs
         </button>{' '}
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => unselectAll("bssids")}>
+        <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={() => unselectAll("bssids")}>
           Unselect All BSSIDs
         </button>
 
-        <h4 className="mt-4">Channels</h4>
+        <h4 className="fi-mt-4">Channels</h4>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 55}}>Import</th>
@@ -227,7 +227,7 @@ function MonitoredNetworkConfigurationImportDialog(props) {
             return (
                 <tr key={i}>
                   <td style={{textAlign: "center"}}>
-                    <input className="form-check-input"
+                    <input className="fi-checkbox"
                            type="checkbox"
                            checked={channelIsSelected(channel.channel)}
                            onChange={() => onChannelSelection(channel.channel)}/>
@@ -242,16 +242,16 @@ function MonitoredNetworkConfigurationImportDialog(props) {
 
         {noDataWarning(importData.channels)}
 
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => selectAll("channels")}>
+        <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={() => selectAll("channels")}>
           Select All Channels
         </button>{' '}
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => unselectAll("channels")}>
+        <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={() => unselectAll("channels")}>
           Unselect All Channels
         </button>
 
-        <h4 className="mt-4">Security Suites</h4>
+        <h4 className="fi-mt-4">Security Suites</h4>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 55}}>Import</th>
@@ -264,7 +264,7 @@ function MonitoredNetworkConfigurationImportDialog(props) {
             return (
                 <tr key={i}>
                   <td style={{textAlign: "center"}}>
-                    <input className="form-check-input"
+                    <input className="fi-checkbox"
                            type="checkbox"
                            checked={secSuiteIsSelected(ss.security_suite)}
                            onChange={() => onSecSuiteSelection(ss.security_suite)}/>
@@ -279,15 +279,15 @@ function MonitoredNetworkConfigurationImportDialog(props) {
 
         {noDataWarning(importData.security_suites)}
 
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => selectAll("secsuites")}>
+        <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={() => selectAll("secsuites")}>
           Select All Security Suites
         </button>{' '}
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => unselectAll("secsuites")}>
+        <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={() => unselectAll("secsuites")}>
           Unselect All Security Suites
         </button>
 
-        <div className="mt-4">
-          <button type="button" className="btn btn-primary" onClick={submit} disabled={!formReady()}>
+        <div className="fi-mt-4">
+          <button type="button" className="fi-btn fi-btn-light" onClick={submit} disabled={!formReady()}>
             Perform Data Import
           </button>
         </div>

@@ -21,11 +21,11 @@ export default function ProvidedServices(props) {
   }
 
   if (!status.provided_services || status.provided_services.length === 0) {
-    return <ul className="mb-0"><li>None</li></ul>
+    return <ul className="fi-mb-0"><li>None</li></ul>
   }
 
   return (
-      <ul className="mb-0">
+      <ul className="fi-mb-0">
         {status.provided_services.map((service, index) => {
           return <li key={index}>{serviceName(service)}</li>
         })}

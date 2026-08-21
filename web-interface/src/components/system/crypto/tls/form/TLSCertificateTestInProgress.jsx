@@ -5,7 +5,7 @@ function TLSCertificateTestInProgress(props) {
 
   if (props.show) {
     return (
-        <div className="mt-4">
+        <div className="fi-mt-4">
           <LoadingSpinner />
         </div>
     )

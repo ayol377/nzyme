@@ -63,12 +63,12 @@ export default function EditMonitorPage() {
       case "DOT11_CLIENT_CONNECTED":
       case "DOT11_CLIENT_DISCONNECTED":
         return (
-          <ol className="breadcrumb">
-            <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-            <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-            <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}>Monitors</a></li>
-            <li className="breadcrumb-item"><a href={ApiRoutes.ALERTS.MONITORS.DETAILS(monitor.uuid)}>{monitor.name}</a></li>
-            <li className="breadcrumb-item active">Edit</li>
+          <ol className="fi-breadcrumb">
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}>Monitors</a></li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.ALERTS.MONITORS.DETAILS(monitor.uuid)}>{monitor.name}</a></li>
+            <li className="fi-breadcrumb-item active">Edit</li>
           </ol>
         )
     }
@@ -101,125 +101,125 @@ export default function EditMonitorPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-7">
+      <div className="fi-row">
+        <div className="fi-col-7">
           <nav aria-label="breadcrumb">
             {breadcrumbs()}
           </nav>
         </div>
 
-        <div className="col-md-5">
-            <span className="float-end">
-              <a className="btn btn-secondary" href={ApiRoutes.ALERTS.MONITORS.DETAILS(monitor.uuid)}>Back</a>{' '}
+        <div className="fi-col-5">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.ALERTS.MONITORS.DETAILS(monitor.uuid)}>Back</a>{' '}
             </span>
         </div>
       </div>
 
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h1>
             Edit Monitor &quot;{monitor.name}&quot;
           </h1>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-xl-12 col-xxl-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Edit Monitor" />
 
-              <div className="mb-3">
-                <label htmlFor="monitor-name" className="form-label">Name</label>
+              <div className="fi-mb-3">
+                <label htmlFor="monitor-name" className="fi-label">Name</label>
                 <input type="text"
-                       className="form-control"
+                       className="fi-input"
                        id="monitor-rule-name"
                        value={name}
                        onChange={e => setName(e.target.value)} />
-                <div className="form-text">
+                <div className="fi-help">
                   The name of this monitor. Give it a name that helps to quickly identify what it is supposed to
                   alert on.
                 </div>
               </div>
 
-              <div className="mb-3">
-                <label htmlFor="monitor-description" className="form-label">Description <small>Optional</small></label>
-                <textarea className="form-control"
+              <div className="fi-mb-3">
+                <label htmlFor="monitor-description" className="fi-label">Description <small>Optional</small></label>
+                <textarea className="fi-input"
                           id="description"
                           value={description}
                           onChange={e => setDescription(e.target.value)} />
-                <div className="form-text">An optional description that provides more detail.</div>
+                <div className="fi-help">An optional description that provides more detail.</div>
               </div>
 
-              <h3 className="mt-4 mb-2">Taps</h3>
+              <h3 className="fi-mt-4 fi-mb-2">Taps</h3>
 
               <MonitorTapsTable allTaps={availableTaps}
                                 selectedTaps={monitor.taps}
                                 updateTaps={taps} />
 
-              <h3 className="mt-4 mb-2">Filters</h3>
+              <h3 className="fi-mt-4 fi-mb-2">Filters</h3>
 
               <AppliedFilterList
                 filters={reconstructFromNodeData(JSON.parse(monitor.filters), monitorTypeToFilterFields(monitor.type))}
                 hideHeadline={true} />
 
-              <div className="alert alert-info mt-3">
+              <div className="fi-note fi-note-info fi-mt-3">
                 <strong>To change taps or filters,</strong> apply this monitor as a search, make your changes, then
                 overwrite the monitor to save.
               </div>
 
-              <h3 className="mt-4 mb-2">Trigger</h3>
+              <h3 className="fi-mt-4 fi-mb-2">Trigger</h3>
 
-              <div className="mb-3">
-                <label htmlFor="monitor-condition" className="form-label">Trigger Condition: Result Count</label>
-                <div className="input-group">
+              <div className="fi-mb-3">
+                <label htmlFor="monitor-condition" className="fi-label">Trigger Condition: Result Count</label>
+                <div className="fi-inputgroup">
                   <input type="number"
                          min={0}
                          onKeyDown={onNumberInputKeyDown}
-                         className="form-control"
+                         className="fi-input"
                          id="monitor-condition"
                          value={triggerCondition}
                          onChange={e => setTriggerCondition(e.target.value)}/>
-                  <span className="input-group-text">Results</span>
+                  <span className="fi-inputgroup-text">Results</span>
                 </div>
-                <div className="form-text">
+                <div className="fi-help">
                   If the number of results exceeds the configured threshold, it triggers a detection event.
                 </div>
               </div>
 
-              <div className="mb-3">
-                <label htmlFor="monitor-interval" className="form-label">Interval</label>
-                <div className="input-group">
+              <div className="fi-mb-3">
+                <label htmlFor="monitor-interval" className="fi-label">Interval</label>
+                <div className="fi-inputgroup">
                   <input type="number"
                          min={1}
                          onKeyDown={onNumberInputKeyDown}
-                         className="form-control"
+                         className="fi-input"
                          id="monitor-interval"
                          value={interval}
                          onChange={e => setInterval(e.target.value)}/>
-                  <span className="input-group-text">Minutes</span>
+                  <span className="fi-inputgroup-text">Minutes</span>
                 </div>
-                <div className="form-text">How often to execute the monitor. Default: Run every minute.</div>
+                <div className="fi-help">How often to execute the monitor. Default: Run every minute.</div>
               </div>
 
-              <div className="mb-3">
-                <label htmlFor="monitor-lookback" className="form-label">Lookback</label>
-                <div className="input-group">
+              <div className="fi-mb-3">
+                <label htmlFor="monitor-lookback" className="fi-label">Lookback</label>
+                <div className="fi-inputgroup">
                   <input type="number"
                          min={1}
                          onKeyDown={onNumberInputKeyDown}
-                         className="form-control"
+                         className="fi-input"
                          id="monitor-lookback"
                          value={lookback}
                          onChange={e => setLookback(e.target.value)}/>
-                  <span className="input-group-text">Minutes</span>
+                  <span className="fi-inputgroup-text">Minutes</span>
                 </div>
-                <div className="form-text">
+                <div className="fi-help">
                   Time window for each check, measured back from the current time. Default: 1 Minute.
                 </div>
               </div>
 
-              <button className="btn btn-primary"
+              <button className="fi-btn fi-btn-light"
                       disabled={!formReady() || isSubmitting}
                       type="submit"
                       onClick={onSubmit}>

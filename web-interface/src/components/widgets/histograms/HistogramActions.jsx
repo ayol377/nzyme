@@ -14,7 +14,7 @@ function HistogramActions(props) {
       <React.Fragment>
         <LimitSelector limit={limit} setLimit={setLimit} style={{display: "block", float: "left", marginRight: 2}} />
 
-        <a href="#" className={"btn btn-sm " + (mode === MODE_TABLE ? "btn-secondary btn-disabled" : "btn-outline-secondary")}
+        <a href="#" className={"fi-btn fi-btn-sm " + (mode === MODE_TABLE ? "fi-btn-ghost fi-btn-disabled" : "fi-btn-ghost")}
            style={{marginRight: 2}}
            title="Switch to table view"
            onClick={(e) => {
@@ -25,7 +25,7 @@ function HistogramActions(props) {
         </a>
 
         {showBarChart ?
-        <a href="#" className={"btn btn-sm " + (mode === MODE_BAR_CHART ? "btn-secondary btn-disabled" : "btn-outline-secondary")}
+        <a href="#" className={"fi-btn fi-btn-sm " + (mode === MODE_BAR_CHART ? "fi-btn-ghost fi-btn-disabled" : "fi-btn-ghost")}
            style={{marginRight: 2}}
            title="Switch to bar chart view"
            onClick={(e) => {
@@ -35,7 +35,7 @@ function HistogramActions(props) {
           <i className="fa-solid fa-chart-bar"></i>
         </a> : null }
 
-        <a href="#" className={"btn btn-sm " + (mode === MODE_EXPORT ? "btn-secondary btn-disabled" : "btn-outline-secondary")}
+        <a href="#" className={"fi-btn fi-btn-sm " + (mode === MODE_EXPORT ? "fi-btn-ghost fi-btn-disabled" : "fi-btn-ghost")}
            title="Switch to data export view"
            onClick={(e) => {
              e.preventDefault();

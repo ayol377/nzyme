@@ -14,7 +14,7 @@ export default function MonitoredClientsTable(props) {
   const onChange = props.onChange;
 
   if (clients.length === 0) {
-    return <div className="alert alert-warning mt-3 mb-0">
+    return <div className="fi-note fi-note-warn fi-mt-3 fi-mb-0">
       No connected clients discovered yet.
     </div>
   }
@@ -23,20 +23,20 @@ export default function MonitoredClientsTable(props) {
     if (client.is_approved) {
       return (
         <span>
-          <i className="fa fa-check text-success"/> Approved
+          <i className="fa fa-check fi-text-ok"/> Approved
         </span>
       )
     } else {
       if (client.is_ignored) {
         return (
           <span>
-            <i className="fa fa-info-circle text-primary" /> Ignored
+            <i className="fa fa-info-circle fi-text-primary" /> Ignored
           </span>
         )
       } else {
         return (
           <span>
-            <i className="fa fa-warning text-warning"/> Not Approved
+            <i className="fa fa-warning fi-text-warn"/> Not Approved
           </span>
         )
       }
@@ -48,7 +48,7 @@ export default function MonitoredClientsTable(props) {
       return <a href="#" onClick={() => onRevoke(client)}>Revoke Approval</a>
     } else {
       if (client.is_ignored) {
-        return <span className="text-muted" title="Ignored clients cannot be approved.">Approve</span>
+        return <span className="fi-text-muted" title="Ignored clients cannot be approved.">Approve</span>
       } else {
         return <a href="#" onClick={() => onApprove(client)}>Approve</a>
       }
@@ -79,7 +79,7 @@ export default function MonitoredClientsTable(props) {
 
   const ignoreLink = (client) => {
     if (client.is_approved) {
-      return <span className="text-muted" title="Approved clients cannot be ignored.">Ignore</span>
+      return <span className="fi-text-muted" title="Approved clients cannot be ignored.">Ignore</span>
     } else {
       if (client.is_ignored) {
         return <a href="#" onClick={() => onUnignore(client)}>Unignore</a>
@@ -127,7 +127,7 @@ export default function MonitoredClientsTable(props) {
 
   return (
     <React.Fragment>
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>MAC Address</th>
@@ -147,7 +147,7 @@ export default function MonitoredClientsTable(props) {
                 <Dot11MacAddress addressWithContext={client.mac}
                                  href={ApiRoutes.DOT11.CLIENTS.DETAILS(client.mac.address)}/>
               </td>
-              <td>{client.mac.oui ? client.mac.oui : <span className="text-muted">Unknown</span>}</td>
+              <td>{client.mac.oui ? client.mac.oui : <span className="fi-text-muted">Unknown</span>}</td>
               <td>{status(client)}</td>
               <td title={moment(client.last_seen).format()}>{moment(client.last_seen).fromNow()}</td>
               <td>{changeStatusLink(client)}</td>

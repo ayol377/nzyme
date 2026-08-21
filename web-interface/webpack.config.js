@@ -28,10 +28,35 @@ module.exports = {
   },
   output: {
     path: path.resolve(__dirname, 'build'),
-    filename: 'index_bundle.js',
     publicPath: '/',
     filename: 'static/js/[name].[chunkhash:8].js',
-    chunkFilename: 'static/js/[name].[chunkhash:8].chunk.js'
+    chunkFilename: 'static/js/[name].[chunkhash:8].chunk.js',
+    // Without this every build left its predecessors behind, and the
+    // output directory grew a bundle per build.
+    clean: true
+  },
+
+  optimization: {
+    // Split dependencies out of the entry chunk so the browser can fetch
+    // them in parallel and keep them cached across releases. Charts and
+    // maps are pulled in on demand (see LazyPlot), which is what actually
+    // keeps the initial chunk small.
+    splitChunks: {
+      chunks: 'all',
+      cacheGroups: {
+        plotly: {
+          test: /[\\/]node_modules[\\/](plotly\.js|react-plotly\.js)[\\/]/,
+          name: 'plotly',
+          chunks: 'async',
+          priority: 20
+        },
+        vendor: {
+          test: /[\\/]node_modules[\\/]/,
+          name: 'vendor',
+          priority: 10
+        }
+      }
+    }
   },
   devServer: {
     historyApiFallback: {

@@ -25,7 +25,7 @@ function TenantsTable(props) {
 
   if (tenants.tenants.length === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           This organization does not have any tenants.
         </div>
     )
@@ -33,7 +33,7 @@ function TenantsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>

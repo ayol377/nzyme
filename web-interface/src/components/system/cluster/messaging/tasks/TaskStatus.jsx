@@ -33,7 +33,7 @@ function TaskStatus(props) {
 
   if (task.status === "PROCESSED_FAILURE") {
     return (
-        <span className="text-danger">
+        <span className="fi-text-danger">
           {task.status}{' '}
 
           <a href="" onClick={cancel}>Acknowledge</a>
@@ -43,7 +43,7 @@ function TaskStatus(props) {
 
   if (task.status === "FAILURE_ACKNOWLEDGED") {
     return (
-        <span className="text-warning">
+        <span className="fi-text-warn">
           {task.status}
         </span>
     )

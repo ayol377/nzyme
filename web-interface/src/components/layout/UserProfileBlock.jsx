@@ -1,18 +1,21 @@
 import React from 'react'
-import ApiRoutes from "../../util/ApiRoutes";
+import ApiRoutes from '../../util/ApiRoutes'
 
-function UserProfileBlock(props) {
+function UserProfileBlock (props) {
+  const user = props.user
 
-  const user = props.user;
+  const initials = (user.name || '?')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
 
   return (
-    <div className="user-profile">
-      <div className="name">
-        {user.name}<br />
-        <a href={ApiRoutes.USERPROFILE.PROFILE}>
-          <i className="fa-solid fa-chevron-right settings-icon"></i>
-          Settings
-        </a>
+    <div className="fi-side-user">
+      <span className="fi-avatar" aria-hidden="true">{initials}</span>
+      <div style={{ minWidth: 0 }}>
+        <div className="fi-side-user-name" title={user.name}>{user.name}</div>
+        <a href={ApiRoutes.USERPROFILE.PROFILE} className="fi-side-user-link">Settings</a>
       </div>
     </div>
   )

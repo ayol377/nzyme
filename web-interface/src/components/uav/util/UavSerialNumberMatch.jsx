@@ -9,7 +9,7 @@ export default function UavSerialNumberMatch(props) {
     return <span className="serial-number-match">{matchValue}</span>
   } else if (matchType === "PREFIX") {
     return <React.Fragment>
-      <span className="serial-number-match">{matchValue}</span> <span className="text-muted">(Prefix)</span>
+      <span className="serial-number-match">{matchValue}</span> <span className="fi-text-muted">(Prefix)</span>
     </React.Fragment>
   } else {
     return "INVALID";

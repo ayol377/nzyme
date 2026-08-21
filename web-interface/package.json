@@ -8,7 +8,9 @@
     "lint": "eslint --ext .jsx --ext .js src/",
     "lintfix": "eslint --fix --ext .jsx --ext .js src/",
     "unimported": "unimported",
-    "build": "webpack --config webpack.prod.js"
+    "build": "webpack --config webpack.prod.js",
+    "demo": "webpack serve --progress --config webpack.demo.js --mode development",
+    "build:demo": "webpack --config webpack.demo.js"
   },
   "devDependencies": {
     "@babel/core": "7.16.0",
@@ -32,8 +34,8 @@
   },
   "dependencies": {
     "axios": "1.14.0",
-    "bootstrap": "5.3.8",
     "d3": "7.9.0",
+    "d3-geo": "^3.1.1",
     "dompurify": "3.0.6",
     "i18n-iso-countries": "7.14.0",
     "leaflet": "1.9.4",
@@ -50,6 +52,8 @@
     "react-plotly.js": "2.6.0",
     "react-qr-code": "2.0.18",
     "react-router-dom": "6.30.3",
-    "react-toastify": "11.0.5"
+    "react-toastify": "11.0.5",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   }
 }

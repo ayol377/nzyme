@@ -37,78 +37,78 @@ export default function SyslogActionForm(props) {
   }
 
   return (
-      <form className="mt-3">
-        <div className="mb-3">
-          <label htmlFor="name" className="form-label">Action Name</label>
+      <form className="fi-mt-3">
+        <div className="fi-mb-3">
+          <label htmlFor="name" className="fi-label">Action Name</label>
           <input type="text"
-                 className="form-control"
+                 className="fi-input"
                  id="name"
                  value={name}
                  onChange={(e) => setName(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             A short description of this action to help others quickly identify it.
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="description" className="form-label">Description</label>
-          <textarea className="form-control" id="description" rows="3"
+        <div className="fi-mb-3">
+          <label htmlFor="description" className="fi-label">Description</label>
+          <textarea className="fi-input" id="description" rows="3"
                     value={description} onChange={(e) => setDescription(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             A short description of this action to help others understand what it does.
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="protocol" className="form-label">Protocol</label>
+        <div className="fi-mb-3">
+          <label htmlFor="protocol" className="fi-label">Protocol</label>
           <select id="actiontype"
-                  className="form-select"
+                  className="fi-select"
                   value={protocol} onChange={(e) => setProtocol(e.target.value)}>
             <option value="UDP_RFC5424">UDP Syslog (RFC 5424)</option>
           </select>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="syslog_hostname" className="form-label">Syslog Hostname</label>
+        <div className="fi-mb-3">
+          <label htmlFor="syslog_hostname" className="fi-label">Syslog Hostname</label>
           <input type="text"
-                 className="form-control"
+                 className="fi-input"
                  id="syslog_hostname"
                  value={syslogHostname}
                  onChange={(e) => setSyslogHostname(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             Value to use as <em>Hostname</em> in the generated Syslog message. This can be useful to identify a Nzyme
             setup if you run multiple installations.
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="destination_host" className="form-label">Destination Host</label>
+        <div className="fi-mb-3">
+          <label htmlFor="destination_host" className="fi-label">Destination Host</label>
           <input type="text"
-                 className="form-control"
+                 className="fi-input"
                  id="destination_host"
                  value={host}
                  onChange={(e) => setHost(e.target.value)} />
-          <div className="form-text">
+          <div className="fi-help">
             Name or IP address of host to send Syslog messages to.
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="destination_host" className="form-label">Destination Port</label>
+        <div className="fi-mb-3">
+          <label htmlFor="destination_host" className="fi-label">Destination Port</label>
           <input type="number"
                  min={1}
                  max={65535}
-                 className="form-control"
+                 className="fi-input"
                  id="port"
                  value={port}
                  onChange={(e) => setPort(e.target.value ? parseInt(e.target.value, 10) : "")} />
-          <div className="form-text">
+          <div className="fi-help">
             Syslog destination port number.
           </div>
         </div>
 
         <button type="button"
-                className="btn btn-primary"
+                className="fi-btn fi-btn-light"
                 disabled={!formReady()}
                 onClick={submit}>
           {submitText}

@@ -1,10 +1,13 @@
 import React, {useState} from "react";
+import {Modal, Button} from "../../../ds-ext";
 import QRCode from "react-qr-code";
 import AuthenticationService from "../../../services/AuthenticationService";
 
 const authenticationService = new AuthenticationService();
 
 function MFASetupStep1(props) {
+
+  const [showOtpUrl, setShowOtpUrl] = useState(false);
 
   const show = props.show;
   const otpAuthUrl = props.otpAuthUrl;
@@ -20,11 +23,11 @@ function MFASetupStep1(props) {
       // Token is correct.
       setOtpValidated(true);
       setOtpValidationButtonText("Validated")
-      setOtpHelpText(<span className="text-success">MFA has been verified. You can move on to the next step.</span>);
+      setOtpHelpText(<span className="fi-text-ok">MFA has been verified. You can move on to the next step.</span>);
     }, () => {
       // Token is incorrect.
       setOtpValidated(false)
-      setOtpHelpText(<span className="text-danger">Invalid code. Please try again.</span>);
+      setOtpHelpText(<span className="fi-text-danger">Invalid code. Please try again.</span>);
     })
   }
 
@@ -40,50 +43,38 @@ function MFASetupStep1(props) {
             value={otpAuthUrl}
         />
 
-        <p className="mt-4">
+        <p className="fi-mt-4">
           Scan the QR code with your preferred TOTP application like Google Authenticator, Authy
           or the Yubikey Authenticator.{' '}
-          <a href="#" data-bs-toggle="modal" data-bs-target="#otp-url-modal">Show TOTP URL</a>
+          <a href="#" onClick={(e) => { e.preventDefault(); setShowOtpUrl(true); }}>Show TOTP URL</a>
         </p>
 
-        <div className="modal fade"
-             id="otp-url-modal"
-             tabIndex="-1"
-             aria-labelledby="otp-url-modal-label"
-             aria-hidden="true">
-          <div className="modal-dialog">
-            <div className="modal-content">
-              <div className="modal-body">
-                <h2>TOTP URL</h2>
+        <Modal open={showOtpUrl}
+               onClose={() => setShowOtpUrl(false)}
+               title="TOTP URL"
+               footer={<Button variant="ghost" onClick={() => setShowOtpUrl(false)}>Close</Button>}>
+          <p>
+            Many TOTP applications allow you to enter the TOTP URL directly if you cannot scan the QR code:
+          </p>
 
-                <p>
-                  Many TOTP applications allow you to enter the TOTP URL directly if you cannot scan the QR code:
-                </p>
+          <pre className="fi-code">
+            {otpAuthUrl}
+          </pre>
+        </Modal>
 
-                <pre>
-                  {otpAuthUrl}
-                </pre>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3">
+        <div className="fi-mt-3">
           <form>
-            <label htmlFor="otp-validation" className="form-label">Enter OTP Token</label>
-            <div className="row">
-              <div className="col-md-8 pe-0">
-                <input type="text" className="form-control" id="otp-validation"
+            <label htmlFor="otp-validation" className="fi-label">Enter OTP Token</label>
+            <div className="fi-row">
+              <div className="fi-col-8 fi-pe-0">
+                <input type="text" className="fi-input" id="otp-validation"
                        value={otpValidation} onChange={(e) => {
                   e.preventDefault();
                   setOtpValidation(e.target.value)
                 }}/>
                 </div>
-              <div className="col-md-4 ps-0">
-                <button className={"btn btn-sm " + (otpValidated ? "btn-success" : "btn-primary")}
+              <div className="fi-col-4 fi-ps-0">
+                <button className={"fi-btn fi-btn-sm " + (otpValidated ? "fi-btn-ok" : "fi-btn-light")}
                         type="button"
                         disabled={otpValidated}
                         onClick={validate}>
@@ -91,11 +82,11 @@ function MFASetupStep1(props) {
                 </button>
               </div>
             </div>
-            <div className="form-text">{otpHelpText}</div>
+            <div className="fi-help">{otpHelpText}</div>
           </form>
         </div>
 
-        <button className="btn btn-primary mt-3" onClick={onAdvance} disabled={!otpValidated}>Next Step</button>
+        <button className="fi-btn fi-btn-light fi-mt-3" onClick={onAdvance} disabled={!otpValidated}>Next Step</button>
       </React.Fragment>
 )
 

@@ -35,10 +35,10 @@ function StaticThresholdDetectionMethodDialog(props) {
 
         <h3>Configuration</h3>
 
-        <div className="mb-3">
-          <label htmlFor="threshold" className="form-label">Threshold</label>
+        <div className="fi-mb-3">
+          <label htmlFor="threshold" className="fi-label">Threshold</label>
           <input type="number"
-                 className="form-control"
+                 className="fi-input"
                  id="threshold"
                  value={threshold}
                  min={0}
@@ -47,7 +47,7 @@ function StaticThresholdDetectionMethodDialog(props) {
 
         <SimulatorButton isToggled={showSimulator} setToggled={setShowSimulator} />{' '}
 
-        <button className="btn btn-primary" onClick={(e) => onSubmit(e, type, configObject)}>
+        <button className="fi-btn fi-btn-light" onClick={(e) => onSubmit(e, type, configObject)}>
           Save Configuration
         </button>
 

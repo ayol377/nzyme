@@ -6,15 +6,15 @@ export default function L4SessionState({state, showFull}) {
     case "ACTIVE":
     case "ESTABLISHED":
       // Open.
-      return <span className={showFull ? null : "badge bg-success"} title={"Established (" + state + ")"}>{showFull ? "Established (ESTB)" : "ESTB"}</span>
+      return <span className={showFull ? null : "fi-badge fi-badge-ok"} title={"Established (" + state + ")"}>{showFull ? "Established (ESTB)" : "ESTB"}</span>
     case "SYNSENT":
     case "SYNRECEIVED":
       // Setup.
-      return <span className={showFull ? null : "badge bg-info"} title={"Setting Up (" + state + ")"}>{showFull ? "Setting Up (SETP)" : "SETP"}</span>
+      return <span className={showFull ? null : "fi-badge fi-badge-neutral"} title={"Setting Up (" + state + ")"}>{showFull ? "Setting Up (SETP)" : "SETP"}</span>
     case "FINWAIT1":
     case "FINWAIT2":
       // Teardown.
-      return <span className={showFull ? null : "badge bg-warning"} title={"Tearing Down (" + state + ")"}>{showFull ? "Tearing Down (TDWN)" : "TDWN"}</span>
+      return <span className={showFull ? null : "fi-badge fi-badge-warn"} title={"Tearing Down (" + state + ")"}>{showFull ? "Tearing Down (TDWN)" : "TDWN"}</span>
     case "CLOSED":
     case "CLOSEDNODE":
     case "CLOSEDFIN":
@@ -22,12 +22,12 @@ export default function L4SessionState({state, showFull}) {
     case "CLOSEDTIMEOUT":
     case "CLOSEDTIMEOUTNODE":
       // Closed.
-      return <span className={showFull ? null : "badge bg-warning"} title={"Closed (" + state + ")"}>{showFull ? "Closed (CLSD)" : "CLSD"}</span>
+      return <span className={showFull ? null : "fi-badge fi-badge-warn"} title={"Closed (" + state + ")"}>{showFull ? "Closed (CLSD)" : "CLSD"}</span>
     case "REFUSED":
       // Refused.
-      return <span className={showFull ? null : "badge bg-danger"} title={"Refused (" + state + ")"}>{showFull ? "Refused (RFSD)" : "RFSD"}</span>
+      return <span className={showFull ? null : "fi-badge fi-badge-danger"} title={"Refused (" + state + ")"}>{showFull ? "Refused (RFSD)" : "RFSD"}</span>
     default:
-      return <span className={showFull ? null : "badge bg-black"} title={"Unknown (" + state + ")"}>{showFull ? "Unknown (UNKN)" : "UNKN"}</span>;
+      return <span className={showFull ? null : "fi-badge bg-black"} title={"Unknown (" + state + ")"}>{showFull ? "Unknown (UNKN)" : "UNKN"}</span>;
   }
 
 }

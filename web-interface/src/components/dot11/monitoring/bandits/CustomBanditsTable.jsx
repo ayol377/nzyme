@@ -27,12 +27,12 @@ function CustomBanditsTable() {
   }
 
   if (bandits.bandits.length === 0) {
-    return <div className="alert alert-info mt-3">No custom bandits defined yet.</div>
+    return <div className="fi-note fi-note-info fi-mt-3">No custom bandits defined yet.</div>
   }
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>

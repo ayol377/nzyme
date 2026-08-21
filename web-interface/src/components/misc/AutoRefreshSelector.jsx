@@ -12,14 +12,14 @@ function AutoRefreshSelector(props) {
   }
 
   return (
-      <div className="form-check form-switch mb-1">
-        <input className="form-check-input"
+      <div className="fi-form-check fi-form-switch fi-mb-1">
+        <input className="fi-checkbox"
                type="checkbox"
                role="switch"
                id="autoRefresh"
                onChange={onChange}
                checked={isAutoRefresh} />
-        <label className="form-check-label"
+        <label className="fi-form-check-label"
                htmlFor="autoRefresh"
                title={"Last Updated: " + moment(lastUpdated).format()} >
           Automatically Refresh

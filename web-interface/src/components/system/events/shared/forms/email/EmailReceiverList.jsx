@@ -11,7 +11,7 @@ function EmailReceiverList(props) {
   }
 
   return (
-      <ul className="mb-0 mt-0">
+      <ul className="fi-mb-0 fi-mt-0">
         {receivers.sort().map((receiver, i) => {
           return (
               <li key={"receiver-" + i}>

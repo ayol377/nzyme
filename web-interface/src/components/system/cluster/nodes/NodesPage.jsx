@@ -25,36 +25,36 @@ function NodesPage() {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Cluster &amp; Nodes</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <EphemeralNodesConfiguration setNodes={setNodes} />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <NodesTable nodes={nodes} />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Cluster Messaging</h3>
 
                 <p>
@@ -62,7 +62,7 @@ function NodesPage() {
                   you can access details of the inter-node messaging bus and tasks queue.
                 </p>
 
-                <a href={ApiRoutes.SYSTEM.CLUSTER.MESSAGING.INDEX} className="btn btn-sm btn-secondary">
+                <a href={ApiRoutes.SYSTEM.CLUSTER.MESSAGING.INDEX} className="fi-btn fi-btn-sm fi-btn-ghost">
                   Open Cluster Messaging Page
                 </a>
               </div>

@@ -3,15 +3,15 @@ import CaptureRow from './CaptureRow'
 
 function CaptureConfiguration (props) {
   if (!props.tap.active) {
-    return <div className="alert alert-warning mb-0">No recent data.</div>
+    return <div className="fi-note fi-note-warn fi-mb-0">No recent data.</div>
   }
 
   if (props.tap.captures.length === 0) {
-    return <div className="alert alert-info mb-0">No captures are active on this tap.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No captures are active on this tap.</div>
   }
 
   return (
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
             <thead>
             <tr>
                 <th>Interface</th>

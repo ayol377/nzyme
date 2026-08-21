@@ -7,11 +7,11 @@ export default function TransparentHostnamesTable(props) {
   const hostnames = props.hostnames;
 
   if (!hostnames || hostnames.length === 0) {
-    return <div className="alert alert-info mb-0">No hostnames found.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No hostnames found.</div>
   }
 
   return (
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Hostname</th>

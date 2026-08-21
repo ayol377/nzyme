@@ -1,6 +1,6 @@
 import React from 'react'
-import Plot from 'react-plotly.js'
-import Store from '../../../util/Store'
+import Plot from './LazyPlot'
+import { FiChart, fiAxis } from '../../../ds-ext'
 import { Absolute } from "../../shared/timerange/TimeRange";
 
 class SimpleBarChart extends React.Component {
@@ -34,7 +34,7 @@ class SimpleBarChart extends React.Component {
           x: x,
           y: y,
           type: 'bar',
-          marker: { color: Store.get('dark_mode') ? '#e6e6e6' : '#1d30d7' }
+          marker: { color: FiChart.series[0] }
         }
       ]
     }
@@ -44,18 +44,6 @@ class SimpleBarChart extends React.Component {
     const marginTop = this.props.customMarginTop ? this.props.customMarginTop : 25
     const marginBottom = this.props.customMarginBottom ? this.props.customMarginBottom : 50
 
-    const colors = {}
-    if (Store.get('dark_mode')) {
-      colors.background = '#1c1c22'
-      colors.text = '#c4c4d4'
-      colors.lines = '#33333d'
-      colors.grid = '#2a2a33'
-    } else {
-      colors.background = '#f9f9f9'
-      colors.text = '#111111'
-      colors.lines = '#373737'
-      colors.grid = '#e6e6e6'
-    }
 
     const interactive = Boolean(this.props.setTimeRange)
 
@@ -70,44 +58,29 @@ class SimpleBarChart extends React.Component {
             layout={{
               height: this.props.height,
               width: this.props.width,
-              font: {
-                family: "'Nunito Sans', sans-serif",
-                size: 12,
-                color: colors.text
-              },
+              font: FiChart.font,
               margin: { l: marginLeft, r: marginRight, b: marginBottom, t: marginTop, pad: 0 },
               title: { text: this.props.title },
-              paper_bgcolor: colors.background,
-              plot_bgcolor: colors.background,
+              paper_bgcolor: FiChart.background,
+              plot_bgcolor: FiChart.background,
               showlegend: false,
               dragmode: interactive ? 'zoom' : false,
               clickmode: 'none',
               hovermode: hovermode,
-              hoverlabel: {
-                font: { size: 11 },
-                namelength: -1
-              },
+              hoverlabel: FiChart.hoverlabel,
               barmode: 'stack',
               boxgap: 0,
-              xaxis: {
+              xaxis: fiAxis({
                 fixedrange: !interactive,
                 rangeslider: { visible: false },
-                title: this.props.xaxistitle,
-                linecolor: colors.lines,
-                linewidth: 1,
-                gridcolor: colors.grid,
-                zeroline: false
-              },
-              yaxis: {
+                title: this.props.xaxistitle
+              }),
+              yaxis: fiAxis({
                 ticksuffix: this.props.ticksuffix ? this.props.ticksuffix : undefined,
                 tickformat: this.props.tickformat ? this.props.tickformat : undefined,
                 fixedrange: true,
-                title: this.props.yaxistitle,
-                linecolor: colors.lines,
-                linewidth: 1,
-                gridcolor: colors.grid,
-                zeroline: false
-              },
+                title: this.props.yaxistitle
+              }),
               annotations: this.props.annotations ? this.props.annotations : [],
               shapes: this.props.shapes
             }}

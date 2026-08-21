@@ -6,12 +6,12 @@ function MonitoredNetworkStatus(props) {
 
   if (ssid.is_enabled) {
     if (ssid.is_alerted) {
-      return <i className="fa-solid fa-triangle-exclamation text-danger" title="Active alerts."></i>
+      return <i className="fa-solid fa-triangle-exclamation fi-text-danger" title="Active alerts."></i>
     } else {
-      return <i className="fa-solid fa-thumbs-up text-success" title="No active alerts."></i>
+      return <i className="fa-solid fa-thumbs-up fi-text-ok" title="No active alerts."></i>
     }
   } else {
-    return <i className="fa-solid fa-triangle-exclamation text-warning" title="Monitoring is disabled"></i>
+    return <i className="fa-solid fa-triangle-exclamation fi-text-warn" title="Monitoring is disabled"></i>
   }
 
 }

@@ -1,4 +1,5 @@
 import React, {forwardRef, useEffect, useRef, useState} from "react";
+import { Dropdown, MenuItem } from '../../../ds-ext';
 import {Absolute, Named, Relative} from "./TimeRange";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -66,6 +67,9 @@ function TimeRangeSelector(props) {
 
   const doNotPersistTimeRange = props.doNotPersistTimeRange || false;
 
+  // Which accordion section is open. Presets is where the selector starts.
+  const [openSection, setOpenSection] = useState("trs-presets-collapse");
+
   const [relativeUnit, setRelativeUnit] = useState("Minutes");
   const [relativeValue, setRelativeValue] = useState(5);
 
@@ -102,7 +106,7 @@ function TimeRangeSelector(props) {
   }, [absoluteStart, absoluteEnd]);
 
   const AbsoluteInput = forwardRef(({ value, onClick }, ref) => (
-    <input type="text" className="form-control" onClick={onClick} ref={ref} defaultValue={value} />
+    <input type="text" className="fi-input" onClick={onClick} ref={ref} defaultValue={value} />
   ));
 
   const updateRelativeValue = (e) => {
@@ -145,7 +149,7 @@ function TimeRangeSelector(props) {
 
   const absoluteErrorMessageBox = () => {
     if (absoluteErrorMessage) {
-      return <div className="alert alert-danger mt-2 mb-0">{absoluteErrorMessage}</div>
+      return <div className="fi-note fi-note-danger fi-mt-2 fi-mb-0">{absoluteErrorMessage}</div>
     }
     return null;
   }
@@ -153,20 +157,19 @@ function TimeRangeSelector(props) {
   return (
     <div className="timerange-selector">
 
-      <div className="accordion" id="timerange-selector-accordion">
-        <div className="accordion-item">
-          <h2 className="accordion-header" id="trs-presets-heading">
-            <button className="accordion-button" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#trs-presets-collapse" aria-expanded="true" aria-controls="trs-presets-collapse">
-              <i className="accordion-icon fa-regular fa-star"></i> Presets
+      <div className="fi-accordion" id="timerange-selector-accordion">
+        <div className="fi-accordion-item">
+          <h2 className="fi-accordion-header" id="trs-presets-heading">
+            <button className="fi-accordion-button" type="button"
+                    aria-expanded={openSection === "trs-presets-collapse"}
+                    onClick={() => setOpenSection(openSection === "trs-presets-collapse" ? null : "trs-presets-collapse")}>
+              <i className="fi-accordion-icon fa-regular fa-star"></i> Presets
             </button>
           </h2>
-          <div id="trs-presets-collapse" className="accordion-collapse collapse show"
-               aria-labelledby="trs-presets-heading"
-               data-bs-parent="#timerange-selector-accordion">
-            <div className="accordion-body">
-              <div className="row">
-                <div className="col-4">
+          <div id="trs-presets-collapse" style={{display: openSection === "trs-presets-collapse" ? "block" : "none"}}>
+            <div className="fi-accordion-body">
+              <div className="fi-row">
+                <div className="fi-col-4">
                   <h3>Relative</h3>
                   <ul>
                     <li>{presetOption(Relative(1, "Last Minute"), "Last Minute")}</li>
@@ -180,7 +183,7 @@ function TimeRangeSelector(props) {
                     <li>{presetOption(Relative(10080, "Last 7 Days"), "Last 7 Days")}</li>
                   </ul>
                 </div>
-                <div className="col-4">
+                <div className="fi-col-4">
                   <h3>Quick Selectors</h3>
                   <ul>
                     <li>{presetOption(Named("today"), "Today")}</li>
@@ -189,7 +192,7 @@ function TimeRangeSelector(props) {
                     <li>{presetOption(Named("month_to_date"), "Month to date")}</li>
                   </ul>
                 </div>
-                <div className="col-4">
+                <div className="fi-col-4">
                   <h3>Other</h3>
                   <ul>
                     <li>{presetOption(Named("all_time"), "All Time")}</li>
@@ -200,42 +203,38 @@ function TimeRangeSelector(props) {
           </div>
         </div>
 
-        <div className="accordion-item">
-          <h2 className="accordion-header" id="trs-relative-heading">
-            <button className="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#trs-relative-collapse" aria-expanded="false" aria-controls="trs-relative-collapse">
-              <i className="accordion-icon fa-solid fa-clock-rotate-left"></i> Relative
+        <div className="fi-accordion-item">
+          <h2 className="fi-accordion-header" id="trs-relative-heading">
+            <button className="fi-accordion-button" type="button"
+                    aria-expanded={openSection === "trs-relative-collapse"}
+                    onClick={() => setOpenSection(openSection === "trs-relative-collapse" ? null : "trs-relative-collapse")}>
+              <i className="fi-accordion-icon fa-solid fa-clock-rotate-left"></i> Relative
             </button>
           </h2>
-          <div id="trs-relative-collapse" className="accordion-collapse collapse" aria-labelledby="trs-relative-heading"
-               data-bs-parent="#timerange-selector-accordion">
-            <div className="accordion-body">
-              <div className="row">
-                <div className="col-12">
-                  <label className="form-label">Distance:</label><br/>
-                  <div className="input-group mb-3">
-                    <input type="number" className="form-control" id="relative-minutes" min={1}
+          <div id="trs-relative-collapse" style={{display: openSection === "trs-relative-collapse" ? "block" : "none"}}>
+            <div className="fi-accordion-body">
+              <div className="fi-row">
+                <div className="fi-col-12">
+                  <label className="fi-label">Distance:</label><br/>
+                  <div className="fi-inputgroup fi-mb-3">
+                    <input type="number" className="fi-input" id="relative-minutes" min={1}
                            value={relativeValue} onChange={updateRelativeValue}/>
-                    <button className="btn btn-outline-secondary dropdown-toggle" type="button"
-                            data-bs-toggle="dropdown" aria-expanded="false">{relativeUnit}
-                    </button>
-                    <ul className="dropdown-menu dropdown-menu-end">
-                      <li><a className="dropdown-item" href="#" onClick={(e) => {
-                        e.preventDefault();
-                        setRelativeUnit("Minutes")
-                      }}>Minutes</a></li>
-                      <li><a className="dropdown-item" href="#" onClick={(e) => {
-                        e.preventDefault();
-                        setRelativeUnit("Hours")
-                      }}>Hours</a></li>
-                      <li><a className="dropdown-item" href="#" onClick={(e) => {
-                        e.preventDefault();
-                        setRelativeUnit("Days")
-                      }}>Days</a></li>
-                    </ul>
+                    <Dropdown
+                      align="end"
+                      trigger={({open, toggle}) => (
+                        <button className="fi-btn fi-btn-ghost" type="button"
+                                aria-expanded={open} onClick={toggle}>{relativeUnit}</button>
+                      )}>
+                      {({close}) => ["Minutes", "Hours", "Days"].map((unit) => (
+                        <MenuItem key={unit} active={unit === relativeUnit}
+                                  onClick={() => { setRelativeUnit(unit); close(); }}>
+                          {unit}
+                        </MenuItem>
+                      ))}
+                    </Dropdown>
                   </div>
 
-                  <button type="button" className="btn btn-sm btn-outline-primary" onClick={submitRelative}>
+                  <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={submitRelative}>
                     Apply Relative Time Range
                   </button>
                 </div>
@@ -244,34 +243,34 @@ function TimeRangeSelector(props) {
           </div>
         </div>
 
-        <div className="accordion-item">
-          <h2 className="accordion-header" id="trs-absolute-heading">
-            <button className="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#trs-absolute-collapse" aria-expanded="false" aria-controls="trs-absolute-collapse">
-              <i className="accordion-icon fa-regular fa-calendar"></i> Absolute
+        <div className="fi-accordion-item">
+          <h2 className="fi-accordion-header" id="trs-absolute-heading">
+            <button className="fi-accordion-button" type="button"
+                    aria-expanded={openSection === "trs-absolute-collapse"}
+                    onClick={() => setOpenSection(openSection === "trs-absolute-collapse" ? null : "trs-absolute-collapse")}>
+              <i className="fi-accordion-icon fa-regular fa-calendar"></i> Absolute
             </button>
           </h2>
-          <div id="trs-absolute-collapse" className="accordion-collapse collapse" aria-labelledby="trs-absolute-heading"
-               data-bs-parent="#timerange-selector-accordion">
-            <div className="accordion-body">
-              <div className="row">
-                <div className="col-6">
-                  <label className="form-label">From Date:</label><br />
+          <div id="trs-absolute-collapse" style={{display: openSection === "trs-absolute-collapse" ? "block" : "none"}}>
+            <div className="fi-accordion-body">
+              <div className="fi-row">
+                <div className="fi-col-6">
+                  <label className="fi-label">From Date:</label><br />
                   <DatePicker showTimeSelect={true} dateFormat="YYYY-MM-dd HH:mm:SS" timeFormat="HH:mm:SS"
                               timeIntervals={1} timeCaption="Time" customInput={<AbsoluteInput />}
                               selected={absoluteStart} onChange={(date) => setAbsoluteStart(date)} />
                 </div>
-                <div className="col-6">
-                  <label className="form-label">To Date:</label><br/>
+                <div className="fi-col-6">
+                  <label className="fi-label">To Date:</label><br/>
                   <DatePicker showTimeSelect={true} dateFormat="YYYY-MM-dd HH:mm:SS" timeFormat="HH:mm:SS"
                               timeIntervals={1} timeCaption="Time" customInput={<AbsoluteInput />}
                               selected={absoluteEnd} onChange={(date) => setAbsoluteEnd(date)} />
                 </div>
               </div>
 
-              <div className="row mt-3">
-                <div className="col-12">
-                  <button type="button" className="btn btn-sm btn-outline-primary"
+              <div className="fi-row fi-mt-3">
+                <div className="fi-col-12">
+                  <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost"
                           onClick={submitAbsolute} disabled={!absoluteSubmitEnabled}>
                     Apply Absolute Time Range
                   </button>

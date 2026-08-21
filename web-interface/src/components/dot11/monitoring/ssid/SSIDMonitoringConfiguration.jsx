@@ -26,7 +26,7 @@ export default function SSIDMonitoringConfiguration(props) {
   }
 
   return (
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th>Configuration</th>

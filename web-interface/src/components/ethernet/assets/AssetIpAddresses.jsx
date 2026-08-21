@@ -13,7 +13,7 @@ export default function AssetIpAddresses(props) {
   }
 
   if (addresses === null || addresses.length === 0) {
-    return <span className="text-muted">None</span>;
+    return <span className="fi-text-muted">None</span>;
   }
 
   return (

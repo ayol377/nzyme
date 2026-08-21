@@ -22,23 +22,23 @@ export default function ProbeRequestForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="ssid" className="form-label">SSID</label>
-          <input type="text" className="form-control" id="ssid" aria-describedby="ssid"
+        <div className="fi-mb-3">
+          <label htmlFor="ssid" className="fi-label">SSID</label>
+          <input type="text" className="fi-input" id="ssid" aria-describedby="ssid"
                  value={ssid} onChange={(e) => { updateValue(e, setSsid) }} />
-          <div className="form-text">The SSID in probe requests to monitor for.</div>
+          <div className="fi-help">The SSID in probe requests to monitor for.</div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="notes" className="form-label">Notes <small>Optional</small></label>
-          <textarea className="form-control" id="notes" rows="3"
+        <div className="fi-mb-3">
+          <label htmlFor="notes" className="fi-label">Notes <small>Optional</small></label>
+          <textarea className="fi-input" id="notes" rows="3"
                     value={notes} onChange={(e) => { updateValue(e, setNotes) }} />
-          <div className="form-text">
+          <div className="fi-help">
             Optional notes that may help you or others understand why this SSID is monitored.
           </div>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady()}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady()}>
           {submitText}
         </button>
       </form>

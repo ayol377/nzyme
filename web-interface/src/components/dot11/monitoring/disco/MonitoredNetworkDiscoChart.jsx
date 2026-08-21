@@ -80,7 +80,7 @@ function MonitoredNetworkDiscoChart(props) {
 
   if (!histogram || anomalies === null || !tapUuid) {
     return (
-        <div className="mt-3">
+        <div className="fi-mt-3">
           <LoadingSpinner />
         </div>
     )

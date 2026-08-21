@@ -6,7 +6,7 @@ export default function DHCPOfferedIpAddresses(props) {
   const ips = props.ips;
 
   if (ips == null || ips.length === 0) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   return (

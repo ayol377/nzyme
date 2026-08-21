@@ -5,7 +5,7 @@ export default function DHCPDuration(props) {
   const duration = props.duration;
 
   if (duration == null) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   if (duration === 0) {

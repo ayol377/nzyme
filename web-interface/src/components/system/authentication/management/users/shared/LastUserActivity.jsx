@@ -14,11 +14,11 @@ function LastUserActivity(props) {
 
   // User had no activity yet.
   if (!timestamp) {
-    return <div className="alert alert-info mb-0">No user activity yet.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No user activity yet.</div>
   }
 
   return (
-      <dl className="mb-0">
+      <dl className="fi-mb-0">
         <dt>Timestamp</dt>
         <dd>{moment(timestamp).format()}</dd>
 

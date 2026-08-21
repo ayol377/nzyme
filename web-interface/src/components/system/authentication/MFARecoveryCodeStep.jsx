@@ -57,38 +57,38 @@ function MFARecoveryCodeStep(props) {
 
   return (
       <React.Fragment>
-        <h1 className="mb-3 pb-3">MFA Recovery</h1>
+        <h1 className="fi-mb-3 fi-pb-3">MFA Recovery</h1>
 
         <p>
           Use on of your MFA recovery codes to complete the sign in process. Once you are signed in, you can reset
           your MFA method in your user profile settings if required.
         </p>
 
-        <hr className="mb-4"/>
+        <hr className="fi-mb-4"/>
 
         <form>
-          <div className="form-outline mb-2">
-            <label className="form-label" htmlFor="code">Recovery Code</label>
+          <div className="fi-mb-2">
+            <label className="fi-label" htmlFor="code">Recovery Code</label>
             <input type="text"
                    id="code"
-                   className="form-control"
+                   className="fi-input"
                    value={recoveryCode}
                    onChange={(e) => { updateValue(e, setRecoveryCode) }}
                    required />
           </div>
 
-          { errorMessage ? <div className="alert alert-warning mt-2 mb-4">{errorMessage}</div> : null }
+          { errorMessage ? <div className="fi-note fi-note-warn fi-mt-2 fi-mb-4">{errorMessage}</div> : null }
 
-          <div className="pt-1 mb-3">
-            <button className={"btn " + (success ? "btn-success" : "btn-primary")}
+          <div className="fi-pt-1 fi-mb-3">
+            <button className={"fi-btn " + (success ? "fi-btn-ok" : "fi-btn-light")}
                     onClick={onSubmit}
                     disabled={!formReady()}>
               {success ? <i className="fa-solid fa-thumbs-up"></i> : null } {submitText}
             </button>
           </div>
 
-          <p className="mt-5">
-            <button className="btn btn-link" onClick={cancel}>Back</button>
+          <p className="fi-mt-5">
+            <button className="fi-btn fi-btn-link" onClick={cancel}>Back</button>
           </p>
         </form>
 

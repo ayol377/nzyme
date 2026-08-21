@@ -31,7 +31,7 @@ function MessageStatus(props) {
 
   if (message.status === "PROCESSED_FAILURE") {
     return (
-        <span className="text-danger">
+        <span className="fi-text-danger">
           {message.status}{' '}
 
           <a href="" onClick={cancel}>Acknowledge</a>
@@ -41,7 +41,7 @@ function MessageStatus(props) {
 
   if (message.status === "FAILURE_ACKNOWLEDGED") {
     return (
-        <span className="text-warning">
+        <span className="fi-text-warn">
           {message.status}
         </span>
     )

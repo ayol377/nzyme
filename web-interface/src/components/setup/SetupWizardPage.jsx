@@ -1,5 +1,4 @@
   import React, {useState} from "react";
-import AssetStylesheet from "../misc/AssetStylesheet";
 import CreateUserForm from "../system/authentication/management/users/shared/CreateUserForm";
 import {toast} from "react-toastify";
 import AuthenticationManagementService from "../../services/AuthenticationManagementService";
@@ -29,18 +28,10 @@ function SetupWizardPage(props) {
   }
 
   return (
-      <React.Fragment>
-        <AssetStylesheet filename="onebox.css" />
-
-        <section className="vh-100 start setupwizard">
-          <div className="container py-5 vh-100 mb-5">
-            <div className="row d-flex justify-content-center align-items-center h-100">
-              <div className="col col-xl-10">
-                <div className="card main-card">
-                  <div className="row g-0 vh-100">
-                    <div className="col-md-5 d-flex">
-                      <div className="card-body p-4 p-lg-5 text-black">
-                        <h1 className="mb-3 pb-3">Welcome.</h1>
+      <div className="fi-scene fi-auth">
+        <div className="fi-auth-card" data-wide="true">
+          <div className="fi-auth-form">
+                        <h1 className="fi-mb-3 fi-pb-3">Welcome.</h1>
 
                         <p>
                           This setup wizard will guide you through the few initial setups required to get started
@@ -49,27 +40,23 @@ function SetupWizardPage(props) {
 
                         <TermsOfUseModal />
 
-                        <hr className="mb-4" />
+                        <hr className="fi-mb-4" />
 
-                        <h2 className="mb-3">First Super Administrator User</h2>
+                        <h2 className="fi-mb-3">First Super Administrator User</h2>
 
                         <CreateUserForm onClick={onCreateUserClick}
                                         errorMessage={errorMessage}
                                         submitText="Create Super Administrator" />
-                      </div>
-                    </div>
-                    <div className="col-md-7 d-none d-md-block justify-content-center right-half">
-                      <video id="background-video" autoPlay loop muted poster={window.appConfig.assetsUri + "static/loginsplash_preview.jpg"}>
-                        <source src={window.appConfig.assetsUri + "static/loginsplash.mp4"} type="video/mp4" />
-                      </video>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
-        </section>
-      </React.Fragment>
+
+          <div className="fi-auth-visual">
+            <video autoPlay loop muted
+                   poster={window.appConfig.assetsUri + "static/loginsplash_preview.jpg"}>
+              <source src={window.appConfig.assetsUri + "static/loginsplash.mp4"} type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </div>
   )
 
 }

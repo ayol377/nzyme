@@ -26,18 +26,18 @@ function DatabasePage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Database</h1>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-12">
-            <div className="row mt-3">
-              <div className="col-xl-12 col-xxl-6">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row">
+          <div className="fi-col-12">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12 fi-col-6">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Global Database Usage"
                                            slim={true}
                                            helpLink="https://go.nzyme.org/retention-time" />

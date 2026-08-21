@@ -9,7 +9,7 @@ function ContextNotes(props) {
   const notes = props.notes;
 
   if (!notes || !notes.trim()) {
-    return <div className="alert alert-info mb-0">This context has no notes attached to it.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">This context has no notes attached to it.</div>
   }
 
   return <div className="rendered-markdown"

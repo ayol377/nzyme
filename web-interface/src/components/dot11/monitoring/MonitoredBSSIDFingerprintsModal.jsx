@@ -1,4 +1,5 @@
 import React, {useState} from "react";
+import {Modal} from "../../../ds-ext";
 import MonitoredFingerprintsTable from "./MonitoredFingerprintsTable";
 import Dot11Service from "../../../services/Dot11Service";
 import {toast} from "react-toastify";
@@ -7,6 +8,9 @@ import RefreshGears from "../../misc/RefreshGears";
 const dot11Service = new Dot11Service();
 
 function MonitoredBSSIDFingerprintsModal(props) {
+  const open = props.open;
+  const onClose = props.onClose;
+
   const bssid = props.bssid;
   const bumpRevision = props.bumpRevision;
   const parentIsLoading = props.parentIsLoading;
@@ -48,38 +52,26 @@ function MonitoredBSSIDFingerprintsModal(props) {
   }
 
   return (
-      <div className="modal configuration-dialog"
-           id={"bssid-fingerprints-" + bssid.mac.address.replaceAll(":", "")}
-           data-bs-keyboard="true" data-bs-backdrop="static" tabIndex="-1"
-           aria-labelledby="staticBackdropLabel" aria-hidden="true">
-        <div className="modal-dialog modal-lg">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h3 className="modal-title">
-                Monitored Fingerprints of BSSID &quot;{bssid.mac.address}&quot; {parentIsLoading ? <RefreshGears /> : null}
-              </h3>
-              <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div className="modal-body">
+      <Modal open={open}
+             onClose={onClose}
+             size="lg"
+             title={`Monitored fingerprints of BSSID "${bssid.mac.address}"`}>
+            {parentIsLoading ? <RefreshGears /> : null}
               <MonitoredFingerprintsTable fingerprints={bssid.fingerprints} onDelete={deleteFingerprint} />
 
-              <div className="input-group mb-3">
+              <div className="fi-inputgroup fi-mb-3">
                 <input type="text"
-                       className="form-control"
+                       className="fi-input"
                        placeholder="e54f990fd67dcb754163ee9f663622d769caee9f864662101a8682506199573a"
                        value={newFingerprint}
                        onChange={(e) => setNewFingerprint(e.target.value)} />
-                <button className="btn btn-secondary"
+                <button className="fi-btn fi-btn-ghost"
                         disabled={!formReady()}
                         onClick={() => { addFingerprint(newFingerprint) }}>
                   {formSubmitting ? "Please wait..." : "Add Fingerprint"}
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      </Modal>
   )
 }
 

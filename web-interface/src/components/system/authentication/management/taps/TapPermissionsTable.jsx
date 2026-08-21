@@ -28,7 +28,7 @@ function TapPermissionsTable(props) {
 
   if (taps.taps.length === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           This tenant does not have any taps.
         </div>
     )
@@ -36,7 +36,7 @@ function TapPermissionsTable(props) {
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Name</th>
@@ -53,7 +53,7 @@ function TapPermissionsTable(props) {
                       {taps.taps[i].name}
                     </a>
                   </td>
-                  <td>{taps.taps[i].last_report ? moment(taps.taps[i].last_report).format() : <span className="text-warning">None</span>}</td>
+                  <td>{taps.taps[i].last_report ? moment(taps.taps[i].last_report).format() : <span className="fi-text-warn">None</span>}</td>
                 </tr>
             )
           })}

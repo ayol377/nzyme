@@ -11,10 +11,10 @@ export default function UavDetectedAlertDetails(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Details</h3>
                 <dl>
                   <dt>UAV Identifier</dt>
@@ -24,7 +24,7 @@ export default function UavDetectedAlertDetails(props) {
                   <dt>Detection Source</dt>
                   <dd><UavDetectionSource source={alert.attributes.detection_source} /></dd>
 
-                  <p className="mb-0 mt-3">
+                  <p className="fi-mb-0 fi-mt-3">
                     A UAV (Unmanned Aerial Vehicle) has been detected.
                   </p>
                 </dl>
@@ -32,17 +32,17 @@ export default function UavDetectedAlertDetails(props) {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Possible false-positives</h3>
 
                 <p>
                   These circumstances can lead to false-positive alerts of this type:
                 </p>
 
-                <ul className="mb-0">
-                  <li className="text-muted">n/a</li>
+                <ul className="fi-mb-0">
+                  <li className="fi-text-muted">n/a</li>
                 </ul>
               </div>
             </div>

@@ -59,31 +59,31 @@ function TLSCertificateDetailsPage() {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
-                <li className="breadcrumb-item">TLS</li>
-                <li className="breadcrumb-item active" aria-current="page">{node.name}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
+                <li className="fi-breadcrumb-item">TLS</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{node.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
           </div>
 
-          <div className="col-md-12">
+          <div className="fi-col-12">
             <h1>
               TLS Certificate of Node &quot;{node.name}&quot;{' '}
             </h1>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <h3>Certificate Information</h3>
 
                   <TLSCertificateDetails cert={certificate} />
@@ -95,16 +95,16 @@ function TLSCertificateDetailsPage() {
                     valid for 12 months.
                   </p>
 
-                  <button className="btn btn-sm btn-secondary" onClick={regenerateSelfSignedCertificate}>
+                  <button className="fi-btn fi-btn-sm fi-btn-ghost" onClick={regenerateSelfSignedCertificate}>
                     Replace with new self-signed certificate
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <h3>Load Certificate from Disk</h3>
 
                   <p>
@@ -131,10 +131,10 @@ function TLSCertificateDetailsPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <h3>Install Individual Certificate</h3>
 
                   <p>Use this form to upload an individual TLS certificate for this nzyme node.</p>

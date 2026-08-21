@@ -22,7 +22,7 @@ export default function MacAddressContextLine(props) {
 
   return (
       <React.Fragment>
-        {ctx.name ? <span className="context-name">{ctx.name}</span> : <span className="text-muted">No Name</span> }
+        {ctx.name ? <span className="context-name">{ctx.name}</span> : <span className="fi-text-muted">No Name</span> }
         {' '}
         {ctx.description ? <span>({ctx.description})</span> : null }
 

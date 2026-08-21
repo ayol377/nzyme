@@ -8,10 +8,10 @@ function RestrictedSSIDSubstringAlertDetails(props) {
 
   return (
       <React.Fragment>
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Details</h3>
                 <dl>
                   <dt>SSID</dt>
@@ -19,7 +19,7 @@ function RestrictedSSIDSubstringAlertDetails(props) {
                   <dt>Restricted Substring</dt>
                   <dd>{alert.attributes.restricted_substring}</dd>
 
-                  <p className="mb-0 mt-2">
+                  <p className="fi-mb-0 fi-mt-2">
                     A recorded SSID has a name that includes a restricted substring. Restricted substrings are
                     configured in the monitored network details.
                   </p>
@@ -28,16 +28,16 @@ function RestrictedSSIDSubstringAlertDetails(props) {
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Possible false-positives</h3>
 
                 <p>
                   These circumstances can lead to false-positive alerts of this type:
                 </p>
 
-                <ul className="mb-0">
+                <ul className="fi-mb-0">
                   <li>A legitimate network could have a similar name. For example, if your network is called
                     &quot;ExampleNet&quot;, and another network of yours is called &quot;ExampleNet_Guest&quot;, a
                     restricted substring of &quot;Example&quot; would trigger the alert. Other monitored networks are

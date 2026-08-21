@@ -49,59 +49,59 @@ function SimilarSSIDConfigurationPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-7">
+        <div className="fi-row">
+          <div className="fi-col-7">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="breadcrumb-item">Monitored Networks</li>
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item">Monitored Networks</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Similar SSID Monitor</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Similar SSID Monitor</li>
               </ol>
             </nav>
           </div>
-          <div className="col-md-5">
-            <a className="btn btn-primary float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
+          <div className="fi-col-5">
+            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
           </div>
         </div>
 
-        <div className="col-md-12">
+        <div className="fi-col-12">
           <h1>
             Similar SSID Monitor
           </h1>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Configure Similar SSID Monitor</h3>
 
-                <p className="mb-3">
+                <p className="fi-mb-3">
                   Note that other monitored networks never trigger a similar SSID alarm because they are considered
                   known and not malicious. Comparison is performed in a case-insensitive way.
                 </p>
                 
-                <label htmlFor="threshold" className="form-label">Threshold</label>
-                <div className="input-group mb-3" style={{width: 110}}>
+                <label htmlFor="threshold" className="fi-label">Threshold</label>
+                <div className="fi-inputgroup fi-mb-3" style={{width: 110}}>
                   <input type="number"
-                         className="form-control"
+                         className="fi-input"
                          id="threshold"
                          value={threshold}
                          min={0}
                          max={100}
                          onChange={(e) => setThreshold(e.target.value)}/>
-                  <span className="input-group-text">%</span>
+                  <span className="fi-inputgroup-text">%</span>
                 </div>
 
-                <button className="btn btn-secondary" onClick={(e) => {e.preventDefault(); setRevision(revision => revision+1)}}>
+                <button className="fi-btn fi-btn-ghost" onClick={(e) => {e.preventDefault(); setRevision(revision => revision+1)}}>
                   Simulate
                 </button>{' '}
 
-                <button className="btn btn-primary" onClick={onSubmit}>
+                <button className="fi-btn fi-btn-light" onClick={onSubmit}>
                   Save Configuration
                 </button>
               </div>

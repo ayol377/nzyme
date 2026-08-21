@@ -22,7 +22,7 @@ function MFASetupStep2(props) {
           {recoveryCodes.map(rc => (<li key={rc}>{rc}</li>))}
         </ul>
 
-        <button className="btn btn-primary mt-4" onClick={onAdvance} disabled={completionInProgress}>
+        <button className="fi-btn fi-btn-light fi-mt-4" onClick={onAdvance} disabled={completionInProgress}>
           {completionInProgress ? "Please wait ... " : "Finish MFA Setup"}
         </button>
       </React.Fragment>

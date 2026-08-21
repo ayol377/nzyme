@@ -12,12 +12,12 @@ function HistogramHeader(props) {
   const showBarChart = props.showBarChart;
 
   return (
-      <div className="mb-1 mt-2">
+      <div className="fi-mb-1 fi-mt-2">
         <span style={{position: "relative", top: 10}}>
           Total: {numeral(count).format("0,0")}
         </span>
 
-        <span className="float-end">
+        <span className="fi-float-end">
               <HistogramActions
                   limit={limit}
                   setLimit={setLimit}

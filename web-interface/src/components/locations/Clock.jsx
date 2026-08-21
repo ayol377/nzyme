@@ -14,14 +14,14 @@ export default function Clock({ title, timezone, referenceTimezone, now }) {
   const showDate = m.format("YYYY-MM-DD") !== ref.format("YYYY-MM-DD");
 
   return (
-    <div className="col-md-6">
-      <div className="card h-100">
-        <div className="card-body">
+    <div className="fi-col-6">
+      <div className="fi-card fi-h-full">
+        <div className="fi-card-body">
           <CardTitleWithControls title={title} slim={true} />
-          <div className="display-5 fw-light" style={{ fontVariantNumeric: "tabular-nums" }}>
+          <div className="fi-display fi-text-light" style={{ fontVariantNumeric: "tabular-nums" }}>
             {m.format("LTS")}
           </div>
-          <div className="text-muted small mt-1">
+          <div className="fi-text-muted fi-small fi-mt-1">
             {m.format("z")}
             {offsetLabel && <> · {offsetLabel}</>}
             {showDate && <> · {m.format("ddd, MMM D")}</>}

@@ -21,30 +21,30 @@ function AuthenticationPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <h1>Authentication &amp; Authorization</h1>
           </div>
 
-          <div className="col-2">
-            <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SETTINGS} className="btn btn-primary float-end">
+          <div className="fi-col-2">
+            <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SETTINGS} className="fi-btn fi-btn-light fi-float-end">
               Settings
             </a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="row">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Organizations</h3>
 
                     <OrganizationsTable />
 
                     <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.CREATE}
-                       className="btn btn-sm btn-secondary">
+                       className="fi-btn fi-btn-sm fi-btn-ghost">
                       Create Organization
                     </a>
                   </div>
@@ -52,16 +52,16 @@ function AuthenticationPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Super Administrators</h3>
 
                     <SuperAdminTable />
 
                     <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SUPERADMINS.CREATE}
-                       className="btn btn-sm btn-secondary">
+                       className="fi-btn fi-btn-sm fi-btn-ghost">
                       Create Super Administrator
                     </a>
                   </div>
@@ -71,10 +71,10 @@ function AuthenticationPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>All Active Sessions</h3>
 
                 <GlobalSessions />

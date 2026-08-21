@@ -10,32 +10,32 @@ function MessagingPage() {
 
   return (
       <div>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={Routes.SYSTEM.CLUSTER.INDEX}>Cluster &amp; Nodes</a></li>
-                <li className="breadcrumb-item active" aria-current="page">Messaging</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CLUSTER.INDEX}>Cluster &amp; Nodes</a></li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Messaging</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-2">
-            <a className="btn btn-primary float-end" href={Routes.SYSTEM.CLUSTER.INDEX}>Back</a>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CLUSTER.INDEX}>Back</a>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Cluster Messaging</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
-                <p className="mb-0">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <p className="fi-mb-0">
                   This page provides real-time insights into inter-cluster communications. There is usually no need to
                   spend time here except when debugging something that went wrong, but you can feel free to dig around.
                 </p>
@@ -44,14 +44,14 @@ function MessagingPage() {
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <TasksQueueTasks />
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <MessageBusMessages />
           </div>
         </div>

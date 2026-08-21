@@ -41,7 +41,7 @@ export default function FilterValueInput(props) {
   switch (operator.field_type) {
     case FIELD_TYPE.SELECT:
       return (
-        <select className="form-select"
+        <select className="fi-select"
                 disabled={disabled}
                 onChange={onChange}>
           <option>Please Choose</option>
@@ -52,7 +52,7 @@ export default function FilterValueInput(props) {
       )
     default:
       return (
-        <input className="form-control" type={fieldTypeAsInputType()}
+        <input className="fi-input" type={fieldTypeAsInputType()}
                disabled={disabled}
                value={filterValue}
                placeholder={placeHolder()}

@@ -41,11 +41,11 @@ function CreateUserForm(props) {
   const toggleMask = function() {
     if (masked) {
       // Unmask password.
-      mask.current.classList.remove('text-muted');
+      mask.current.classList.remove('fi-text-muted');
       setMasked(false);
     } else {
       // Mask password.
-      mask.current.classList.add('text-muted');
+      mask.current.classList.add('fi-text-muted');
       setMasked(true);
     }
   }
@@ -69,54 +69,54 @@ function CreateUserForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <div className="mb-3">
-            <label htmlFor="name" className="form-label">Full Name</label>
-            <input type="email" className="form-control" id="name" aria-describedby="name"
+        <div className="fi-mb-3">
+          <div className="fi-mb-3">
+            <label htmlFor="name" className="fi-label">Full Name</label>
+            <input type="email" className="fi-input" id="name" aria-describedby="name"
                    value={name} onChange={(e) => { updateValue(e, setName) }} />
-            <div className="form-text">The full name of the new user.</div>
+            <div className="fi-help">The full name of the new user.</div>
           </div>
 
-          <label htmlFor="email" className="form-label">Email Address / Username</label>
-          <input type="email" className="form-control" id="email" aria-describedby="email"
+          <label htmlFor="email" className="fi-label">Email Address / Username</label>
+          <input type="email" className="fi-input" id="email" aria-describedby="email"
                  value={email} onChange={(e) => { updateValue(e, setEmail) }} />
-          <div className="form-text">
+          <div className="fi-help">
             The email address of the new user. This will be the username.{' '}
             <InlineFormValidationMessage message={emailValidation} />
           </div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="password" className="form-label">Password</label>
+        <div className="fi-mb-3">
+          <label htmlFor="password" className="fi-label">Password</label>
           <div style={{display: "block"}}>
-            <input type={masked ? "password" : "input"} className="form-control" id="password" aria-describedby="password"
+            <input type={masked ? "password" : "input"} className="fi-input" id="password" aria-describedby="password"
                    autoComplete="new-password" value={password} onChange={(e) => { updateValue(e, setPassword) }}
                    style={{width: "100%", display: "inline-block"}} />
-            <i className="fa fa-eye text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMask} ref={mask}></i>
+            <i className="fa fa-eye fi-text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMask} ref={mask}></i>
           </div>
-          <div className="form-text">
+          <div className="fi-help">
             The password of the new user.{' '}
             <InlineFormValidationMessage message={passwordValidation} />
           </div>
         </div>
 
 
-        <div className="mb-3">
-          <div className="form-check">
-            <input className="form-check-input" type="checkbox" checked={disableMfa}
+        <div className="fi-mb-3">
+          <div className="fi-form-check">
+            <input className="fi-checkbox" type="checkbox" checked={disableMfa}
                    id="disable_mfa" onChange={(e) => setDisableMfa(e.target.checked)} />
-            <label className="form-check-label" htmlFor="disable_mfa">
+            <label className="fi-form-check-label" htmlFor="disable_mfa">
               Disable Multi-Factor Authentication (MFA)
             </label>
 
-            <div className="form-text">
+            <div className="fi-help">
               The user will not be able to use Multi-Factor Authentication (MFA) if this option is selected. Not
               recommended.
             </div>
           </div>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady() || formSubmitting}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting}>
           {formSubmitting ? "Please wait ..." : submitText}
         </button>
 

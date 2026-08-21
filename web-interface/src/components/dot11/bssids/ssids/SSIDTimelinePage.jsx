@@ -93,7 +93,7 @@ export default function SSIDTimelinePage() {
 
   if (notFound) {
     return (
-      <div className="alert alert-warning">SSID not found. It may have been retention-cleaned.</div>
+      <div className="fi-note fi-note-warn">SSID not found. It may have been retention-cleaned.</div>
     )
   }
 
@@ -103,35 +103,35 @@ export default function SSIDTimelinePage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-10">
+      <div className="fi-row">
+        <div className="fi-col-10">
           <nav aria-label="breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
-              <li className="breadcrumb-item">{ssid.bssid.address}</li>
-              <li className="breadcrumb-item">SSIDs</li>
-              <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.SSIDS.DETAILS(ssid.bssid.address, ssid.ssid, frequencyParam)}>{ssid.ssid}</a></li>
-              <li className="breadcrumb-item active">Timeline</li>
+            <ol className="fi-breadcrumb">
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}>Access Points</a></li>
+              <li className="fi-breadcrumb-item">{ssid.bssid.address}</li>
+              <li className="fi-breadcrumb-item">SSIDs</li>
+              <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.NETWORKS.SSIDS.DETAILS(ssid.bssid.address, ssid.ssid, frequencyParam)}>{ssid.ssid}</a></li>
+              <li className="fi-breadcrumb-item active">Timeline</li>
             </ol>
           </nav>
         </div>
-        <div className="col-md-2">
-          <a href="https://go.nzyme.org/wifi-timelines" className="btn btn-outline-secondary float-end" target="_blank">
+        <div className="fi-col-2">
+          <a href="https://go.nzyme.org/wifi-timelines" className="fi-btn fi-btn-ghost fi-float-end" target="_blank">
             Help
           </a>
         </div>
       </div>
 
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <SectionMenuBar items={SSID_MENU_ITEMS(ssid.bssid.address, ssid.ssid, frequencyParam)}
                           activeRoute={ApiRoutes.DOT11.NETWORKS.SSIDS.TIMELINE(ssid.bssid.address, ssid.ssid, frequencyParam)}/>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-md-12">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
           <h1>
             SSID &quot;{ssid.ssid}&quot; on
             BSSID &quot;{ssid.bssid.address} ({ssid.bssid.oui ? ssid.bssid.oui : "Unknown Vendor"})&quot; Timeline
@@ -139,10 +139,10 @@ export default function SSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Filters"
                                      slim={true}
                                      timeRange={timeRange}
@@ -154,10 +154,10 @@ export default function SSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Activity Histogram"
                                      slim={true}
                                      refreshAction={() => setRevision(new Date())} />
@@ -168,10 +168,10 @@ export default function SSIDTimelinePage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Events"
                                      slim={true}
                                      refreshAction={() => setRevision(new Date())} />

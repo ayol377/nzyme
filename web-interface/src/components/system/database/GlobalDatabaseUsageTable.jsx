@@ -28,7 +28,7 @@ export default function GlobalDatabaseUsageTable(props) {
   }
 
   return (
-      <table className="table table-sm table-hover table-striped mb-0">
+      <table className="fi-table fi-table-sm fi-mb-0">
         <thead>
         <tr>
           <th>Data Category</th>
@@ -46,7 +46,7 @@ export default function GlobalDatabaseUsageTable(props) {
                   <td><strong>{humanReadableDatabaseCategoryName(key)}</strong></td>
                   <td>{numeral(sizes.global_sizes[key].bytes).format("0,0b")}</td>
                   <td>{numeral(sizes.global_sizes[key].rows).format("0,0")}</td>
-                  <td className="text-muted" title="Retention time is configured per tenant only.">n/a</td>
+                  <td className="fi-text-muted" title="Retention time is configured per tenant only.">n/a</td>
                   <td>
                     <a href="#" onClick={(e) => purge(e, key)}>Purge</a>
                   </td>

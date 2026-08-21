@@ -61,21 +61,21 @@ function DNSOverviewPage () {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={DNS_MENU_ITEMS}
                             activeRoute={ApiRoutes.ETHERNET.DNS.INDEX} />
           </div>
         </div>
 
-        <div className="row mt-3">
+        <div className="fi-row fi-mt-3">
           <DNSNumbers />
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Query Traffic"
                                        timeRange={queryStatsTimeRange}
                                        setTimeRange={setQueryStatsTimeRange} />
@@ -88,9 +88,9 @@ function DNSOverviewPage () {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Response Traffic"
                                        timeRange={responseStatsTimeRange}
                                        setTimeRange={setResponseStatsTimeRange} />
@@ -103,9 +103,9 @@ function DNSOverviewPage () {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="NXDOMAIN Responses"
                                        helpLink="https://go.nzyme.org/ethernet-dns-nxdomain"
                                        timeRange={nxdomainStatsTimeRange}
@@ -120,10 +120,10 @@ function DNSOverviewPage () {
 
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="DNS Server Contact Attempts"
                                        timeRange={contactAttemptsTimeRange}
                                        setTimeRange={setContactAttemptsTimeRange}/>
@@ -134,10 +134,10 @@ function DNSOverviewPage () {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="DNS Transactions with Entropy Outliers"
                                        helpLink="https://go.nzyme.org/ethernet-dns-entropy"
                                        timeRange={entropyLogTimeRange}

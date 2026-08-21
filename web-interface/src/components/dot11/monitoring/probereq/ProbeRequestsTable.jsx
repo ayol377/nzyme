@@ -17,12 +17,12 @@ export default function ProbeRequestsTable(props) {
   }
 
   if (probeRequests.ssids.length === 0) {
-    return <div className="alert alert-info mt-3">No monitored probe requests defined yet.</div>
+    return <div className="fi-note fi-note-info fi-mt-3">No monitored probe requests defined yet.</div>
   }
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>SSID</th>
@@ -36,8 +36,8 @@ export default function ProbeRequestsTable(props) {
             return (
                 <tr key={i}>
                   <td>{ssid.ssid}</td>
-                  <td>{ssid.notes ? <span title={ssid.notes} className="cursor-help">{truncate(ssid.notes, 125, true)}</span>
-                      : <span className="text-muted">None</span>}</td>
+                  <td>{ssid.notes ? <span title={ssid.notes} className="fi-cursor-help">{truncate(ssid.notes, 125, true)}</span>
+                      : <span className="fi-text-muted">None</span>}</td>
                   <td>
                     <a href={ApiRoutes.DOT11.MONITORING.PROBE_REQUESTS.EDIT(ssid.id)}>
                       Edit

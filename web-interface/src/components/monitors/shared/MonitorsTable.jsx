@@ -14,12 +14,12 @@ export default function MonitorsTable({monitors, page, setPage, perPage, onApply
   }
 
   if (monitors.monitors.length === 0) {
-    return <div className="alert alert-info mb-0">No monitors configured.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No monitors configured.</div>
   }
 
   return (
     <>
-      <table className="table table-sm table-hover table-striped">
+      <table className="fi-table fi-table-sm">
         <thead>
         <tr>
           <th style={{width: 25}}></th>

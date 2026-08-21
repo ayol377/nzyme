@@ -51,34 +51,34 @@ function TapPermissionForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <label htmlFor="name" className="form-label">Name</label>
-          <input type="text" className="form-control" id="name" aria-describedby="name"
+        <div className="fi-mb-3">
+          <label htmlFor="name" className="fi-label">Name</label>
+          <input type="text" className="fi-input" id="name" aria-describedby="name"
                  value={name} onChange={(e) => { updateValue(e, setName) }} />
-          <div className="form-text">The name of the new tap.</div>
+          <div className="fi-help">The name of the new tap.</div>
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="description" className="form-label">Description</label>
-          <textarea className="form-control" id="description" rows="3"
+        <div className="fi-mb-3">
+          <label htmlFor="description" className="fi-label">Description</label>
+          <textarea className="fi-input" id="description" rows="3"
                     value={description} onChange={(e) => { updateValue(e, setDescription) }} />
-          <div className="form-text">A short description of the new tap.</div>
+          <div className="fi-help">A short description of the new tap.</div>
         </div>
 
-        <div className="mb-3">
-          <div className="mb-3 mt-4">
-            <div className="mb-3">
+        <div className="fi-mb-3">
+          <div className="fi-mb-3 fi-mt-4">
+            <div className="fi-mb-3">
               <h3>Tap Location <small>Optional</small></h3>
 
-              <div className="mt-3">
+              <div className="fi-mt-3">
                 <LocationSelector location={location} onLocationSelected={onLocationSelected} />
                 <FloorSelector locationId={location} floor={floor} onFloorSelected={onFloorSelected} />
               </div>
 
-              <div className="mt-3">
+              <div className="fi-mt-3">
                 <h4>Coordinates</h4>
 
-                <p className="text-muted">
+                <p className="fi-text-muted">
                   Optionally, you can define a latitude/longitude position for this tap. Note that this configuration
                   is independent of a floor plan placement that you can make in the tenant tap location settings.
                 </p>
@@ -91,7 +91,7 @@ function TapPermissionForm(props) {
                            setLongitude={setLongitude}
                            defaultZoomLevel={defaultMapZoomLevel} />
 
-                <div className="mt-2">
+                <div className="fi-mt-2">
                   <strong>Selected Location:</strong> <LatitudeLongitude latitude={latitude} longitude={longitude} skipAccuracy={true} />{' '}
                   (Please click on the map to place the tap)
                 </div>
@@ -100,7 +100,7 @@ function TapPermissionForm(props) {
           </div>
         </div>
 
-        <button className="btn btn-primary" onClick={submit} disabled={!formIsReady()}>
+        <button className="fi-btn fi-btn-light" onClick={submit} disabled={!formIsReady()}>
           {submitText}
         </button>
       </form>

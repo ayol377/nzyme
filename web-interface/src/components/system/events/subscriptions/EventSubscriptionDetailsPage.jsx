@@ -55,42 +55,42 @@ function EventSubscriptionDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</a></li>
-                <li className="breadcrumb-item">Subscriptions</li>
-                <li className="breadcrumb-item active" aria-current="page">{eventType.category_name} - {eventType.name}</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</a></li>
+                <li className="fi-breadcrumb-item">Subscriptions</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{eventType.category_name} - {eventType.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-3">
-            <span className="float-end">
-              <a className="btn btn-secondary" href={ApiRoutes.SYSTEM.EVENTS.INDEX}>
+          <div className="fi-col-3">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.SYSTEM.EVENTS.INDEX}>
                 Back
               </a>
             </span>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Subscriptions of Event &quot;{eventType.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <h3>Subscribed Actions</h3>
 
                 <EventSubscriptionsTable subscriptions={eventType.subscriptions}
                                          onUnsubscribeClick={onUnsubscribeClick} />
 
-                <h4 className="mt-4 mb-0">Subscribe Action</h4>
+                <h4 className="fi-mt-4 fi-mb-0">Subscribe Action</h4>
                 <EventSubscriptionActionSelector onSubmit={onActionSelect}
                                                  actions={actions.actions}
                                                  subscriptionError={subscriptionError} />

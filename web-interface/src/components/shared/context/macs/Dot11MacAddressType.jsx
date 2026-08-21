@@ -17,25 +17,25 @@ function Dot11MacAddressType(props) {
     case ACCESS_POINT:
       return (
           <span className="mac-address-icon-container">
-            <i className="fa-solid fa-tower-broadcast text-muted" title="Access Point"></i>
+            <i className="fa-solid fa-tower-broadcast fi-text-muted" title="Access Point"></i>
           </span>
       )
     case CLIENT:
       return (
           <span className="mac-address-icon-container">
-            <i className="fa-regular fa-user text-muted" title="Client"></i>
+            <i className="fa-regular fa-user fi-text-muted" title="Client"></i>
           </span>
       )
     case MULTIPLE:
       return (
           <span className="mac-address-icon-container">
-            <i className="fa-solid fa-triangle-exclamation text-danger" title="Multiple Types Detected. Spoofing?"></i>
+            <i className="fa-solid fa-triangle-exclamation fi-text-danger" title="Multiple Types Detected. Spoofing?"></i>
           </span>
       )
     case UNKNOWN:
       return (
           <span className="mac-address-icon-container">
-            <i className="fa-regular fa-circle-question text-muted" title="Unknown Type"></i>
+            <i className="fa-regular fa-circle-question fi-text-muted" title="Unknown Type"></i>
           </span>
       )
   }

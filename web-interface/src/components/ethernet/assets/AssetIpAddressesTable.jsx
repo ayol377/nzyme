@@ -32,16 +32,16 @@ export default function AssetIpAddressesTable(props) {
   }
 
   if (addresses.addresses.length === 0) {
-    return <div className="alert alert-info mb-0">No IP addresses found.</div>
+    return <div className="fi-note fi-note-info fi-mb-0">No IP addresses found.</div>
   }
 
   return (
       <React.Fragment>
-        <p className="mb-2 mt-0">
+        <p className="fi-mb-2 fi-mt-0">
           <strong>Total:</strong> {numeral(addresses.total).format("0,0")}
         </p>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th>Address {columnSorting("address")}</th>
@@ -66,7 +66,7 @@ export default function AssetIpAddressesTable(props) {
                   <td>
                     <WithPermission permission="ethernet_assets_manage">
                       <a href="#" onClick={(e) => onDeleteIpAddress(e, address.id)}>
-                        <i className="fa fa-trash-alt text-danger" title="Delete IP Address"></i>
+                        <i className="fa fa-trash-alt fi-text-danger" title="Delete IP Address"></i>
                       </a>
                     </WithPermission>
                   </td>

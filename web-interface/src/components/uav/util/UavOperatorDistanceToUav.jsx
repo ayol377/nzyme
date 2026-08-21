@@ -7,7 +7,7 @@ export default function UavOperatorDistanceToUav(props) {
   const distance = props.distance;
 
   if (distance == undefined || distance == null) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   return <span>{numeral(metersToFeet(distance)).format('0,0')}ft</span>;

@@ -34,20 +34,20 @@ export default function KnownNetworksTable(props) {
         if (network.is_approved) {
             return (
                 <span>
-                    <i className="fa fa-check text-success"/> Approved
+                    <i className="fa fa-check fi-text-ok"/> Approved
                 </span>
             )
         } else {
             if (network.is_ignored) {
                 return (
                     <span>
-                        <i className="fa fa-info-circle text-primary" /> Ignored
+                        <i className="fa fa-info-circle fi-text-primary" /> Ignored
                     </span>
                 )
             } else {
                 return (
                     <span>
-                        <i className="fa fa-warning text-warning"/> Not Approved
+                        <i className="fa fa-warning fi-text-warn"/> Not Approved
                     </span>
                 )
             }
@@ -59,7 +59,7 @@ export default function KnownNetworksTable(props) {
             return <a href="#" onClick={(e) => onRevoke(e, network)}>Revoke Approval</a>
         } else {
             if (network.is_ignored) {
-                return <span className="text-muted" title="Ignored networks cannot be approved.">Approve</span>
+                return <span className="fi-text-muted" title="Ignored networks cannot be approved.">Approve</span>
             } else {
                 return <a href="#" onClick={(e) => onApprove(e, network)}>Approve</a>
             }
@@ -68,7 +68,7 @@ export default function KnownNetworksTable(props) {
 
     const ignoreLink = (network) => {
         if (network.is_approved) {
-            return <span className="text-muted" title="Approved networks cannot be ignored.">Ignore</span>
+            return <span className="fi-text-muted" title="Approved networks cannot be ignored.">Ignore</span>
         } else {
             if (network.is_ignored) {
                 return <a href="#" onClick={(e) => onUnignore(e, network)}>Unignore</a>
@@ -150,7 +150,7 @@ export default function KnownNetworksTable(props) {
     }
 
     if (networks.networks.length === 0) {
-        return <div className="alert alert-warning mt-3">
+        return <div className="fi-note fi-note-warn fi-mt-3">
             No known networks discovered yet. Make sure that SSID monitoring is enabled and that networks are in range.
             Note that it will take at least <em>[24-hour minimum dwell time]</em> minutes to discover known networks
             after SSID monitoring is enabled.
@@ -159,11 +159,11 @@ export default function KnownNetworksTable(props) {
 
     return (
         <React.Fragment>
-            <p className="mt-1">
+            <p className="fi-mt-1">
                 <strong>Total:</strong> {numeral(networks.total).format("0,0")}
             </p>
 
-            <table className="table table-sm table-hover table-striped">
+            <table className="fi-table fi-table-sm">
                 <thead>
                 <tr>
                     <th>SSID {columnSorting("ssid")}</th>

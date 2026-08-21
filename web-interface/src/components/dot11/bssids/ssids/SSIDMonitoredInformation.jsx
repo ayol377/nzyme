@@ -11,7 +11,7 @@ function SSIDMonitoredInformation(props) {
   if (ssid.is_monitored) {
     if (ssid.is_monitor_alerted) {
       return (
-          <div className="alert alert-danger mt-2">
+          <div className="fi-note fi-note-danger fi-mt-2">
             <i className="fa-solid fa-triangle-exclamation"></i>&nbsp; This network is monitored and has an active alarm.{' '}
 
             <SSIDMonitoringDetailsLink
@@ -22,7 +22,7 @@ function SSIDMonitoredInformation(props) {
       )
     } else {
       return (
-          <div className="alert alert-info mt-2">
+          <div className="fi-note fi-note-info fi-mt-2">
             <i className="fa-solid fa-shield-halved"></i>&nbsp; This network is monitored and there are no active alarms.{' '}
 
             <SSIDMonitoringDetailsLink

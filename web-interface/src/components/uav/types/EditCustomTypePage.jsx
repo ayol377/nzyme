@@ -45,36 +45,36 @@ export default function EditCustomTypePage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">UAVs</li>
-                <li className="breadcrumb-item"><a href={Routes.UAV.TYPES.INDEX}>Types</a></li>
-                <li className="breadcrumb-item">Custom Types</li>
-                <li className="breadcrumb-item">{type.name}</li>
-                <li className="breadcrumb-item active">Edit</li>
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">UAVs</li>
+                <li className="fi-breadcrumb-item"><a href={Routes.UAV.TYPES.INDEX}>Types</a></li>
+                <li className="fi-breadcrumb-item">Custom Types</li>
+                <li className="fi-breadcrumb-item">{type.name}</li>
+                <li className="fi-breadcrumb-item active">Edit</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-2">
-            <a className="btn btn-secondary float-end" href={Routes.UAV.TYPES.INDEX}>
+          <div className="fi-col-2">
+            <a className="fi-btn fi-btn-ghost fi-float-end" href={Routes.UAV.TYPES.INDEX}>
               Back
             </a>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Edit Custom Unmanned Aerial Vehicle (UAV) Type &quot;{type.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Create Type" />
 
                 <UavTypeForm onSubmit={onFormSubmitted}

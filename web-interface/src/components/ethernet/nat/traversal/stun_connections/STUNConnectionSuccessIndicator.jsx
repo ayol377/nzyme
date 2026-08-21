@@ -4,14 +4,14 @@ export default function STUNConnectionSuccessIndicator({successful, withText = f
   if (successful) {
     return (
       <>
-        <i className="fa fa-circle text-success" title="Connection Successful" />
+        <i className="fa fa-circle fi-text-ok" title="Connection Successful" />
         {withText ? <span>&nbsp; Successful</span> : null}
       </>
     )
   } else {
     return (
       <>
-        <i className="fa fa-circle text-danger" title="Connection Failed" />
+        <i className="fa fa-circle fi-text-danger" title="Connection Failed" />
         {withText ? <span>&nbsp; Failure</span> : null}
       </>
     )

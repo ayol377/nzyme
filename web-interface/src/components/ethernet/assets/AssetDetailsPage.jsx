@@ -121,15 +121,15 @@ export default function AssetDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <SectionMenuBar items={ASSETS_MENU_ITEMS}
                             activeRoute={ApiRoutes.ETHERNET.ASSETS.INDEX} />
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
             <h1>
               <AssetActiveIndicator active={asset.is_active} />{' '}
               Asset <span className="machine-data">{asset.mac.address}</span>{' '}
@@ -138,18 +138,18 @@ export default function AssetDetailsPage() {
             </h1>
           </div>
 
-          <div className="col-md-4 text-end">
-            <a href={ApiRoutes.ETHERNET.ASSETS.INDEX} className="btn btn-primary">Back to Assets List</a>
+          <div className="fi-col-4 fi-text-end">
+            <a href={ApiRoutes.ETHERNET.ASSETS.INDEX} className="fi-btn fi-btn-light">Back to Assets List</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Details" />
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>MAC Address</dt>
                   <dd>
                     <EthernetMacAddress addressWithContext={asset.mac}
@@ -158,20 +158,20 @@ export default function AssetDetailsPage() {
                   <dt>Name</dt>
                   <dd><AssetDetailsAssetName asset={asset} setRevision={setRevision} /></dd>
                   <dt>OUI</dt>
-                  <dd>{asset.oui ? asset.oui : <span className="text-muted">n/a</span>}</dd>
+                  <dd>{asset.oui ? asset.oui : <span className="fi-text-muted">n/a</span>}</dd>
                 </dl>
               </div>
             </div>
           </div>
 
-          <div className="col-md-6">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Metadata" />
 
-                <p className="text-muted">Asset metadata is never automatically retention cleaned.</p>
+                <p className="fi-text-muted">Asset metadata is never automatically retention cleaned.</p>
 
-                <dl className="mb-0">
+                <dl className="fi-mb-0">
                   <dt>First Seen</dt>
                   <dd>
                     {moment(asset.first_seen).format("YYYY-MM-DDTHH:mm:ss.SSSZ")} ({moment(asset.first_seen).fromNow()})
@@ -187,10 +187,10 @@ export default function AssetDetailsPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Hostnames"
                                          timeRange={hostnamesTimeRange}
                                          setTimeRange={setHostnamesTimeRange} />
@@ -208,9 +208,9 @@ export default function AssetDetailsPage() {
               </div>
             </div>
 
-            <div className="col-md-6">
-              <div className="card">
-                <div className="card-body">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="IP Addresses"
                                          timeRange={ipAddressesTimeRange}
                                          setTimeRange={setIpAddressesTimeRange} />
@@ -232,10 +232,10 @@ export default function AssetDetailsPage() {
 
         <AssetDetailsDNSTransactions asset={asset}/>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Remote Access" />
 
                 <ComponentCycle components={[
@@ -261,10 +261,10 @@ export default function AssetDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Tunnels"  />
 
                 <ComponentCycle components={[
@@ -290,10 +290,10 @@ export default function AssetDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="TCP/UDP Sessions"  />
 
                 <ComponentCycle components={[
@@ -335,10 +335,10 @@ export default function AssetDetailsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Time"  />
 
                 <ComponentCycle components={[

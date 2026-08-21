@@ -7,7 +7,7 @@ function NodeDeletedWarning(props) {
   }
 
   return (
-      <div className="alert alert-danger">
+      <div className="fi-note fi-note-danger">
         <i className="fa-solid fa-triangle-exclamation"></i> This node has been manually deleted. It will be restored if
         it comes back online.
       </div>

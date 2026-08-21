@@ -40,16 +40,16 @@ export default function DHCPTransactionsTable(props) {
   }
 
   if (data.transactions.length === 0) {
-    return <div className="mb-0 alert alert-info">No DHCP transactions were observed during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No DHCP transactions were observed during selected time range.</div>
   }
 
   return (
       <React.Fragment>
-        <p className="mb-2 mt-0">
+        <p className="fi-mb-2 fi-mt-0">
           <strong>Total:</strong> {numeral(data.total).format("0,0")}
         </p>
 
-        <table className="table table-sm table-hover table-striped mb-4 mt-3">
+        <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
           <thead>
           <tr>
             <th style={{width: 200}}>Initiated At {columnSorting("initiated_at")}</th>
@@ -100,10 +100,10 @@ export default function DHCPTransactionsTable(props) {
                                                                           field="server_mac"
                                                                           value={t.server_mac.address} />}
                                           withAssetLink />
-                      : <span className="text-muted">n/a</span>}</td>
+                      : <span className="fi-text-muted">n/a</span>}</td>
                   <td><AssetName addressWithContext={t.server_mac} /></td>
                   <td>
-                    {t.requested_ip_address ? t.requested_ip_address.address : <span className="text-muted">n/a</span>}
+                    {t.requested_ip_address ? t.requested_ip_address.address : <span className="fi-text-muted">n/a</span>}
                   </td>
                   <td>
                     <FullCopyShortenedId value={t.fingerprint} />
@@ -113,8 +113,8 @@ export default function DHCPTransactionsTable(props) {
                                      value={t.fingerprint} />
                   </td>
                   <td><DHCPTransactionSuccess success={t.is_successful} /></td>
-                  <td>{t.is_complete ? <span className="text-success">Complete</span>
-                      : <span className="text-warning">Incomplete</span>}</td>
+                  <td>{t.is_complete ? <span className="fi-text-ok">Complete</span>
+                      : <span className="fi-text-warn">Incomplete</span>}</td>
                   <td><DHCPDuration duration={t.duration_ms} /></td>
                   <td><DHCPTransactionNotesCount notes={t.notes} /></td>
                 </tr>

@@ -6,7 +6,7 @@ function ThreatLevelMidnight (props) {
   }
 
   return (
-        <div className="alert bg-threatlevelmidnight">
+        <div className="fi-note bg-threatlevelmidnight">
             <div className="text-overlay">
                 Changing this configuration value can lead to potentially irreversible consequences. Please
                 make sure you have read and understood the{' '}
@@ -15,12 +15,12 @@ function ThreatLevelMidnight (props) {
                     documentation
                 </a> before continuing.
 
-                <div className="form-check form-switch">
-                    <input className="form-check-input" type="checkbox" id={'danger-switch-' + props.configKey}
+                <div className="fi-form-check fi-form-switch">
+                    <input className="fi-checkbox" type="checkbox" id={'danger-switch-' + props.configKey}
                            checked={props.changeWarningAck}
                            onChange={(e) => props.setChangeWarningAck(e.target.checked) }
                     />
-                    <label className="form-check-label" htmlFor={'danger-switch-' + props.configKey}>
+                    <label className="fi-form-check-label" htmlFor={'danger-switch-' + props.configKey}>
                         I understand and want to continue
                     </label>
                 </div>

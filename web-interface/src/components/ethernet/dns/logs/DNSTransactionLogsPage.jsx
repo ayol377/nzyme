@@ -40,17 +40,17 @@ export default function DNSTransactionLogsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="row mb-3">
-            <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-row fi-mb-3">
+            <div className="fi-col-12">
               <SectionMenuBar items={DNS_MENU_ITEMS}
                               activeRoute={ApiRoutes.ETHERNET.DNS.TRANSACTION_LOGS}/>
             </div>
           </div>
 
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Filters"
                                        timeRange={timeRange}
                                        setTimeRange={setTimeRange} />
@@ -61,10 +61,10 @@ export default function DNSTransactionLogsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Transaction Count"
                                        refreshAction={() => { setRevision(new Date()) }} />
 
@@ -78,10 +78,10 @@ export default function DNSTransactionLogsPage() {
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Transactions"
                                        refreshAction={() => { setRevision(new Date()) }} />
 

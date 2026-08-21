@@ -60,7 +60,7 @@ function BSSIDDetailsRows(props) {
     <React.Fragment>
       <tr>
         <td colSpan={COLSPAN}>
-          <table className="table table-sm table-hover table-striped mb-0">
+          <table className="fi-table fi-table-sm fi-mb-0">
             <thead>
             <tr>
               <th>SSID</th>

@@ -18,8 +18,8 @@ function PaginatorPageSelector(props) {
   }
 
   return (
-      <li className={"page-item " + (page === toPage ? "active" : "")}>
-        <a className="page-link" href="#" onClick={(e) => onPageClick(e, adjustedToPage)}>{adjustedToPage}</a>
+      <li className={"fi-page-item " + (page === toPage ? "active" : "")}>
+        <a className="fi-page-link" href="#" onClick={(e) => onPageClick(e, adjustedToPage)}>{adjustedToPage}</a>
       </li>
   )
 

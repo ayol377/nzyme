@@ -48,14 +48,14 @@ export default function SOCKSTunnelsTable(props) {
   }
 
   if (data.tunnels.length === 0) {
-    return <div className="mb-0 alert alert-info">No SOCKS tunnels were observed during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No SOCKS tunnels were observed during selected time range.</div>
   }
 
   return (
       <React.Fragment>
         <strong>Total:</strong> {numeral(data.total).format("0,0")}
 
-        <table className="table table-sm table-hover table-striped mb-4 mt-3">
+        <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
           <thead>
           <tr>
             <th>Tunnel ID {columnSorting("tunnel_id")}</th>

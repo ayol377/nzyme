@@ -9,8 +9,8 @@ export default function SingleValueCardLoading(props) {
   const fixedAppliedTimeRange = props.fixedAppliedTimeRange;
 
   return (
-      <div className="card">
-        <div className="card-body card-number">
+      <div className="fi-card">
+        <div className="fi-card-body card-number">
           <CardTitleWithControls title={title}
                                  slim={true}
                                  disabled={true}
@@ -18,7 +18,7 @@ export default function SingleValueCardLoading(props) {
                                  setTimeRange={setTimeRange}
                                  fixedAppliedTimeRange={fixedAppliedTimeRange} />
 
-          <div className="value value-loading text-muted">
+          <div className="value value-loading fi-text-muted">
             <i className="fa-solid fa-spinner fa-fade"></i>
           </div>
         </div>

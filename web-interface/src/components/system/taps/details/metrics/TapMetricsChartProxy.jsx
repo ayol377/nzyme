@@ -63,7 +63,7 @@ function TapMetricsChartProxy (props) {
   } else if (props.type === 'timer') {
     return <TapMetricsChart data={data} valueType="&#956;s" />
   } else {
-    return <div className="alert alert-danger">Unknown metric type.</div>
+    return <div className="fi-note fi-note-danger">Unknown metric type.</div>
   }
 }
 

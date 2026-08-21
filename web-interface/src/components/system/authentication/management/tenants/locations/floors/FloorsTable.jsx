@@ -30,7 +30,7 @@ function FloorsTable(props) {
 
   if (floors.floors.length === 0) {
     return (
-        <div className="alert alert-info mb-2">
+        <div className="fi-note fi-note-info fi-mb-2">
           This location does not have any floors.
         </div>
     )
@@ -38,9 +38,9 @@ function FloorsTable(props) {
 
   return (
       <React.Fragment>
-        <p className="mb-2">Total floors: {floors.count}</p>
+        <p className="fi-mb-2">Total floors: {floors.count}</p>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
           <tr>
             <th style={{width: 65}}>Number</th>
@@ -60,8 +60,8 @@ function FloorsTable(props) {
                     </a>
                   </td>
                   <td>
-                    {floors.floors[i].has_floor_plan ? <span><i className="fa-solid fa-circle-check text-success"></i> Yes</span>
-                      : <span><i className="fa-solid fa-triangle-exclamation text-warning"></i> No</span>
+                    {floors.floors[i].has_floor_plan ? <span><i className="fa-solid fa-circle-check fi-text-ok"></i> Yes</span>
+                      : <span><i className="fa-solid fa-triangle-exclamation fi-text-warn"></i> No</span>
                           }</td>
                   <td>{numeral(floors.floors[i].tap_count).format("0,0")}</td>
                 </tr>

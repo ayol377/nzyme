@@ -74,7 +74,7 @@ function Dot11MacAddressContextOverlay(props) {
         return null;
     }
 
-    return <a href={href} className="btn btn-sm btn-outline-secondary">Device Details</a>
+    return <a href={href} className="fi-btn fi-btn-sm fi-btn-ghost">Device Details</a>
   }
 
   if (!ctx) {
@@ -105,24 +105,24 @@ function Dot11MacAddressContextOverlay(props) {
               <dt>Device Type:</dt>
               <dd>{contextType(ctx.context_type)}</dd>
               <dt>OUI:</dt>
-              <dd>{oui ? truncate(oui, 20) : <span className="text-muted">Unknown</span>}</dd>
+              <dd>{oui ? truncate(oui, 20) : <span className="fi-text-muted">Unknown</span>}</dd>
               <dt>Is Monitored:</dt>
               <dd>{monitored(ctx.context_type, ctx.serves_dot11_monitored_network)}</dd>
               <dt>IP Address</dt>
-              <dd><span className="text-muted">None</span></dd>
+              <dd><span className="fi-text-muted">None</span></dd>
               <dt>Hostname</dt>
-              <dd><span className="text-muted">None</span></dd>
+              <dd><span className="fi-text-muted">None</span></dd>
               <dt>Has Notes:</dt>
-              <dd><span className="text-muted">No</span></dd>
+              <dd><span className="fi-text-muted">No</span></dd>
               <dt>Is Randomized:</dt>
-              <dd>{isRandomized === null ? <span className="text-muted">n/a</span> : (isRandomized ? "Yes" : "No")}</dd>
+              <dd>{isRandomized === null ? <span className="fi-text-muted">n/a</span> : (isRandomized ? "Yes" : "No")}</dd>
             </dl>
           </div>
 
           <div className="context-overlay-actions">
             <WithPermission permission="mac_context_manage">
               <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.CREATE + "?address=" + encodeURIComponent(address)}
-                 className="btn btn-sm btn-outline-primary">
+                 className="fi-btn fi-btn-sm fi-btn-ghost">
                 Add Context
               </a>{' '}
             </WithPermission>
@@ -150,7 +150,7 @@ function Dot11MacAddressContextOverlay(props) {
             <dt>Device Type:</dt>
             <dd>{contextType(ctx.context_type)}</dd>
             <dt>OUI:</dt>
-            <dd>{oui ? truncate(oui, 20) : <span className="text-muted">Unknown</span>}</dd>
+            <dd>{oui ? truncate(oui, 20) : <span className="fi-text-muted">Unknown</span>}</dd>
             <dt>IP Address</dt>
             <dd><FirstContextIpAddress addresses={ctx.context.transparent_ip_addresses}/></dd>
             <dt>Hostname</dt>
@@ -160,13 +160,13 @@ function Dot11MacAddressContextOverlay(props) {
             <dt>Has Notes:</dt>
             <dd>{ctx.context.notes ? "Yes" : "No"}</dd>
             <dt>Is Randomized:</dt>
-            <dd>{isRandomized === null ? <span className="text-muted">n/a</span> : (isRandomized ? "Yes" : "No")}</dd>
+            <dd>{isRandomized === null ? <span className="fi-text-muted">n/a</span> : (isRandomized ? "Yes" : "No")}</dd>
           </dl>
         </div>
 
         <div className="context-overlay-actions">
           <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(ctx.context.uuid)}
-             className="btn btn-sm btn-outline-primary">
+             className="fi-btn fi-btn-sm fi-btn-ghost">
             Context Details
           </a>{' '}
           {typeDetailsLink(ctx.context_type, address)}{' '}

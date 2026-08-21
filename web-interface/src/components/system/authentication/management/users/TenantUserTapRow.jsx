@@ -18,7 +18,7 @@ function TenantUserTapRow(props) {
                    disabled={allowAccessAllTaps}
                    onChange={(e) => props.onChange(e, tap.uuid) } />
           </td>
-          <td className={allowAccessAllTaps ? "text-muted" : null}>{tap.name}</td>
+          <td className={allowAccessAllTaps ? "fi-text-muted" : null}>{tap.name}</td>
         </tr>
       </React.Fragment>
   )

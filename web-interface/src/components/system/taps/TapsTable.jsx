@@ -12,7 +12,7 @@ function TapsTable(props) {
   }
 
   if (taps.length === 0) {
-    return <div className="alert alert-warning mb-0">
+    return <div className="fi-note fi-note-warn fi-mb-0">
       No nzyme taps configured yet. They are managed in the{' '}
       <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>authentication section</a> and can also be added
       directly from this page using the button above.
@@ -20,11 +20,11 @@ function TapsTable(props) {
   }
 
   return (
-    <div className="row">
-      <div className="col-md-12">
+    <div className="fi-row">
+      <div className="fi-col-12">
         <h3 style={{display: "inline-block"}}>All Taps</h3>
 
-        <table className="table table-sm table-hover table-striped">
+        <table className="fi-table fi-table-sm">
           <thead>
             <tr>
               <th>Name</th>

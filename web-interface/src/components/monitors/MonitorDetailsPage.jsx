@@ -53,11 +53,11 @@ export default function MonitorDetailsPage() {
       case "DOT11_CLIENT_CONNECTED":
       case "DOT11_CLIENT_DISCONNECTED":
         return (
-          <ol className="breadcrumb">
-            <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-            <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-            <li className="breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}>Monitors</a></li>
-            <li className="breadcrumb-item active">{monitor.name}</li>
+          <ol className="fi-breadcrumb">
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}>Monitors</a></li>
+            <li className="fi-breadcrumb-item active">{monitor.name}</li>
           </ol>
         )
     }
@@ -94,42 +94,42 @@ export default function MonitorDetailsPage() {
 
   return (
     <React.Fragment>
-      <div className="row">
-        <div className="col-md-7">
+      <div className="fi-row">
+        <div className="fi-col-7">
           <nav aria-label="breadcrumb">
             {breadcrumbs()}
           </nav>
         </div>
 
-        <div className="col-md-5">
-            <span className="float-end">
-              <a className="btn btn-secondary" href={backLink()}>Back</a>{' '}
-              <a className="btn btn-secondary" href={monitorTypeToSearchLink(monitor)}>Replay</a>{' '}
-              <a className="btn btn-danger" href="#" onClick={onDelete}>Delete</a>{' '}
-              <a className="btn btn-primary" href={ApiRoutes.ALERTS.MONITORS.EDIT(monitor.uuid)}>Edit</a>
+        <div className="fi-col-5">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost" href={backLink()}>Back</a>{' '}
+              <a className="fi-btn fi-btn-ghost" href={monitorTypeToSearchLink(monitor)}>Replay</a>{' '}
+              <a className="fi-btn fi-btn-danger" href="#" onClick={onDelete}>Delete</a>{' '}
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.ALERTS.MONITORS.EDIT(monitor.uuid)}>Edit</a>
             </span>
         </div>
       </div>
 
-      <div className="row">
-        <div className="col-md-12">
+      <div className="fi-row">
+        <div className="fi-col-12">
           <h1>
             <MonitorStatusIndicator monitor={monitor} /> Monitor &quot;{monitor.name}&quot;
           </h1>
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-6">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Details" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Type</dt>
                 <dd><MonitorType type={monitor.type} /></dd>
                 <dt>Description</dt>
-                <dd>{monitor.description ? monitor.description : <span className="text-muted">n/a</span> }</dd>
+                <dd>{monitor.description ? monitor.description : <span className="fi-text-muted">n/a</span> }</dd>
                 <dt>Interval</dt>
                 <dd>{numeral(monitor.interval).format("0,0")} {monitor.interval === 1 ? "Minute" : "Minutes"}</dd>
                 <dt>Trigger Condition</dt>
@@ -141,12 +141,12 @@ export default function MonitorDetailsPage() {
           </div>
         </div>
 
-        <div className="col-6">
-          <div className="card">
-            <div className="card-body">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Metadata" />
 
-              <dl className="mb-0">
+              <dl className="fi-mb-0">
                 <dt>Created at</dt>
                 <dd title={moment(monitor.created_at).format()}>{moment(monitor.created_at).fromNow()}</dd>
                 <dt>Updated at</dt>
@@ -161,10 +161,10 @@ export default function MonitorDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Taps" />
 
               <MonitorTapsTable allTaps={taps} selectedTaps={monitor.taps} />
@@ -173,10 +173,10 @@ export default function MonitorDetailsPage() {
         </div>
       </div>
 
-      <div className="row mt-3">
-        <div className="col-12">
-          <div className="card">
-            <div className="card-body">
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Filters" />
 
               <AppliedFilterList
@@ -188,10 +188,10 @@ export default function MonitorDetailsPage() {
       </div>
 
       <WithPermission permission="alerts_view">
-        <div className="row mt-3">
-          <div className="col-12">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Detections Timeline" />
 
                 <MonitorDetectionsTimelineTable monitor={monitor} />

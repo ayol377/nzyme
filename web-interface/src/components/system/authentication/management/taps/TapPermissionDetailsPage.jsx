@@ -67,67 +67,67 @@ function TapPermissionDetailsPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-9">
+        <div className="fi-row">
+          <div className="fi-col-9">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
                 </li>
-                <li className="breadcrumb-item">Organizations</li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">Organizations</li>
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                     {organization.name}
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                     Tenants
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DETAILS(organization.id, tenant.id)}>
                   {tenant.name}
                   </a>
                 </li>
-                <li className="breadcrumb-item">
+                <li className="fi-breadcrumb-item">
                   <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.TAPS_PAGE(organization.id, tenant.id)}>
                     Taps
                   </a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">{tap.name}</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{tap.name}</li>
               </ol>
             </nav>
           </div>
 
-          <div className="col-md-3">
-            <span className="float-end">
-              <a className="btn btn-secondary"
+          <div className="fi-col-3">
+            <span className="fi-float-end">
+              <a className="fi-btn fi-btn-ghost"
                  href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.TAPS_PAGE(organization.id, tenant.id)}>
                 Back
               </a>{' '}
-              <a className="btn btn-primary" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.EDIT(organization.id, tenant.id, tap.uuid)}>
+              <a className="fi-btn fi-btn-light" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.EDIT(organization.id, tenant.id, tap.uuid)}>
                 Edit Tap
               </a>
             </span>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-12">
+        <div className="fi-row">
+          <div className="fi-col-12">
             <h1>Authentication and Configuration of Tap &quot;{tap.name}&quot;</h1>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Description" slim={true}/>
 
-                    <p className="mb-0">
+                    <p className="fi-mb-0">
                       {tap.description}
                     </p>
                   </div>
@@ -135,10 +135,10 @@ function TapPermissionDetailsPage() {
               </div>
             </div>
 
-            <div className="row mt-3">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+            <div className="fi-row fi-mt-3">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Tap Secret" slim={true}/>
 
                     <p>The tap secret is used to authenticate taps when they connect to nzyme. Every tap has a unique
@@ -152,11 +152,11 @@ function TapPermissionDetailsPage() {
             </div>
           </div>
 
-          <div className="col-md-4">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+          <div className="fi-col-4">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <CardTitleWithControls title="Delete Tap" slim={true}/>
 
                     <p>
@@ -165,7 +165,7 @@ function TapPermissionDetailsPage() {
                       removed.
                     </p>
 
-                    <button className="btn btn-sm btn-danger" onClick={deleteTap}>
+                    <button className="fi-btn fi-btn-sm fi-btn-danger" onClick={deleteTap}>
                       Delete Tap
                     </button>
                   </div>
@@ -174,26 +174,26 @@ function TapPermissionDetailsPage() {
             </div>
           </div>
 
-          <div className="row mt-3">
-            <div className="col-xl-12 col-xxl-6">
-              <div className="card">
-                <div className="card-body">
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-12 fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
                   <CardTitleWithControls title="Location" slim={true}/>
 
-                  <div className="alert alert-info">
+                  <div className="fi-note fi-note-info">
                     Note that latitude/longitude are configured using the <em>Edit Tap</em> button on this page
                     and location/floor are configured on the tenant location pages.
                   </div>
 
-                  <dl className="mb-0">
+                  <dl className="fi-mb-0">
                     <dt>Location</dt>
                     <dd>{tap.location_id && tap.location_name ?
                         <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.DETAILS(tap.organization_id, tap.tenant_id, tap.location_id)}>{tap.location_name}</a>
-                        : <span className="text-muted">n/a</span>}</dd>
+                        : <span className="fi-text-muted">n/a</span>}</dd>
                     <dt>Floor</dt>
                     <dd>{tap.location_id && tap.location_name && tap.floor_id && tap.floor_name ?
                         <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.FLOORS.DETAILS(tap.organization_id, tap.tenant_id, tap.location_id, tap.floor_id)}>{tap.floor_name}</a>
-                        : <span className="text-muted">n/a</span>}</dd>
+                        : <span className="fi-text-muted">n/a</span>}</dd>
                     <dt>Latitude, Longitude</dt>
                     <dd><LatitudeLongitude latitude={tap.latitude} longitude={tap.longitude} skipAccuracy={true} /></dd>
                   </dl>

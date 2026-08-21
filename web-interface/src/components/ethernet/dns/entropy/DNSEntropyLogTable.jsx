@@ -32,12 +32,12 @@ export default function DNSEntropyLogTable(props) {
   }
 
   if (data.logs.length === 0) {
-    return <div className="mb-0 alert alert-info">No outliers during selected time range.</div>
+    return <div className="fi-mb-0 fi-note fi-note-info">No outliers during selected time range.</div>
   }
 
   return (
       <React.Fragment>
-        <table className="table table-sm table-hover table-striped mb-4 mt-3">
+        <table className="fi-table fi-table-sm fi-mb-4 fi-mt-3">
           <thead>
           <tr>
             <th>Query</th>

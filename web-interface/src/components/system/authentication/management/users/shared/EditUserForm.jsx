@@ -44,33 +44,33 @@ function EditUserForm(props) {
 
   return (
       <form>
-        <div className="mb-3">
-          <div className="mb-3">
-            <label htmlFor="name" className="form-label">Full Name</label>
-            <input type="text" className="form-control" id="name"
+        <div className="fi-mb-3">
+          <div className="fi-mb-3">
+            <label htmlFor="name" className="fi-label">Full Name</label>
+            <input type="text" className="fi-input" id="name"
                    value={name} onChange={(e) => { updateValue(e, setName) }} />
-            <div className="form-text">The full name of the user.</div>
+            <div className="fi-help">The full name of the user.</div>
           </div>
 
-          <div className="mb-3">
-            <label htmlFor="email" className="form-label">Email Address / Username</label>
-            <input type="email" className="form-control" id="email"
+          <div className="fi-mb-3">
+            <label htmlFor="email" className="fi-label">Email Address / Username</label>
+            <input type="email" className="fi-input" id="email"
                    value={email} onChange={(e) => { updateValue(e, setEmail) }} />
-            <div className="form-text">
+            <div className="fi-help">
               The email address of the user. This is also the username.{' '}
               <InlineFormValidationMessage message={emailValidation} />
             </div>
           </div>
 
-          <div className="mb-3">
-            <div className="form-check">
-              <input className="form-check-input" type="checkbox" checked={disableMfa}
+          <div className="fi-mb-3">
+            <div className="fi-form-check">
+              <input className="fi-checkbox" type="checkbox" checked={disableMfa}
                      id="disable_mfa" onChange={(e) => setDisableMfa(e.target.checked)} />
-              <label className="form-check-label" htmlFor="disable_mfa">
+              <label className="fi-form-check-label" htmlFor="disable_mfa">
                 Disable Multi-Factor Authentication (MFA)
               </label>
 
-              <div className="form-text">
+              <div className="fi-help">
                 The user will not be able to use Multi-Factor Authentication (MFA) if this option is selected. Not
                 recommended.
               </div>
@@ -78,7 +78,7 @@ function EditUserForm(props) {
           </div>
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={submit} disabled={!formIsReady() || formSubmitting}>
+        <button className="fi-btn fi-btn-sm fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting}>
           {formSubmitting ? "Please wait ..." : submitText}
         </button>
 

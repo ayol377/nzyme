@@ -32,11 +32,11 @@ export default function Timeline({events, addressLastSeen, page, setPage, perPag
     };
     return (
       <>
-        <ul className="timeline-event-list timeline-event-list-single mt-2">
+        <ul className="timeline-event-list timeline-event-list-single fi-mt-2">
           <TimelineEvent event={statusOnly} />
         </ul>
 
-        <div className="alert alert-info mt-3 mb-0">No timeline events.</div>
+        <div className="fi-note fi-note-info fi-mt-3 fi-mb-0">No timeline events.</div>
       </>
     );
 
@@ -52,13 +52,13 @@ export default function Timeline({events, addressLastSeen, page, setPage, perPag
           <strong>Total Events:</strong> {numeral(events.total).format('0,0')}
         </span>
 
-        <span className="pull-right text-muted">
+        <span className="fi-float-end fi-text-muted">
           Events are calculated every 5 minutes. Event retention time
           is {numeral(events.retention_days).format('0,0')} days.
         </span>
       </div>
 
-      <ul className="timeline-event-list mb-4">
+      <ul className="timeline-event-list fi-mb-4">
         {displayEvents.map((event, i) => (
           <TimelineEvent key={i} event={event} />
         ))}

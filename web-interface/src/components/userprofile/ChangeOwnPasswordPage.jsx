@@ -40,11 +40,11 @@ function ChangeOwnPasswordPage() {
   const toggleMaskCurrent = function() {
     if (maskedCurrent) {
       // Unmask password.
-      maskCurrent.current.classList.remove('text-muted');
+      maskCurrent.current.classList.remove('fi-text-muted');
       setMaskedCurrent(false);
     } else {
       // Mask password.
-      maskCurrent.current.classList.add('text-muted');
+      maskCurrent.current.classList.add('fi-text-muted');
       setMaskedCurrent(true);
     }
   }
@@ -52,11 +52,11 @@ function ChangeOwnPasswordPage() {
   const toggleMaskNew = function() {
     if (maskedNew) {
       // Unmask password.
-      maskNew.current.classList.remove('text-muted');
+      maskNew.current.classList.remove('fi-text-muted');
       setMaskedNew(false);
     } else {
       // Mask password.
-      maskNew.current.classList.add('text-muted');
+      maskNew.current.classList.add('fi-text-muted');
       setMaskedNew(true);
     }
   }
@@ -87,60 +87,60 @@ function ChangeOwnPasswordPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-8">
+        <div className="fi-row">
+          <div className="fi-col-8">
             <nav aria-label="breadcrumb">
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item">
                   <a href={Routes.USERPROFILE.PROFILE}>Your Profile</a>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">Change your password</li>
+                <li className="fi-breadcrumb-item active" aria-current="page">Change your password</li>
               </ol>
             </nav>
           </div>
         </div>
 
-        <div className="row">
-          <div className="col-md-8">
-            <div className="row">
-              <div className="col-md-12">
-                <div className="card">
-                  <div className="card-body">
+        <div className="fi-row">
+          <div className="fi-col-8">
+            <div className="fi-row">
+              <div className="fi-col-12">
+                <div className="fi-card">
+                  <div className="fi-card-body">
                     <h3>Change your password</h3>
 
                     <form>
-                      <div className="mb-3">
-                        <label htmlFor="currentPassword" className="form-label">Current Password</label>
+                      <div className="fi-mb-3">
+                        <label htmlFor="currentPassword" className="fi-label">Current Password</label>
                         <div style={{display: "block"}}>
-                          <input type={maskedCurrent ? "password" : "input"} className="form-control" id="currentPassword" aria-describedby="currentPassword"
+                          <input type={maskedCurrent ? "password" : "input"} className="fi-input" id="currentPassword" aria-describedby="currentPassword"
                                  value={currentPassword} onChange={(e) => { updateValue(e, setCurrentPassword) }}
                                  style={{width: "100%", display: "inline-block"}} />
-                          <i className="fa fa-eye text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMaskCurrent} ref={maskCurrent}></i>
+                          <i className="fa fa-eye fi-text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMaskCurrent} ref={maskCurrent}></i>
                         </div>
-                        <div className="form-text">
+                        <div className="fi-help">
                           Your current password
                         </div>
                       </div>
 
-                      <div className="mb-3">
-                        <label htmlFor="password" className="form-label">New Password</label>
+                      <div className="fi-mb-3">
+                        <label htmlFor="password" className="fi-label">New Password</label>
                         <div style={{display: "block"}}>
-                          <input type={maskedNew ? "password" : "input"} className="form-control" id="password" aria-describedby="password"
+                          <input type={maskedNew ? "password" : "input"} className="fi-input" id="password" aria-describedby="password"
                                  autoComplete="new-password" value={newPassword} onChange={(e) => { updateValue(e, setNewPassword) }}
                                  style={{width: "100%", display: "inline-block"}} />
-                          <i className="fa fa-eye text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMaskNew} ref={maskNew}></i>
+                          <i className="fa fa-eye fi-text-muted" style={{marginLeft: -30, cursor: "pointer"}} onClick={toggleMaskNew} ref={maskNew}></i>
                         </div>
-                        <div className="form-text">
+                        <div className="fi-help">
                           Your new password{' '}
                           <InlineFormValidationMessage message={passwordValidation} />
                         </div>
                       </div>
 
-                      <div className="alert alert-info">
+                      <div className="fi-note fi-note-info">
                         You will be logged out and prompted to log in again after changing your password.
                       </div>
 
-                      <button className="btn btn-sm btn-primary" onClick={onSubmit} disabled={!formIsReady() || formSubmitting}>
+                      <button className="fi-btn fi-btn-sm fi-btn-light" onClick={onSubmit} disabled={!formIsReady() || formSubmitting}>
                         {formSubmitting ? "Please wait ..." : "Change Password"}
                       </button>
 

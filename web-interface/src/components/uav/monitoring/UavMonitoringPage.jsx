@@ -12,20 +12,20 @@ export default function UavMonitoringPage() {
 
   return (
       <React.Fragment>
-        <div className="row">
-          <div className="col-md-10">
+        <div className="fi-row">
+          <div className="fi-col-10">
             <h1>Unmanned Aerial Vehicle (UAV) Monitoring</h1>
           </div>
 
-          <div className="col-md-2 text-end">
-            <a href="https://go.nzyme.org/uav-monitoring" className="btn btn-secondary">Help</a>
+          <div className="fi-col-2 fi-text-end">
+            <a href="https://go.nzyme.org/uav-monitoring" className="fi-btn fi-btn-ghost">Help</a>
           </div>
         </div>
 
-        <div className="row mt-3">
-          <div className="col-xl-12 col-xxl-6">
-            <div className="card">
-              <div className="card-body">
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12 fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
                 <CardTitleWithControls title="Alert Settings" />
 
                 <UavAlertSettings organizationId={organizationId} tenantId={tenantId} />

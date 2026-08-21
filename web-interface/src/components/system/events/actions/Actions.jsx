@@ -24,7 +24,7 @@ function Actions() {
                       page={page}
                       setPage={setPage} />
 
-        <a className="btn btn-secondary btn-sm" href={ApiRoutes.SYSTEM.EVENTS.ACTIONS.CREATE}>
+        <a className="fi-btn fi-btn-ghost fi-btn-sm" href={ApiRoutes.SYSTEM.EVENTS.ACTIONS.CREATE}>
           Create Action
         </a>
       </React.Fragment>

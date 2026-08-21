@@ -6,7 +6,7 @@ export default function ETLD(props) {
   const etld = props.etld;
 
   if (!etld) {
-    return <span className="text-muted">n/a</span>
+    return <span className="fi-text-muted">n/a</span>
   }
 
   return <span title={etld}>{truncate(etld, 50, false)}</span>

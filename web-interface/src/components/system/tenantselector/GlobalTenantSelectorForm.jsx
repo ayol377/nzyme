@@ -6,6 +6,7 @@ import OrganizationSelector from "../../shared/OrganizationSelector";
 import RefreshGears from "../../misc/RefreshGears";
 import TenantSelector from "../../shared/TenantSelector";
 import Store from "../../../util/Store";
+import { Field } from "../../../ds-ext";
 
 const authenticationManagementService = new AuthenticationManagementService();
 
@@ -102,19 +103,17 @@ export default function GlobalTenantSelectorForm(props) {
     // Superadmin. Let user select any organization and any tenant.
     return (
       <React.Fragment>
-        <label className="form-label">Organization</label>
+        <Field label="Organization">
+          <OrganizationSelector organization={organization}
+                                setOrganization={setOrganization}
+                                organizations={organizations} />
+        </Field>
 
-        <OrganizationSelector organization={organization}
-                              setOrganization={setOrganization}
-                              organizations={organizations} />
-
-        <label className="form-label">
-          Tenant {tenantsLoading ? <RefreshGears /> : null}
-        </label>
-
-        <TenantSelector tenant={tenant}
-                        setTenant={setTenant}
-                        tenants={tenants} />
+        <Field label={<React.Fragment>Tenant {tenantsLoading ? <RefreshGears /> : null}</React.Fragment>}>
+          <TenantSelector tenant={tenant}
+                          setTenant={setTenant}
+                          tenants={tenants} />
+        </Field>
       </React.Fragment>
     )
   }
@@ -123,11 +122,11 @@ export default function GlobalTenantSelectorForm(props) {
     // Org admin. Let user select any tenant of their organization.
     return (
       <React.Fragment>
-        <label className="form-label">Tenant</label>
-
-        <TenantSelector tenant={tenant}
-                        setTenant={setTenant}
-                        tenants={tenants} />
+        <Field label="Tenant">
+          <TenantSelector tenant={tenant}
+                          setTenant={setTenant}
+                          tenants={tenants} />
+        </Field>
       </React.Fragment>
     )
   }

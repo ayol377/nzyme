@@ -8,7 +8,7 @@ export default function UavInactiveWarning(props) {
     return null;
   }
 
-  return <div className="alert alert-info mt-3">
+  return <div className="fi-note fi-note-info fi-mt-3">
     This UAV has not been observed recently. Make sure to check timestamps.
   </div>
 

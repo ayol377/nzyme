@@ -1,0 +1,479 @@
+/* ─────────────────────────────────────────────────────────────
+   Component layer for markup ported from Bootstrap.
+
+   These carry the shapes the application already renders — a card
+   with a body, a breadcrumb trail, a badge, a modal, an accordion —
+   restated in the design system's vocabulary. Class names are
+   fi-prefixed so nothing reads as Bootstrap any more.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Card → glass panel ─────────────────────────────────────── */
+
+.fi-card {
+  background: var(--fi-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight), 0 18px 40px rgba(0, 0, 0, 0.32);
+  min-width: 0;
+}
+.fi-card-body { padding: var(--fi-space-4); min-width: 0; }
+.fi-card-body > :last-child { margin-bottom: 0; }
+.fi-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fi-text-sm);
+  font-weight: 500;
+  color: var(--fi-text);
+  margin: 0 0 var(--fi-space-3);
+}
+.fi-card-title::before {
+  content: '';
+  width: 3px;
+  height: 11px;
+  background: var(--fi-danger);
+  border-radius: 1px;
+  flex: none;
+}
+/* An option control parked on the title row. */
+.fi-card-title-option { margin-left: auto; font-weight: 400; font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+.fi-card-title-option::before { content: none; }
+.fi-card-number {
+  font-family: var(--fi-font-num);
+  font-size: var(--fi-text-num);
+  font-weight: var(--fi-num-weight);
+  letter-spacing: var(--fi-num-tracking);
+  color: var(--fi-text);
+  line-height: 1.15;
+}
+
+/* ── Buttons, as classes ────────────────────────────────────── */
+
+.fi-btn-light {
+  background: linear-gradient(180deg, #ffffff, var(--fi-light-pill));
+  color: var(--fi-light-pill-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.fi-btn-ghost {
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  color: var(--fi-text-dim);
+  box-shadow: var(--fi-glass-highlight);
+}
+.fi-btn-ghost:hover { color: var(--fi-text); background: var(--fi-sheen-hover); }
+.fi-btn-text { background: transparent; color: var(--fi-text-dim); padding: 6px 4px; }
+.fi-btn-text:hover { color: var(--fi-text); }
+.fi-btn-link { background: transparent; color: var(--fi-text); padding: 6px 4px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Destructive and affirmative actions are the two places a control
+   is allowed to carry colour. */
+.fi-btn-danger {
+  background: color-mix(in srgb, var(--fi-danger) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fi-danger) 45%, transparent);
+  color: var(--fi-danger);
+}
+.fi-btn-danger:hover { background: color-mix(in srgb, var(--fi-danger) 26%, transparent); }
+.fi-btn-ok {
+  background: color-mix(in srgb, var(--fi-ok) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fi-ok) 40%, transparent);
+  color: var(--fi-ok);
+}
+.fi-btn-ok:hover { background: color-mix(in srgb, var(--fi-ok) 24%, transparent); }
+.fi-btn-warn {
+  background: color-mix(in srgb, var(--fi-warn) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fi-warn) 40%, transparent);
+  color: var(--fi-warn);
+}
+
+.fi-btn-sm { padding: 3px 10px; font-size: var(--fi-text-xs); }
+.fi-btn-block { width: 100%; justify-content: center; }
+.fi-btn-group { display: inline-flex; gap: var(--fi-space-1); flex-wrap: wrap; }
+
+/* Anchors styled as buttons need the base rules too. */
+a.fi-btn { text-decoration: none; }
+a.fi-btn:hover { text-decoration: none; }
+
+/* Dismiss control (was btn-close) */
+.fi-btn-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fi-text-faint);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 5px;
+}
+.fi-btn-close::before { content: '\00d7'; }
+.fi-btn-close:hover { color: var(--fi-text); }
+
+/* ── Alerts, as classes ─────────────────────────────────────── */
+
+.fi-note {
+  display: block;
+  border-radius: var(--fi-radius);
+  padding: 10px 13px 10px 16px;
+  font-size: var(--fi-text-sm);
+  color: var(--fi-text-dim);
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  border-left: 3px solid var(--fi-text-faint);
+  box-shadow: var(--fi-glass-highlight);
+}
+.fi-note > :last-child { margin-bottom: 0; }
+.fi-note > :first-child { margin-top: 0; }
+.fi-note-info { border-left-color: var(--fi-text-faint); }
+.fi-note-ok { border-left-color: var(--fi-ok); }
+.fi-note-warn { border-left-color: var(--fi-warn); }
+.fi-note-danger { border-left-color: var(--fi-danger); }
+.fi-note-primary { border-left-color: var(--fi-text-dim); }
+.fi-note a { color: var(--fi-text); }
+
+/* ── Badges ─────────────────────────────────────────────────── */
+
+.fi-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fi-text-2xs);
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: var(--fi-radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--fi-text-dim);
+  white-space: nowrap;
+}
+.fi-badge-ok { background: color-mix(in srgb, var(--fi-ok) 82%, #000); color: #04150f; }
+.fi-badge-warn { background: color-mix(in srgb, var(--fi-warn) 86%, #000); color: #17100a; }
+.fi-badge-danger { background: var(--fi-danger); color: #fff; }
+.fi-badge-neutral { background: rgba(255, 255, 255, 0.14); color: var(--fi-text-dim); }
+/* The one deliberately loud state the console already had. */
+.fi-badge-critical {
+  background: var(--fi-danger);
+  color: #fff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--fi-danger) 55%, transparent);
+}
+
+/* ── Breadcrumbs ────────────────────────────────────────────── */
+
+.fi-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 var(--fi-space-3);
+  padding: 0;
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+}
+.fi-breadcrumb-item { display: inline-flex; align-items: center; gap: 6px; }
+.fi-breadcrumb-item + .fi-breadcrumb-item::before { content: '/'; opacity: 0.45; }
+.fi-breadcrumb-item a { color: var(--fi-text-faint); }
+.fi-breadcrumb-item a:hover { color: var(--fi-text-dim); text-decoration: none; }
+.fi-breadcrumb-item.fi-active { color: var(--fi-text-dim); }
+
+/* ── Tables ─────────────────────────────────────────────────── */
+
+.fi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fi-text-sm);
+}
+.fi-table th {
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  font-weight: 400;
+  color: var(--fi-text-faint);
+  text-align: left;
+  padding: 0 10px 7px;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.fi-table td {
+  padding: 7px 10px;
+  border-top: 1px solid var(--fi-line);
+  color: var(--fi-text-dim);
+  vertical-align: top;
+}
+.fi-table tbody tr:hover td { background: rgba(255, 255, 255, 0.022); color: var(--fi-text); }
+.fi-table-sm td { padding: 4px 8px; }
+.fi-table-sm th { padding: 0 8px 6px; }
+.fi-table-scroll { overflow-x: auto; }
+/* A full-width heading row inside a table body. */
+.fi-table-span-heading td, td.fi-table-span-heading {
+  color: var(--fi-text);
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* ── Lists ──────────────────────────────────────────────────── */
+
+.fi-list { list-style: none; margin: 0; padding: 0; }
+.fi-list-item {
+  display: block;
+  padding: 8px 0;
+  border-top: 1px solid var(--fi-line);
+  color: var(--fi-text-dim);
+  font-size: var(--fi-text-sm);
+}
+.fi-list-item:first-child { border-top: 0; }
+a.fi-list-item:hover { color: var(--fi-text); text-decoration: none; }
+
+/* ── Section tabs (was nav nav-tabs) ────────────────────────── */
+
+.fi-tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--fi-space-4);
+  list-style: none;
+  margin: 0 0 var(--fi-space-4);
+  padding: 0;
+  border-bottom: 1px solid var(--fi-line);
+  overflow-x: auto;
+}
+.fi-tabs-nav .fi-nav-item { flex: none; }
+.fi-tabs-nav .fi-tab-link {
+  display: block;
+  padding: 0 0 9px;
+  color: var(--fi-text-faint);
+  font-size: var(--fi-text-sm);
+  white-space: nowrap;
+  position: relative;
+}
+.fi-tabs-nav .fi-tab-link:hover { color: var(--fi-text-dim); text-decoration: none; }
+.fi-tabs-nav .fi-tab-link.fi-active { color: var(--fi-text); }
+.fi-tabs-nav .fi-tab-link.fi-active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: var(--fi-text);
+}
+
+/* ── Pagination (markup form) ───────────────────────────────── */
+
+.fi-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  list-style: none;
+  margin: var(--fi-space-4) 0 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.fi-page-item { display: inline-flex; }
+.fi-page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--fi-radius-pill);
+  font-family: var(--fi-font-mono);
+  font-size: var(--fi-text-2xs);
+  color: var(--fi-text-faint);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+.fi-page-link:hover { color: var(--fi-text); background: rgba(255, 255, 255, 0.06); text-decoration: none; }
+.fi-page-item.fi-active .fi-page-link {
+  background: var(--fi-light-pill);
+  color: var(--fi-light-pill-ink);
+  font-weight: 600;
+}
+.fi-page-item.fi-disabled .fi-page-link { opacity: 0.3; pointer-events: none; }
+
+/* ── Accordion ──────────────────────────────────────────────── */
+
+.fi-accordion { display: flex; flex-direction: column; gap: var(--fi-space-2); }
+.fi-accordion-item {
+  background: var(--fi-sheen);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight);
+  overflow: hidden;
+}
+.fi-accordion-header { margin: 0; }
+.fi-accordion-button {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--fi-text);
+  font-family: var(--fi-font);
+  font-size: var(--fi-text-sm);
+  padding: 10px 13px;
+  cursor: pointer;
+}
+.fi-accordion-button:hover { background: rgba(255, 255, 255, 0.04); }
+.fi-accordion-body { padding: 0 13px 13px; color: var(--fi-text-dim); font-size: var(--fi-text-sm); }
+.fi-accordion-icon { margin-left: auto; color: var(--fi-text-faint); font-size: 10px; }
+
+/* ── Dialogs written in the old modal shape ─────────────────── */
+
+.fi-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(3, 5, 9, 0.72);
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+  padding: 6vh var(--fi-space-4) var(--fi-space-4);
+}
+.fi-dialog-panel { width: 100%; max-width: 560px; margin: 0 auto; }
+.fi-dialog-panel-lg { max-width: 900px; }
+.fi-dialog-centered { display: flex; align-items: center; min-height: 88vh; }
+.fi-dialog-scrollable .fi-dialog-body { max-height: 62vh; overflow-y: auto; }
+.fi-dialog-content {
+  background: linear-gradient(150deg, rgba(34, 48, 76, 0.72), rgba(8, 12, 22, 0.86));
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight), 0 30px 80px rgba(0, 0, 0, 0.6);
+  width: 100%;
+}
+.fi-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fi-space-3);
+  padding: var(--fi-space-4) var(--fi-space-5);
+  border-bottom: 1px solid var(--fi-line);
+}
+.fi-dialog-title { margin: 0; font-size: var(--fi-text-md); font-weight: 500; color: var(--fi-text); }
+.fi-dialog-body { padding: var(--fi-space-5); }
+.fi-dialog-body > :last-child { margin-bottom: 0; }
+.fi-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fi-space-2);
+  padding: var(--fi-space-4) var(--fi-space-5);
+  border-top: 1px solid var(--fi-line);
+}
+.fi-dialog-backdrop { display: none; }
+
+/* ── Form odds and ends ─────────────────────────────────────── */
+
+.fi-form-check { display: inline-flex; align-items: flex-start; gap: 8px; font-size: var(--fi-text-sm); color: var(--fi-text-dim); }
+.fi-form-check-inline { margin-right: var(--fi-space-4); }
+.fi-form-check-label { cursor: pointer; }
+.fi-input-sm { padding: 4px 9px; font-size: var(--fi-text-xs); }
+.fi-col-form-label { color: var(--fi-text-dim); font-size: var(--fi-text-xs); padding-top: 8px; }
+.fi-inline-help { font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
+
+/* ── State classes carried over from the old markup ─────────────
+   The codemod deliberately left `active`, `show`, `collapse` and
+   `disabled` alone: they are toggled by application logic, not by
+   styling. These rules give them meaning again. */
+
+.fi-breadcrumb-item.active { color: var(--fi-text-dim); font-weight: 500; }
+.fi-breadcrumb-item.active a { color: var(--fi-text-dim); }
+
+.fi-tab-link.active { color: var(--fi-text); }
+.fi-tab-link.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: var(--fi-text);
+}
+
+.fi-page-item.active .fi-page-link {
+  background: var(--fi-light-pill);
+  color: var(--fi-light-pill-ink);
+  font-weight: 600;
+}
+.fi-page-item.disabled .fi-page-link { opacity: 0.3; pointer-events: none; }
+
+.fi-menu-item.active { background: var(--fi-light-pill); color: var(--fi-light-pill-ink); }
+.fi-list-item.active { color: var(--fi-text); }
+
+/* Disclosure state. Bootstrap's plugin used to do this; the markup
+   still carries the classes, and the components toggle `show`. */
+.collapse:not(.show) { display: none; }
+.collapsing { transition: none !important; }
+
+/* `fade` was a Bootstrap transition hook; keep it inert. */
+.fade { opacity: 1; }
+
+.fi-menu-end { right: 0; left: auto; }
+.fi-btn-disabled { cursor: not-allowed; opacity: 0.45; }
+.fi-dropdown-headline .fi-menu { font-size: var(--fi-text-sm); }
+
+/* Switch — the form-switch shape, driven by the checkbox itself. */
+.fi-form-switch input.fi-checkbox {
+  width: 32px;
+  height: 18px;
+  border-radius: var(--fi-radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  position: relative;
+  display: inline-block;
+}
+.fi-form-switch input.fi-checkbox::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fi-text-dim);
+  transition: left 0.18s ease, background 0.18s ease;
+}
+.fi-form-switch input.fi-checkbox:checked { background: var(--fi-light-pill); }
+.fi-form-switch input.fi-checkbox:checked::after { left: 16px; background: var(--fi-light-pill-ink); transform: translateY(-50%); }
+
+.border-top { border-top: 1px solid var(--fi-line); }
+
+/* ── Panel header with controls ─────────────────────────────────
+   The console's standard card header: a titled row with quiet
+   icon actions (time range, help, navigate, refresh) parked on
+   the right. The title carries the design system's red tick; the
+   actions stay colorless. */
+
+.fi-cardhead { margin-bottom: var(--fi-space-3); }
+.fi-cardhead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fi-space-3);
+}
+.fi-cardhead-row .fi-card-title { margin: 0; min-width: 0; }
+.fi-cardhead-row .fi-card-title small {
+  font-size: var(--fi-text-2xs);
+  font-weight: 400;
+  color: var(--fi-text-faint);
+  margin-left: 4px;
+}
+.fi-cardhead-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.fi-cardhead-action {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fi-text-faint);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  padding: 5px 6px;
+  border-radius: var(--fi-radius-pill);
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.fi-cardhead-action:hover { color: var(--fi-text); background: rgba(255, 255, 255, 0.07); text-decoration: none; }
+.fi-cardhead-action:disabled { opacity: 0.35; cursor: not-allowed; }
