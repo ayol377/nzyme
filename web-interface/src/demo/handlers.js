@@ -10,7 +10,7 @@
 import {
   ORGANIZATION, TENANT, USER, BRANDING, LOCATIONS, TAPS, SSIDS, BSSIDS,
   CLIENTS, ASSETS, ALERTS, TOTALS, PUBLIC_DASHBOARDS, publicDashboardPayload,
-  monitoredNetworkClients, publicWifiPayload, publicTrafficMapPayload,
+  monitoredNetworkClients, publicWifiPayload, publicTrafficMapPayload, vlanSummaries,
   trafficMap, series, iso, minutesAgo, hoursAgo, daysAgo, NOW
 } from './world'
 import { makeRandom, vendorFor } from './rng'
@@ -218,6 +218,8 @@ export const ROUTES = [
     return { clients: paginate(list, params).map(clientResponse), total: list.length }
   }],
   ['GET', /^\/dot11\/clients\/histogram/, () => ({ values: series('dot11-clients', 48, 340, 160) })],
+  ['GET', /^\/ethernet\/vlans$/, () => vlanSummaries()],
+
   ['GET', /^\/dot11\/monitoring\/clients$/, (m, params) => {
     const { networks, rows } = monitoredNetworkClients()
     const scoped = params.network_id

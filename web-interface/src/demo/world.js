@@ -719,3 +719,46 @@ export function publicTrafficMapPayload (share) {
     }
   }
 }
+
+
+/**
+ * VLANs seen on the wire. Matches `/api/ethernet/vlans`.
+ *
+ * The untagged row is deliberately present and large: on a trunk mirror the
+ * native VLAN arrives without a tag, and that is worth seeing rather than
+ * folding into an "other" bucket.
+ */
+export function vlanSummaries () {
+  const defs = [
+    { id: null, share: 0.11 },
+    { id: 20, share: 0.31 },
+    { id: 21, share: 0.24 },
+    { id: 30, share: 0.19 },
+    { id: 100, share: 0.08 },
+    { id: 11, share: 0.04 },
+    { id: 200, share: 0.02 },
+    { id: 10, share: 0.01 }
+  ]
+
+  const total = 41_800_000_000
+
+  const vlans = defs.map((d) => {
+    const r = makeRandom(`vlan-${d.id === null ? 'untagged' : d.id}`)
+    return {
+      vlan_id: d.id,
+      bytes_total: Math.round(total * d.share),
+      session_count: r.int(400, 68_000),
+      internal_addresses: r.int(2, 140),
+      external_destinations: r.int(4, 900),
+      first_seen: hoursAgo(r.int(18, 24)),
+      last_seen: minutesAgo(r.int(0, 4))
+    }
+  }).sort((a, b) => b.bytes_total - a.bytes_total)
+
+  return {
+    total: vlans.length,
+    tagged_traffic_seen: vlans.some((v) => v.vlan_id !== null),
+    bytes_total: vlans.reduce((sum, v) => sum + v.bytes_total, 0),
+    vlans
+  }
+}

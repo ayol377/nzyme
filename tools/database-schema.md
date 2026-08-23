@@ -12,7 +12,7 @@ regenerate it, rather than reading the migrations by eye.
 
 - changeSet '22': tables from db/quartz.sql are not resolved here
 
-## Tables (86)
+## Tables (87)
 
 ### arp_packets
 
@@ -33,6 +33,7 @@ regenerate it, rather than reading the migrations by eye.
 | `size` | integer | no |
 | `timestamp` | timestamp with time zone | no |
 | `created_at` | timestamp with time zone | no |
+| `vlan_id` | integer | yes |
 
 ### assets
 
@@ -863,6 +864,7 @@ regenerate it, rather than reading the migrations by eye.
 | `bytes_tx_count` | bigint | yes |
 | `tags` | jsonb | yes |
 | `untimed_session_key` | varchar(64) | yes |
+| `vlan_id` | integer | yes |
 
 ### l4_statistics
 
@@ -1098,6 +1100,27 @@ regenerate it, rather than reading the migrations by eye.
 | `created_at` | timestamp with time zone | no |
 | `probe_interface` | text | no |
 | `probe_mac` | text | no |
+
+### public_dashboard_shares
+
+| Column | Type | Null |
+| ------ | ---- | ---- |
+| `id` | bigint | no |
+| `uuid` | uuid | no |
+| `share_token` | varchar(64) | no |
+| `organization_id` | uuid | no |
+| `tenant_id` | uuid | no |
+| `dashboard_type` | varchar(32) | no |
+| `title` | text | no |
+| `subtitle` | text | yes |
+| `tap_uuids` | text | yes |
+| `include_identities` | boolean | no |
+| `enabled` | boolean | no |
+| `expires_at` | timestamp with time zone | yes |
+| `last_accessed_at` | timestamp with time zone | yes |
+| `created_by` | uuid | yes |
+| `created_at` | timestamp with time zone | no |
+| `updated_at` | timestamp with time zone | no |
 
 ### registry
 

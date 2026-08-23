@@ -65,6 +65,11 @@ function Sidebar(props) {
                 href={ApiRoutes.ETHERNET.TRAFFIC_MAP}
                 title="Traffic Map"
                 icon={<i className="fa-solid fa-earth-americas"/>}/>
+
+            <NavigationLink
+                href={ApiRoutes.ETHERNET.VLANS}
+                title="VLANs"
+                icon={<i className="fa-solid fa-layer-group"/>}/>
             <NavigationLink
                 href={ApiRoutes.ETHERNET.DNS.INDEX}
                 title="DNS"

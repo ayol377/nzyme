@@ -8736,10 +8736,27 @@
             </column>
         </addColumn>
 
-        <createIndex tableName="l4_sessions" indexName="l4_sessions_vlan_lookup">
-            <column name="vlan_id" />
-            <column name="most_recent_segment_time" />
-        </createIndex>
+    </changeSet>
+
+    <!--
+      Built CONCURRENTLY and in its own changeset on purpose.
+
+      A plain CREATE INDEX takes an ACCESS EXCLUSIVE lock for the whole build.
+      l4_sessions is the largest table in the schema and is being written to
+      continuously by report ingest, so on a populated node that lock would
+      stall every tap report until the index finished. CONCURRENTLY trades a
+      slower build for not blocking writes, and cannot run inside a
+      transaction, hence runInTransaction="false".
+
+      If it fails part way, Postgres leaves an INVALID index behind. Drop it
+      and re-run rather than leaving it in place:
+        DROP INDEX IF EXISTS l4_sessions_vlan_lookup;
+    -->
+    <changeSet id="add_vlan_id_index_concurrently" author="ayaal" runInTransaction="false">
+        <sql>
+            CREATE INDEX CONCURRENTLY IF NOT EXISTS l4_sessions_vlan_lookup
+            ON l4_sessions (vlan_id, most_recent_segment_time);
+        </sql>
     </changeSet>
 
 </databaseChangeLog>

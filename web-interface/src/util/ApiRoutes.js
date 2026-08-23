@@ -157,6 +157,7 @@ const ApiRoutes = {
       }
     },
     TRAFFIC_MAP: '/ethernet/trafficmap',
+    VLANS: '/ethernet/vlans',
     ASSETS: {
       INDEX: '/ethernet/assets',
       DETAILS: uuid => `/ethernet/assets/${uuid}`,

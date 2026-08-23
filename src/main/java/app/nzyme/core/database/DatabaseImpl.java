@@ -20,6 +20,7 @@ import app.nzyme.core.distributed.database.metrics.TimerSnapshotMapper;
 import app.nzyme.core.distributed.messaging.postgres.PostgresMessageEntryMapper;
 import app.nzyme.core.distributed.tasksqueue.postgres.PostgresTasksQueueEntryMapper;
 import app.nzyme.core.dot11.db.*;
+import app.nzyme.core.ethernet.vlan.db.VlanSummaryMapper;
 import app.nzyme.core.publicdashboards.db.PublicDashboardShareMapper;
 import app.nzyme.core.dot11.db.monitoring.*;
 import app.nzyme.core.dot11.db.monitoring.probereq.MonitoredProbeRequestEntryMapper;
@@ -150,6 +151,7 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new MonitoredNetworkClientCountMapper())
                 .registerRowMapper(new MonitoredNetworkClientMapper())
                 .registerRowMapper(new PublicDashboardShareMapper())
+                .registerRowMapper(new VlanSummaryMapper())
                 .registerRowMapper(new DisconnectedClientDetailsMapper())
                 .registerRowMapper(new ClientHistogramEntryMapper())
                 .registerRowMapper(new ClientActivityHistogramEntryMapper())
