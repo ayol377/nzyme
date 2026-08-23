@@ -13,7 +13,7 @@ import LoadingSpinner from '../../../misc/LoadingSpinner'
 import { countryName } from '../../../../util/CountryNames'
 import { countryCentroid } from '../../../../util/CountryCentroids'
 import { hasLandNear } from './landPresence'
-import { projectToCell, CELL_SIZE } from './projection'
+import { projectToCell, projectToMapPercent, CELL_SIZE } from './projection'
 import {
   WorldDotMap, RankTable, BucketLegend, Stat, Alert, Table, Th, Td, EmptyState
 } from '../../../../ds-ext'
@@ -54,6 +54,7 @@ export default function TrafficMapPage () {
 
   const [timeRange, setTimeRange] = useState(Presets.RELATIVE_HOURS_24)
   const [trafficMap, setTrafficMap] = useState(null)
+  const [hovered, setHovered] = useState(null)
 
   useEffect(() => {
     enableTapSelector(tapContext)
@@ -114,6 +115,18 @@ export default function TrafficMapPage () {
       .filter((c) => !hasLandNear(c.longitude, c.latitude))
       .map((c) => ({ ...c, at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS) }))
 
+    /* Every located country gets an invisible hit target on the map's own
+       lattice. The dots the map draws are a rasterised field rather than one
+       shape per country, so there is nothing under the cursor to hover; this
+       supplies it. */
+    const targets = located
+      .map((c) => ({
+        ...c,
+        at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS),
+        pct: projectToMapPercent(c.longitude, c.latitude, MAP_COLS, MAP_ROWS)
+      }))
+      .filter((c) => c.at && c.pct)
+
     const hotspots = mappable.map((c) => ({
       lon: c.longitude,
       lat: c.latitude,
@@ -144,6 +157,48 @@ export default function TrafficMapPage () {
                                    hotspots={hotspots}
                                    cols={MAP_COLS}
                                    rows={MAP_ROWS} />
+
+                      {/* Hit targets and the ring for whichever is hovered. */}
+                      <svg className="fi-tm-map-hit"
+                           viewBox={`0 0 ${MAP_COLS * CELL_SIZE} ${MAP_ROWS * CELL_SIZE}`}
+                           onMouseLeave={() => setHovered(null)}>
+                        {targets.map((c) => (
+                          <g key={c.country_code}>
+                            {hovered && hovered.country_code === c.country_code && (
+                              <circle className="fi-tm-ring"
+                                      cx={c.at.cx}
+                                      cy={c.at.cy}
+                                      r={14}
+                                      fill="none"
+                                      stroke={RAMP[Math.min(RAMP.length - 1,
+                                        Math.floor(strengthFor(c.bytes, maxBytes) * RAMP.length))]}
+                                      strokeWidth={1.5} />
+                            )}
+
+                            <circle cx={c.at.cx}
+                                    cy={c.at.cy}
+                                    r={16}
+                                    fill="transparent"
+                                    onMouseEnter={() => setHovered(c)} />
+                          </g>
+                        ))}
+                      </svg>
+
+                      {hovered && (
+                        <div className="fi-tm-tip"
+                             style={{ left: `${hovered.pct.x}%`, top: `${hovered.pct.y}%` }}>
+                          <span className="fi-tm-tip-name">
+                            {countryName(hovered.country_code)}
+                          </span>
+                          {hovered.city && (
+                            <span className="fi-tm-tip-city">{hovered.city}</span>
+                          )}
+                          <span className="fi-tm-tip-value">{bytes(hovered.bytes)}</span>
+                          <span className="fi-tm-tip-meta">
+                            {numeral(hovered.sessions).format('0,0')} session{hovered.sessions === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                      )}
 
                       {pinned.some((c) => c.at) && (
                         <svg className="fi-tm-map-added"
