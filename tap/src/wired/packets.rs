@@ -25,12 +25,15 @@ pub struct EthernetPacket {
     pub destination_mac: String,
     pub data: Vec<u8>,
     pub packet_type: EtherType,
+    /// 802.1Q VLAN the frame was tagged with, or None if it arrived untagged.
+    pub vlan_id: Option<u16>,
     pub size: u32,
     pub timestamp: DateTime<Utc>
 }
 
 #[derive(Debug)]
 pub struct ArpPacket {
+    pub vlan_id: Option<u16>,
     pub ethernet_source_mac: String,
     pub ethernet_destination_mac: String,
     pub hardware_type: HardwareType,
@@ -56,6 +59,8 @@ pub struct IPv4Packet {
     pub ip_tos: u8,
     pub df: bool,
     pub protocol: u8,
+    /// 802.1Q VLAN the frame carrying this packet was tagged with.
+    pub vlan_id: Option<u16>,
     pub payload: Vec<u8>,
     pub size: u32,
     pub timestamp: DateTime<Utc>
@@ -72,6 +77,8 @@ pub struct TcpSegment {
     pub source_port: u16,
     pub destination_port: u16,
     pub session_key: L4Key,
+    /// Attribute only — never part of session_key, which is a cross-table join key.
+    pub vlan_id: Option<u16>,
     pub flags: TcpFlags,
     pub payload: Vec<u8>,
     pub ip_ttl: u8,
@@ -116,6 +123,8 @@ pub struct TcpFlags {
 #[derive(Debug)]
 pub struct Datagram {
     pub session_key: L4Key,
+    /// Attribute only — never part of session_key.
+    pub vlan_id: Option<u16>,
     pub source_mac: Option<String>,
     pub destination_mac: Option<String>,
     pub source_address: IpAddr,

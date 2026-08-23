@@ -12,6 +12,7 @@ pub struct UdpConversationsReport {
 
 #[derive(Serialize)]
 pub struct UdpConversationReport {
+    pub vlan_id: Option<u16>,
     pub state: String,
     pub source_mac: Option<String>,
     pub destination_mac: Option<String>,
@@ -37,6 +38,7 @@ pub fn generate(cvs: &MutexGuard<HashMap<L4Key, UdpConversation>>)
 
     for c in cvs.values() {
         conversations.push(UdpConversationReport {
+            vlan_id: c.vlan_id,
             state: c.state.to_string(),
             source_mac: c.source_mac.clone(),
             destination_mac: c.destination_mac.clone(),

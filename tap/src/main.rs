@@ -274,10 +274,12 @@ fn main() {
             let capture_metrics = metrics.clone();
             let capture_bus = ethernet_bus.clone();
             let interface_name = interface_name.clone();
+            let capture_vlan_tagged = interface_config.capture_vlan_tagged.unwrap_or(true);
             thread::spawn(move || {
                 let mut ethernet_capture = ethernet::capture::Capture {
                     metrics: capture_metrics.clone(),
-                    bus: capture_bus
+                    bus: capture_bus,
+                    capture_vlan_tagged: capture_vlan_tagged
                 };
 
                 match capture_metrics.lock() {

@@ -16,18 +16,21 @@ pub fn parse_from_ethernet(packet: &Arc<EthernetPacket>) -> Result<IPv4Packet> {
         &packet.data,
         Some(packet.source_mac.clone()),
         Some(packet.destination_mac.clone()),
+        packet.vlan_id,
         packet.timestamp
     )
 }
 
 // Parses a Raw IPv4 Packet that does not include any prepending headers like Ethernet.
+// Raw IP capture has no ethernet header, so there is no tag to carry.
 pub fn parse_raw(packet: &[u8], timestamp: DateTime<Utc>) -> Result<IPv4Packet> {
-    parse(packet, None, None, timestamp)
+    parse(packet, None, None, None, timestamp)
 }
 
 fn parse(packet: &[u8], 
          source_mac: Option<String>,
          destination_mac: Option<String>,
+         vlan_id: Option<u16>,
          timestamp: DateTime<Utc>) -> Result<IPv4Packet> {
     let ihl = (packet[0] & 0x0F) as usize;
     let header_length = ihl.checked_mul(4)
@@ -68,6 +71,7 @@ fn parse(packet: &[u8],
         destination_address,
         ttl,
         protocol,
+        vlan_id,
         payload,
         size: size as u32,
         timestamp,

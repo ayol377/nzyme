@@ -11,7 +11,8 @@ use crate::wired::packets::EthernetData;
 
 pub struct Capture {
     pub metrics: Arc<Mutex<Metrics>>,
-    pub bus: Arc<Bus>
+    pub bus: Arc<Bus>,
+    pub capture_vlan_tagged: bool
 }
 
 impl Capture<> {
@@ -45,7 +46,21 @@ impl Capture<> {
             return;
         }
 
-        if let Err(e) = handle.filter("ether proto (\\arp or \\ip or \\ip6)", true) {
+        /*
+         * `vlan` is a stateful keyword in BPF: it matches a tagged frame and
+         * shifts every offset after it past the tag, so the same protocol test
+         * has to be written twice — once for untagged frames and once inside
+         * the `vlan` clause. Written as a single test it would only ever match
+         * one of the two.
+         */
+        let filter = if self.capture_vlan_tagged {
+            "ether proto (\\arp or \\ip or \\ip6) \
+             or (vlan and ether proto (\\arp or \\ip or \\ip6))"
+        } else {
+            "ether proto (\\arp or \\ip or \\ip6)"
+        };
+
+        if let Err(e) = handle.filter(filter, true) {
             error!("Could not set filter on [{}]: {}", &device_name, e);
             return;
         }

@@ -109,6 +109,7 @@ pub fn parse(packet: IPv4Packet) -> Result<TcpSegment> {
     let size = (payload.len() + header_length + 34) as u32;
 
     Ok(TcpSegment {
+        vlan_id: packet.vlan_id,
         ip_ttl: packet.ttl,
         ip_tos: packet.ip_tos,
         ip_df: packet.df,

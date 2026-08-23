@@ -25,6 +25,7 @@ pub fn parse(ip4: IPv4Packet) -> Result<Datagram> {
     let size = (payload.len() + 42) as u32;
 
     Ok(Datagram {
+        vlan_id: ip4.vlan_id,
         source_mac: ip4.source_mac,
         destination_mac: ip4.destination_mac,
         source_address: ip4.source_address,

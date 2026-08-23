@@ -59,6 +59,7 @@ pub fn parse(packet: &Arc<EthernetPacket>) -> Result<ArpPacket> {
     };
 
     let p = ArpPacket {
+        vlan_id: packet.vlan_id,
         ethernet_source_mac: packet.source_mac.clone(),
         ethernet_destination_mac: packet.destination_mac.clone(),
         hardware_type,

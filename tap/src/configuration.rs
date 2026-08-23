@@ -34,7 +34,19 @@ pub struct General {
 #[derive(Debug, Clone, Deserialize)]
 pub struct EthernetInterface {
     pub active: bool,
-    pub networks: Option<Vec<EthernetInterfaceNetwork>>
+    pub networks: Option<Vec<EthernetInterfaceNetwork>>,
+
+    /*
+     * Whether to capture 802.1Q tagged frames as well as untagged ones.
+     *
+     * A tagged frame carries 0x8100 in the EtherType field, so the plain
+     * `ether proto` filter never matches one and the kernel discards it before
+     * the tap sees it. On a mirror of a trunk port that is most of the traffic.
+     *
+     * Defaults to on. It exists so a live tap can be put back to the old
+     * behaviour by editing the config, without waiting for a new build.
+     */
+    pub capture_vlan_tagged: Option<bool>
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -25,6 +25,8 @@ pub struct UdpTable {
 
 #[derive(Debug)]
 pub struct UdpConversation {
+    /// VLAN the conversation was first observed on. Attribute, not identity.
+    pub vlan_id: Option<u16>,
     pub state: UdpConversationState,
     pub source_mac: Option<String>,
     pub destination_mac: Option<String>,
@@ -141,6 +143,7 @@ impl UdpTable {
         conversations.insert(
             datagram.session_key.clone(),
             UdpConversation {
+                vlan_id: datagram.vlan_id,
                 state: UdpConversationState::Active,
                 source_mac: datagram.source_mac.clone(),
                 destination_mac: datagram.destination_mac.clone(),

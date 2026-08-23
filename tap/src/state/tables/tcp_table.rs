@@ -28,6 +28,12 @@ pub struct TcpTable {
 #[derive(Debug)]
 pub struct TcpSession {
     pub session_key: L4Key,
+    /*
+     * The VLAN the session was first observed on. An attribute, never part of
+     * session_key: that key is a join key across tables on the node, and
+     * widening it would silently break every one of those joins.
+     */
+    pub vlan_id: Option<u16>,
     pub state: TcpSessionState,
     pub source_mac: Option<String>,
     pub destination_mac: Option<String>,
@@ -162,6 +168,7 @@ impl TcpTable {
 
                             let new_session = TcpSession {
                                 session_key: segment.session_key.clone(),
+                                vlan_id: segment.vlan_id,
                                 state: session_state.clone(),
                                 start_time: segment.timestamp,
                                 end_time: None,

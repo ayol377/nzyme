@@ -5,6 +5,14 @@ accept_insecure_certs = false
 
 [ethernet_interfaces.enp6s0]
 active = false
+
+# Capture 802.1Q tagged frames in addition to untagged ones. Defaults to true.
+#
+# A tagged frame carries 0x8100 in the EtherType field, so a plain `ether proto`
+# filter never matches one and the kernel discards it before the tap sees it. On
+# a mirror of a trunk port that can be most of the traffic on the link. Set to
+# false to return to capturing untagged frames only.
+#capture_vlan_tagged = true
 networks = [
   { cidr = "192.168.0.0/24", dns_servers = [ "192.168.0.1:53" ], injection_interface = "enp6s0" }
 ]

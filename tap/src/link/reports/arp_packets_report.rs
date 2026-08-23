@@ -10,6 +10,7 @@ pub struct ArpPacketsReport {
 
 #[derive(Serialize)]
 pub struct ArpPacketReport {
+    pub vlan_id: Option<u16>,
     pub ethernet_source_mac: String,
     pub ethernet_destination_mac: String,
     pub hardware_type: String,
@@ -28,6 +29,7 @@ pub fn generate(p: &Vec<Arc<ArpPacket>>) -> ArpPacketsReport {
 
     for packet in p.iter() {
         packets.push(ArpPacketReport {
+            vlan_id: packet.vlan_id,
             ethernet_source_mac: packet.ethernet_source_mac.clone(),
             ethernet_destination_mac: packet.ethernet_destination_mac.clone(),
             hardware_type: packet.hardware_type.to_string(),

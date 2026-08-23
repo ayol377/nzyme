@@ -61,18 +61,25 @@ impl EthernetBroker {
          * If this is 802.1Q ("VLAN"), we have to parse the extra data, move the cursor ahead of it
          * and then overwrite the packet type with the original packet type to continue parsing.
          */
-        let (packet_type, data_cursor) = if packet_type == 0x8100 {
+        let (packet_type, data_cursor, vlan_id) = if packet_type == 0x8100 {
             if data.data.len() < 18 {
                 tracemark!("802.1Q data too short.");
                 return;
             }
 
-            // If we ever wanted to parse VLAN info, we'd do that here.
+            /*
+             * The TCI is priority (3 bits), DEI (1 bit) and the VLAN ID (12
+             * bits). Only the ID is kept: it is carried as an attribute of the
+             * frame and never becomes part of a session key, because the
+             * session key is a join key across tables and adding a dimension
+             * to it would silently break every one of those joins.
+             */
+            let vlan_id = BigEndian::read_u16(&data.data[14..16]) & 0x0fff;
 
-            (BigEndian::read_u16(&data.data[16..18]), 18)
+            (BigEndian::read_u16(&data.data[16..18]), 18, Some(vlan_id))
         } else {
             // Not 802.1Q, leave unchanged.
-            (packet_type, 14)
+            (packet_type, 14, None)
         };
 
         if data.data.len() < data_cursor {
@@ -85,6 +92,7 @@ impl EthernetBroker {
             source_mac: to_mac_address_string(&data.data[6..12]),
             data: data.data[data_cursor..].to_vec(),
             packet_type: find_ethertype(packet_type),
+            vlan_id,
             size: len as u32,
             timestamp: data.timestamp
         });

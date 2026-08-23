@@ -12,6 +12,7 @@ pub struct TcpSessionsReport {
 
 #[derive(Serialize)]
 pub struct TcpSessionReport {
+    pub vlan_id: Option<u16>,
     pub state: String,
     pub source_mac: Option<String>,
     pub destination_mac: Option<String>,
@@ -45,6 +46,7 @@ pub fn generate(s: &MutexGuard<HashMap<L4Key, TcpSession>>) -> TcpSessionsReport
 
     for session in s.values() {
         sessions.push(TcpSessionReport {
+            vlan_id: session.vlan_id,
             state: session.state.to_string(),
             source_mac: session.source_mac.clone(),
             destination_mac: session.destination_mac.clone(),
