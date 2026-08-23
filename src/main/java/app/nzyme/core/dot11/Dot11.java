@@ -2912,26 +2912,47 @@ public class Dot11 {
     }
 
     /*
-     * Connected clients, grouped by the monitored network whose SSID they are
-     * on.
+     * Connected clients, grouped by the monitored network they are on.
      *
-     * A network is matched by advertised SSID rather than by its approved BSSID
-     * list, so a client that joined an access point impersonating a monitored
-     * SSID is counted rather than silently omitted. Whether the BSSID is one the
-     * network actually lists is carried alongside, so the two can be told apart.
+     * A client's association is recorded against a BSSID, not an SSID:
+     * dot11_bssid_clients has no ssid column, because 802.11 association is to
+     * a radio. The SSID is only ever inferred from what that BSSID was seen
+     * advertising.
      *
-     * dot11_ssids carries its own tap_uuid and created_at, so the observation
-     * window is applied there and dot11_bssids does not need to be joined for
-     * anything but its clients.
+     * So the BSSIDs of a monitored network are resolved first — every BSSID
+     * seen advertising its SSID in the window, plus every BSSID on its
+     * approved list — and clients are then taken from every observation of
+     * those BSSIDs, advertising or not. Joining clients through dot11_ssids
+     * instead loses any client whose BSSID did not advertise in the same
+     * bucket, which a channel-hopping tap produces constantly: it catches the
+     * client's data frames on one dwell and misses the beacon on that dwell.
+     *
+     * A radio broadcasting several monitored SSIDs has its clients counted
+     * under each of them. That is a limit of the data, not a choice: nothing
+     * on the wire tells us which SSID a given association belongs to.
      */
     private static final String MONITORED_OBSERVED_CTE =
-            "WITH observed AS (" +
-                    "SELECT s.ssid AS ssid, s.bssid AS bssid, " +
-                    "s.bssid_id AS bssid_id, s.created_at AS created_at " +
-                    "FROM dot11_ssids s " +
+            "WITH nets AS (" +
+                    "SELECT id, uuid, ssid, enabled FROM dot11_monitored_networks " +
+                    "WHERE organization_id = :organization_id AND tenant_id = :tenant_id" +
+            "), net_bssids AS (" +
+                    // Seen advertising the monitored SSID during the window.
+                    "SELECT nets.id AS net_id, s.bssid AS bssid " +
+                    "FROM nets JOIN dot11_ssids s ON s.ssid = nets.ssid " +
                     "WHERE s.created_at >= :tr_from AND s.created_at <= :tr_to " +
-                    "AND s.tap_uuid IN (<taps>)" +
-                    ") ";
+                    "AND s.tap_uuid IN (<taps>) AND s.bssid IS NOT NULL " +
+                    "UNION " +
+                    // On the network's approved list, whether or not it advertised.
+                    "SELECT nets.id, mb.bssid FROM nets " +
+                    "JOIN dot11_monitored_networks_bssids mb " +
+                    "ON mb.monitored_network_id = nets.id" +
+            "), observed AS (" +
+                    "SELECT nb.net_id, b.id AS bssid_id, b.bssid, b.created_at " +
+                    "FROM net_bssids nb " +
+                    "JOIN dot11_bssids b ON b.bssid = nb.bssid " +
+                    "WHERE b.created_at >= :tr_from AND b.created_at <= :tr_to " +
+                    "AND b.tap_uuid IN (<taps>)" +
+            ") ";
 
     /** Per-monitored-network connected client totals, busiest network first. */
     public List<MonitoredNetworkClientCount> findMonitoredNetworkClientCounts(UUID organizationId,
@@ -2952,13 +2973,11 @@ public class Dot11 {
                                 "COUNT(DISTINCT o.bssid) AS bssid_count, " +
                                 "COUNT(DISTINCT o.bssid) " +
                                 "FILTER (WHERE mb.bssid IS NULL) AS unexpected_bssid_count " +
-                                "FROM dot11_monitored_networks n " +
-                                "LEFT JOIN observed o ON o.ssid = n.ssid " +
+                                "FROM nets n " +
+                                "LEFT JOIN observed o ON o.net_id = n.id " +
                                 "LEFT JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
                                 "LEFT JOIN dot11_monitored_networks_bssids mb " +
                                 "ON mb.monitored_network_id = n.id AND mb.bssid = o.bssid " +
-                                "WHERE n.organization_id = :organization_id " +
-                                "AND n.tenant_id = :tenant_id " +
                                 "GROUP BY n.uuid, n.ssid, n.enabled " +
                                 "ORDER BY client_count DESC, n.ssid ASC")
                         .bind("organization_id", organizationId)
@@ -2982,11 +3001,9 @@ public class Dot11 {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery(MONITORED_OBSERVED_CTE +
                                 "SELECT COUNT(*) FROM (" +
-                                "SELECT 1 FROM dot11_monitored_networks n " +
-                                "JOIN observed o ON o.ssid = n.ssid " +
+                                "SELECT 1 FROM nets n " +
+                                "JOIN observed o ON o.net_id = n.id " +
                                 "JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
-                                "WHERE n.organization_id = :organization_id " +
-                                "AND n.tenant_id = :tenant_id " +
                                 "GROUP BY n.uuid, o.bssid, c.client_mac" +
                                 ") x")
                         .bind("organization_id", organizationId)
@@ -3026,20 +3043,20 @@ public class Dot11 {
                                 "cmb.name AS bssid_name, " +
                                 "AVG(c.signal_strength_average) AS signal_strength_average, " +
                                 "MAX(o.created_at) AS last_seen " +
-                                "FROM dot11_monitored_networks n " +
-                                "JOIN observed o ON o.ssid = n.ssid " +
+                                "FROM nets n " +
+                                "JOIN observed o ON o.net_id = n.id " +
                                 "JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
                                 "LEFT JOIN dot11_monitored_networks_bssids mb " +
                                 "ON mb.monitored_network_id = n.id AND mb.bssid = o.bssid " +
                                 // Operator-assigned labels, if anyone named this hardware.
                                 "LEFT JOIN context_mac_addresses cmc " +
                                 "ON cmc.mac_address = c.client_mac " +
-                                "AND cmc.organization_id = n.organization_id " +
-                                "AND cmc.tenant_id = n.tenant_id " +
+                                "AND cmc.organization_id = :organization_id " +
+                                "AND cmc.tenant_id = :tenant_id " +
                                 "LEFT JOIN context_mac_addresses cmb " +
                                 "ON cmb.mac_address = o.bssid " +
-                                "AND cmb.organization_id = n.organization_id " +
-                                "AND cmb.tenant_id = n.tenant_id " +
+                                "AND cmb.organization_id = :organization_id " +
+                                "AND cmb.tenant_id = :tenant_id " +
                                 /*
                                  * Transparent context is what the rest of the system already
                                  * learned about this MAC without anyone typing it in — the
@@ -3052,8 +3069,8 @@ public class Dot11 {
                                     "JOIN context_mac_addresses_transparent t " +
                                     "ON t.context_id = cx.id " +
                                     "WHERE cx.mac_address = c.client_mac " +
-                                    "AND cx.organization_id = n.organization_id " +
-                                    "AND cx.tenant_id = n.tenant_id " +
+                                    "AND cx.organization_id = :organization_id " +
+                                    "AND cx.tenant_id = :tenant_id " +
                                     "AND t.hostname IS NOT NULL " +
                                     "ORDER BY t.last_seen DESC LIMIT 1" +
                                 ") tc ON TRUE " +
@@ -3066,12 +3083,10 @@ public class Dot11 {
                                     "SELECT ah.hostname FROM assets a " +
                                     "JOIN assets_hostnames ah ON ah.asset_id = a.id " +
                                     "WHERE a.mac = c.client_mac " +
-                                    "AND a.organization_id = n.organization_id " +
-                                    "AND a.tenant_id = n.tenant_id " +
+                                    "AND a.organization_id = :organization_id " +
+                                    "AND a.tenant_id = :tenant_id " +
                                     "ORDER BY ah.last_seen DESC LIMIT 1" +
                                 ") ch ON TRUE " +
-                                "WHERE n.organization_id = :organization_id " +
-                                "AND n.tenant_id = :tenant_id " +
                                 "GROUP BY n.uuid, n.ssid, o.bssid, c.client_mac, " +
                                 "cmc.name, tc.hostname, tc.ip_address, ch.hostname, cmb.name " +
                                 "ORDER BY expected_bssid ASC, last_seen DESC " +

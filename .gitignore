@@ -40,3 +40,7 @@ tap/perf.data*
 nzyme-util/target/
 nzyme-util/data*
 nzyme-util/perf.data*
+
+# Local credentials. Never commit.
+.env
+.env.*
