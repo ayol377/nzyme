@@ -103,7 +103,7 @@ public class UDPTable implements DataTable {
                 "source_address_geo_longitude, destination_address_geo_asn_number, " +
                 "destination_address_geo_asn_name, destination_address_geo_asn_domain, " +
                 "destination_address_geo_city, destination_address_geo_country_code, " +
-                "destination_address_geo_latitude, destination_address_geo_longitude, tags, created_at) " +
+                "destination_address_geo_latitude, destination_address_geo_longitude, tags, vlan_id, created_at) " +
                 "VALUES(:tap_uuid, :l4_type, :session_key, :untimed_session_key, :source_mac, :source_address::inet, " +
                 ":source_address_is_site_local, :source_address_is_loopback, :source_address_is_multicast, " +
                 ":source_port, :destination_mac, :destination_address::inet, " +
@@ -116,7 +116,7 @@ public class UDPTable implements DataTable {
                 ":source_address_geo_longitude, :destination_address_geo_asn_number, " +
                 ":destination_address_geo_asn_name, :destination_address_geo_asn_domain, " +
                 ":destination_address_geo_city, :destination_address_geo_country_code, " +
-                ":destination_address_geo_latitude, :destination_address_geo_longitude, :tags::jsonb, :created_at)");
+                ":destination_address_geo_latitude, :destination_address_geo_longitude, :tags::jsonb, :vlan_id, :created_at)");
         PreparedBatch updateBatch = handle.prepareBatch("UPDATE l4_sessions SET state = :state, " +
                 "bytes_rx_count = :bytes_rx_count, bytes_tx_count = :bytes_tx_count, " +
                 "segments_count = :segments_count, tags = :tags::jsonb, end_time = :end_time, " +
@@ -227,6 +227,7 @@ public class UDPTable implements DataTable {
                             .bind("destination_address_geo_latitude", destinationGeo.map(g -> g.geo().latitude()).orElse(null))
                             .bind("destination_address_geo_longitude", destinationGeo.map(g -> g.geo().longitude()).orElse(null))
                             .bind("tags", tags)
+                            .bind("vlan_id", conversation.vlanId())
                             .bind("created_at", timestamp)
                             .add();
                 }

@@ -52,10 +52,10 @@ public class ARPTable implements DataTable {
                 PreparedBatch insertBatch = handle.prepareBatch("INSERT INTO arp_packets(uuid, tap_uuid, " +
                         "ethernet_source_mac, ethernet_destination_mac, hardware_type, protocol_type, operation, " +
                         "arp_sender_mac, arp_sender_address, arp_target_mac, arp_target_address, size, " +
-                        "timestamp, created_at) VALUES(:uuid, :tap_uuid, :ethernet_source_mac, " +
+                        "vlan_id, timestamp, created_at) VALUES(:uuid, :tap_uuid, :ethernet_source_mac, " +
                         ":ethernet_destination_mac, :hardware_type, :protocol_type, :operation, :arp_sender_mac, " +
                         ":arp_sender_address::inet, :arp_target_mac, :arp_target_address::inet, :size, " +
-                        ":timestamp, NOW())");
+                        ":vlan_id, :timestamp, NOW())");
 
                 for (ArpPacketReport packet : report.packets()) {
                     insertBatch
@@ -71,6 +71,7 @@ public class ARPTable implements DataTable {
                             .bind("arp_target_mac", packet.arpTargetMac())
                             .bind("arp_target_address", packet.arpTargetAddress())
                             .bind("size", packet.size())
+                            .bind("vlan_id", packet.vlanId())
                             .bind("timestamp", packet.timestamp())
                             .add();
                 }

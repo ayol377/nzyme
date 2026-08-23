@@ -100,7 +100,7 @@ public class TCPTable implements DataTable {
                 "destination_address_geo_city, destination_address_geo_country_code, " +
                 "destination_address_geo_latitude, destination_address_geo_longitude, ip_ttl, ip_tos, ip_df, " +
                 "tcp_syn_window_size, tcp_syn_maximum_segment_size, tcp_syn_window_scale_multiplier, tcp_syn_cwr, " +
-                "tcp_syn_ece, tcp_syn_options, fingerprint, tags, created_at) " +
+                "tcp_syn_ece, tcp_syn_options, fingerprint, tags, vlan_id, created_at) " +
                 "VALUES(:tap_uuid, :l4_type, :session_key, :untimed_session_key, :source_mac, :source_address::inet, " +
                 ":source_address_is_site_local, :source_address_is_loopback, :source_address_is_multicast, " +
                 ":source_port, :destination_mac, :destination_address::inet, " +
@@ -115,7 +115,7 @@ public class TCPTable implements DataTable {
                 ":destination_address_geo_city, :destination_address_geo_country_code, " +
                 ":destination_address_geo_latitude, :destination_address_geo_longitude, :ip_ttl, :ip_tos, :ip_df, " +
                 ":tcp_syn_window_size, :tcp_syn_maximum_segment_size, :tcp_syn_window_scale_multiplier, " +
-                ":tcp_syn_cwr, :tcp_syn_ece, :tcp_syn_options::jsonb, :fingerprint, :tags::jsonb, :created_at)");
+                ":tcp_syn_cwr, :tcp_syn_ece, :tcp_syn_options::jsonb, :fingerprint, :tags::jsonb, :vlan_id, :created_at)");
         PreparedBatch updateBatch = handle.prepareBatch("UPDATE l4_sessions SET state = :state, " +
                 "bytes_rx_count = :bytes_rx_count, bytes_tx_count = :bytes_tx_count, " +
                 "segments_count = :segments_count, tags = tags::jsonb, end_time = :end_time, " +
@@ -255,6 +255,7 @@ public class TCPTable implements DataTable {
                                 .bind("tcp_syn_ece", session.synEce())
                                 .bind("tcp_syn_options", synOptions)
                                 .bind("fingerprint", fingerprint)
+                                .bind("vlan_id", session.vlanId())
                                 .bind("created_at", timestamp)
                                 .bind("tags", tags)
                                 .add();

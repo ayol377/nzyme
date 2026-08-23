@@ -8714,4 +8714,32 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="add_vlan_id_to_l4_and_arp" author="ayaal">
+        <!--
+          The VLAN a session or packet was observed on. Nullable because a frame
+          can legitimately arrive untagged, and because every row written before
+          the tap learned to keep the tag has no value to backfill.
+
+          Deliberately not part of session_key: that column is a join key across
+          l4_sessions, ssh_sessions, socks_tunnels, rtsp_streams, ntp and NAT,
+          and widening it would turn those joins into silent misses.
+        -->
+        <addColumn tableName="l4_sessions">
+            <column name="vlan_id" type="integer">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+
+        <addColumn tableName="arp_packets">
+            <column name="vlan_id" type="integer">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+
+        <createIndex tableName="l4_sessions" indexName="l4_sessions_vlan_lookup">
+            <column name="vlan_id" />
+            <column name="most_recent_segment_time" />
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

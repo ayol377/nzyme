@@ -11,6 +11,10 @@ import java.util.List;
 @AutoValue
 public abstract class UdpConversationReport {
 
+    /** VLAN the frame was tagged with, or null if untagged. */
+    @Nullable
+    public abstract Integer vlanId();
+
     public abstract String state();
     @Nullable
     public abstract String sourceMac();
@@ -34,7 +38,8 @@ public abstract class UdpConversationReport {
     public abstract List<String> tags();
 
     @JsonCreator
-    public static UdpConversationReport create(@JsonProperty("state") String state,
+    public static UdpConversationReport create(@JsonProperty("vlan_id") Integer vlanId,
+                                          @JsonProperty("state") String state,
                                                @JsonProperty("source_mac") String sourceMac,
                                                @JsonProperty("destination_mac") String destinationMac,
                                                @JsonProperty("source_address") String sourceAddress,
@@ -52,6 +57,7 @@ public abstract class UdpConversationReport {
                                                @JsonProperty("most_recent_segment_time") DateTime mostRecentSegmentTime,
                                                @JsonProperty("tags") List<String> tags) {
         return builder()
+                .vlanId(vlanId)
                 .state(state)
                 .sourceMac(sourceMac)
                 .destinationMac(destinationMac)
@@ -78,6 +84,8 @@ public abstract class UdpConversationReport {
 
     @AutoValue.Builder
     public abstract static class Builder {
+        public abstract Builder vlanId(Integer vlanId);
+
         public abstract Builder state(String state);
 
         public abstract Builder sourceMac(String sourceMac);

@@ -3,10 +3,15 @@ package app.nzyme.core.rest.resources.taps.reports.tables.arp;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.auto.value.AutoValue;
+import jakarta.annotation.Nullable;
 import org.joda.time.DateTime;
 
 @AutoValue
 public abstract class ArpPacketReport {
+
+    /** VLAN the frame was tagged with, or null if untagged. */
+    @Nullable
+    public abstract Integer vlanId();
 
     public abstract String ethernetSourceMac();
     public abstract String ethernetDestinationMac();
@@ -21,7 +26,8 @@ public abstract class ArpPacketReport {
     public abstract DateTime timestamp();
 
     @JsonCreator
-    public static ArpPacketReport create(@JsonProperty("ethernet_source_mac") String ethernetSourceMac,
+    public static ArpPacketReport create(@JsonProperty("vlan_id") Integer vlanId,
+                                          @JsonProperty("ethernet_source_mac") String ethernetSourceMac,
                                          @JsonProperty("ethernet_destination_mac") String ethernetDestinationMac,
                                          @JsonProperty("hardware_type") String hardwareType,
                                          @JsonProperty("protocol_type") String protocolType,
@@ -33,6 +39,7 @@ public abstract class ArpPacketReport {
                                          @JsonProperty("size") int size,
                                          @JsonProperty("timestamp") DateTime timestamp) {
         return builder()
+                .vlanId(vlanId)
                 .ethernetSourceMac(ethernetSourceMac)
                 .ethernetDestinationMac(ethernetDestinationMac)
                 .hardwareType(hardwareType)
@@ -53,6 +60,8 @@ public abstract class ArpPacketReport {
 
     @AutoValue.Builder
     public abstract static class Builder {
+        public abstract Builder vlanId(Integer vlanId);
+
         public abstract Builder ethernetSourceMac(String ethernetSourceMac);
 
         public abstract Builder ethernetDestinationMac(String ethernetDestinationMac);
