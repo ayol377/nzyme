@@ -873,3 +873,13 @@ span.fi-none { background-color: rgba(255, 255, 255, 0.16); }
 }
 
 .fi-tm-tip-meta { font-size: var(--fi-text-2xs); color: var(--fi-text-dim); }
+
+/* Second dot-map layer, stacked over the first so a destination can carry a
+   hue for direction while the landmass is only drawn once. */
+.fi-tm-map-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fi-tm-map-layer .fi-mapstage { width: 100%; }

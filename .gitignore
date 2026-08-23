@@ -44,3 +44,4 @@ nzyme-util/perf.data*
 # Local credentials. Never commit.
 .env
 .env.*
+tap/target-deb/

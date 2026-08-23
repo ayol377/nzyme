@@ -27,10 +27,21 @@ const trafficMapService = new TrafficMapService()
 const MAP_COLS = 150
 const MAP_ROWS = 75
 
-/* Threat-ramp from the design system: gray → peach → orange → red. Here it
-   reads as volume, not threat — a country is hot because a lot of traffic
-   goes there, which is worth seeing whether or not it is suspicious. */
-const RAMP = ['#606e85', '#9e9a96', '#e2af85', '#f0a95c', '#e8483b']
+/* Two ramps, because a destination has two things worth knowing at once.
+ *
+ * Hue carries which way the bytes went. Most traffic is inbound — a browser
+ * asks for a page and receives it — so inbound is the cool, quiet family and
+ * the map is mostly blue when nothing unusual is happening. Outbound-dominant
+ * destinations take the warm family: sending far more than you receive is the
+ * shape exfiltration has, and it should be the thing that catches the eye.
+ *
+ * Intensity within each ramp still carries volume, so a large ordinary
+ * download does not look like an incident. */
+const RAMP_IN = ['#3f5570', '#48708f', '#5490b0', '#63b0cf', '#7fd2ec']
+const RAMP_OUT = ['#7a6a5e', '#a58a76', '#e2af85', '#f0a95c', '#e8483b']
+
+/* Kept for the pinned-dot fallback and anything that needs one scale. */
+const RAMP = RAMP_OUT
 
 function bytes (n) {
   return numeral(n).format('0.0 b')
@@ -127,7 +138,10 @@ export default function TrafficMapPage () {
       }))
       .filter((c) => c.at && c.pct)
 
-    const hotspots = mappable.map((c) => ({
+    /* A destination is drawn on the layer matching whichever direction moved
+       more bytes. Ties and rows with no split fall to inbound, which is the
+       ordinary case. */
+    const toHotspot = (c) => ({
       lon: c.longitude,
       lat: c.latitude,
       strength: strengthFor(c.bytes, maxBytes),
@@ -135,7 +149,12 @@ export default function TrafficMapPage () {
       // as a region rather than a point — but not so wide that it spills
       // across a border and misattributes the traffic.
       sigma: 4
-    }))
+    })
+
+    const outboundHeavy = (c) => (c.bytes_out || 0) > (c.bytes_in || 0)
+
+    const hotspotsIn = mappable.filter((c) => !outboundHeavy(c)).map(toHotspot)
+    const hotspotsOut = mappable.filter(outboundHeavy).map(toHotspot)
 
     return (
       <React.Fragment>
@@ -151,12 +170,23 @@ export default function TrafficMapPage () {
                 <div className="fi-row">
                   <div className="fi-col-9">
                     <div className="fi-tm-map">
+                      {/* Land plus the inbound layer, then the outbound layer
+                          stacked over it with a transparent base so the
+                          landmass is not drawn twice. */}
                       <WorldDotMap base="#1b2331"
-                                   ramp={RAMP}
+                                   ramp={RAMP_IN}
                                    glow="rgba(90, 170, 220, 0.16)"
-                                   hotspots={hotspots}
+                                   hotspots={hotspotsIn}
                                    cols={MAP_COLS}
                                    rows={MAP_ROWS} />
+
+                      <div className="fi-tm-map-layer">
+                        <WorldDotMap base="transparent"
+                                     ramp={RAMP_OUT}
+                                     hotspots={hotspotsOut}
+                                     cols={MAP_COLS}
+                                     rows={MAP_ROWS} />
+                      </div>
 
                       {/* Hit targets and the ring for whichever is hovered. */}
                       <svg className="fi-tm-map-hit"
@@ -194,6 +224,9 @@ export default function TrafficMapPage () {
                             <span className="fi-tm-tip-city">{hovered.city}</span>
                           )}
                           <span className="fi-tm-tip-value">{bytes(hovered.bytes)}</span>
+                          <span className="fi-tm-tip-meta">
+                            {bytes(hovered.bytes_out)} out · {bytes(hovered.bytes_in)} in
+                          </span>
                           <span className="fi-tm-tip-meta">
                             {numeral(hovered.sessions).format('0,0')} session{hovered.sessions === 1 ? '' : 's'}
                           </span>
@@ -243,11 +276,13 @@ export default function TrafficMapPage () {
                             max={String(totals.site_count) + ' sites'} />
 
                       <BucketLegend buckets={[
-                        { color: RAMP[4], label: 'Highest volume' },
-                        { color: RAMP[3], label: 'High' },
-                        { color: RAMP[2], label: 'Moderate' },
-                        { color: RAMP[0], label: 'Low' }
+                        { color: RAMP_IN[4], label: 'Mostly arriving' },
+                        { color: RAMP_OUT[4], label: 'Mostly leaving' }
                       ]} />
+
+                      <p className="fi-text-faint">
+                        Colour shows which way the bytes went; brightness shows how many.
+                      </p>
 
                     </div>
                   </div>
@@ -330,7 +365,7 @@ export default function TrafficMapPage () {
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Flows" titleNote="site to country" slim={true} hideTimeRange={true} />
+                <CardTitleWithControls title="Flows" titleNote="out and in are byte direction" slim={true} hideTimeRange={true} />
 
                 <Table dense>
                   <thead>
@@ -338,8 +373,10 @@ export default function TrafficMapPage () {
                       <Th>Site</Th>
                       <Th>Destination</Th>
                       <Th>Autonomous system</Th>
-                      <Th>Direction</Th>
-                      <Th numeric>Traffic</Th>
+                      <Th>Opened by</Th>
+                      <Th numeric>Out</Th>
+                      <Th numeric>In</Th>
+                      <Th numeric>Total</Th>
                       <Th numeric>Sessions</Th>
                     </tr>
                   </thead>
@@ -353,10 +390,15 @@ export default function TrafficMapPage () {
                         </Td>
                         <Td mono>AS{f.asn_number} · {f.asn_name}</Td>
                         <Td>
-                          <span className="fi-chip" data-mono="true">
-                            {f.direction === 'EGRESS' ? 'Egress' : 'Ingress'}
+                          <span className="fi-chip" data-mono="true"
+                                title={f.direction === 'EGRESS'
+                                  ? 'Connection opened from inside the network'
+                                  : 'Connection opened from outside the network'}>
+                            {f.direction === 'EGRESS' ? 'Inside' : 'Outside'}
                           </span>
                         </Td>
+                        <Td numeric mono>{bytes(f.bytes_out)}</Td>
+                        <Td numeric mono>{bytes(f.bytes_in)}</Td>
                         <Td numeric mono>{bytes(f.bytes)}</Td>
                         <Td numeric mono>{numeral(f.sessions).format('0,0')}</Td>
                       </tr>

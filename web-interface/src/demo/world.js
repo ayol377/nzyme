@@ -451,8 +451,6 @@ const ASNS = [
   { number: 45102, name: 'Alibaba Cloud', domain: 'alibabacloud.com' }
 ]
 
-const sumBytes = (list) => list.reduce((sum, f) => sum + f.bytes, 0)
-
 export function trafficMap () {
   const flows = []
 
@@ -481,6 +479,10 @@ export function trafficMap () {
         { direction: 'INGRESS', bytes: Math.round(total * (1 - egressShare)) }
       ].forEach(({ direction, bytes }) => flows.push({
         direction,
+        // Sessions opened from inside are mostly download, and the reverse for
+        // sessions opened from outside. Same shape the real endpoint returns.
+        bytes_out: direction === 'EGRESS' ? Math.round(bytes * 0.12) : Math.round(bytes * 0.88),
+        bytes_in: direction === 'EGRESS' ? Math.round(bytes * 0.88) : Math.round(bytes * 0.12),
         site_id: location.id,
         site_name: location.name,
         site_latitude: tapsHere[0].lat,
@@ -527,8 +529,9 @@ export function trafficMap () {
       tap_count: tapsHere.length,
       internal_bytes: s.bytes,
       internal_sessions: s.sessions,
-      egress_bytes: sumBytes(outbound.filter((f) => f.direction === 'EGRESS')),
-      ingress_bytes: sumBytes(outbound.filter((f) => f.direction === 'INGRESS')),
+      // Byte direction, not connection direction — matches the real endpoint.
+      egress_bytes: outbound.reduce((sum, f) => sum + f.bytes_out, 0),
+      ingress_bytes: outbound.reduce((sum, f) => sum + f.bytes_in, 0),
       external_sessions: outbound.reduce((sum, f) => sum + f.sessions, 0)
     }
   })
@@ -540,9 +543,13 @@ export function trafficMap () {
       latitude: f.latitude,
       longitude: f.longitude,
       bytes: 0,
+      bytes_out: 0,
+      bytes_in: 0,
       sessions: 0
     })
     c.bytes += f.bytes
+    c.bytes_out += f.bytes_out
+    c.bytes_in += f.bytes_in
     c.sessions += f.sessions
   })
 
@@ -568,8 +575,8 @@ export function trafficMap () {
     countries: Object.values(countries).sort(byBytes),
     asns: Object.values(asns).sort(byBytes),
     totals: {
-      egress_bytes: sumBytes(flows.filter((f) => f.direction === 'EGRESS')),
-      ingress_bytes: sumBytes(flows.filter((f) => f.direction === 'INGRESS')),
+      egress_bytes: flows.reduce((sum, f) => sum + f.bytes_out, 0),
+      ingress_bytes: flows.reduce((sum, f) => sum + f.bytes_in, 0),
       external_sessions: flows.reduce((sum, f) => sum + f.sessions, 0),
       internal_bytes: internal.reduce((sum, s) => sum + s.bytes, 0),
       internal_sessions: internal.reduce((sum, s) => sum + s.sessions, 0),

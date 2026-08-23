@@ -27,16 +27,26 @@ public abstract class TrafficMapCountryDetailsResponse {
     @JsonProperty("bytes")
     public abstract long bytes();
 
+    /** Bytes that left the network for this country. */
+    @JsonProperty("bytes_out")
+    public abstract long bytesOut();
+
+    /** Bytes that arrived from it. */
+    @JsonProperty("bytes_in")
+    public abstract long bytesIn();
+
     @JsonProperty("sessions")
     public abstract long sessions();
 
-    public static TrafficMapCountryDetailsResponse create(String countryCode, String city, Double latitude, Double longitude, long bytes, long sessions) {
+    public static TrafficMapCountryDetailsResponse create(String countryCode, String city, Double latitude, Double longitude, long bytes, long bytesOut, long bytesIn, long sessions) {
         return builder()
                 .countryCode(countryCode)
                 .city(city)
                 .latitude(latitude)
                 .longitude(longitude)
                 .bytes(bytes)
+                .bytesOut(bytesOut)
+                .bytesIn(bytesIn)
                 .sessions(sessions)
                 .build();
     }
@@ -56,6 +66,10 @@ public abstract class TrafficMapCountryDetailsResponse {
         public abstract Builder longitude(Double longitude);
 
         public abstract Builder bytes(long bytes);
+
+        public abstract Builder bytesOut(long bytesOut);
+
+        public abstract Builder bytesIn(long bytesIn);
 
         public abstract Builder sessions(long sessions);
 

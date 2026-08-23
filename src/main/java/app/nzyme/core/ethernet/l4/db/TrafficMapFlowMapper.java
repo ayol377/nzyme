@@ -39,7 +39,8 @@ public class TrafficMapFlowMapper implements RowMapper<TrafficMapFlow> {
                 rs.getString("asn_name"),
                 rs.getString("asn_domain"),
                 rs.getLong("bytes"),
-                rs.getLong("bytes_rx"),
+                rs.getLong("bytes_out"),
+                rs.getLong("bytes_in"),
                 rs.getLong("sessions")
         );
     }

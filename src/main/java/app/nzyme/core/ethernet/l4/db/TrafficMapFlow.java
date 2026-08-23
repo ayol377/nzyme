@@ -56,11 +56,15 @@ public abstract class TrafficMapFlow {
 
     public abstract long bytes();
 
-    public abstract long bytesRx();
+    /** Bytes that actually left the network on this flow. */
+    public abstract long bytesOut();
+
+    /** Bytes that actually arrived. */
+    public abstract long bytesIn();
 
     public abstract long sessions();
 
-    public static TrafficMapFlow create(UUID siteId, String siteName, Double siteLatitude, Double siteLongitude, String direction, String countryCode, String city, Double latitude, Double longitude, Integer asnNumber, String asnName, String asnDomain, long bytes, long bytesRx, long sessions) {
+    public static TrafficMapFlow create(UUID siteId, String siteName, Double siteLatitude, Double siteLongitude, String direction, String countryCode, String city, Double latitude, Double longitude, Integer asnNumber, String asnName, String asnDomain, long bytes, long bytesOut, long bytesIn, long sessions) {
         return builder()
                 .siteId(siteId)
                 .siteName(siteName)
@@ -75,7 +79,8 @@ public abstract class TrafficMapFlow {
                 .asnName(asnName)
                 .asnDomain(asnDomain)
                 .bytes(bytes)
-                .bytesRx(bytesRx)
+                .bytesOut(bytesOut)
+                .bytesIn(bytesIn)
                 .sessions(sessions)
                 .build();
     }
@@ -112,7 +117,9 @@ public abstract class TrafficMapFlow {
 
         public abstract Builder bytes(long bytes);
 
-        public abstract Builder bytesRx(long bytesRx);
+        public abstract Builder bytesOut(long bytesOut);
+
+        public abstract Builder bytesIn(long bytesIn);
 
         public abstract Builder sessions(long sessions);
 

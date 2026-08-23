@@ -58,13 +58,16 @@ public abstract class TrafficMapFlowDetailsResponse {
     @JsonProperty("bytes")
     public abstract long bytes();
 
-    @JsonProperty("bytes_rx")
-    public abstract long bytesRx();
+    @JsonProperty("bytes_out")
+    public abstract long bytesOut();
+
+    @JsonProperty("bytes_in")
+    public abstract long bytesIn();
 
     @JsonProperty("sessions")
     public abstract long sessions();
 
-    public static TrafficMapFlowDetailsResponse create(UUID siteId, String siteName, Double siteLatitude, Double siteLongitude, String direction, String countryCode, String city, Double latitude, Double longitude, Integer asnNumber, String asnName, String asnDomain, long bytes, long bytesRx, long sessions) {
+    public static TrafficMapFlowDetailsResponse create(UUID siteId, String siteName, Double siteLatitude, Double siteLongitude, String direction, String countryCode, String city, Double latitude, Double longitude, Integer asnNumber, String asnName, String asnDomain, long bytes, long bytesOut, long bytesIn, long sessions) {
         return builder()
                 .siteId(siteId)
                 .siteName(siteName)
@@ -79,7 +82,8 @@ public abstract class TrafficMapFlowDetailsResponse {
                 .asnName(asnName)
                 .asnDomain(asnDomain)
                 .bytes(bytes)
-                .bytesRx(bytesRx)
+                .bytesOut(bytesOut)
+                .bytesIn(bytesIn)
                 .sessions(sessions)
                 .build();
     }
@@ -116,7 +120,9 @@ public abstract class TrafficMapFlowDetailsResponse {
 
         public abstract Builder bytes(long bytes);
 
-        public abstract Builder bytesRx(long bytesRx);
+        public abstract Builder bytesOut(long bytesOut);
+
+        public abstract Builder bytesIn(long bytesIn);
 
         public abstract Builder sessions(long sessions);
 

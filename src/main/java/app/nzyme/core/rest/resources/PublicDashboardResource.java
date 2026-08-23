@@ -178,11 +178,9 @@ public class PublicDashboardResource {
         long externalSessions = 0;
 
         for (TrafficMapFlow flow : flows) {
-            if ("EGRESS".equals(flow.direction())) {
-                egressBytes += flow.bytes();
-            } else {
-                ingressBytes += flow.bytes();
-            }
+            // Byte direction, not connection direction. See L4Resource.
+            egressBytes += flow.bytesOut();
+            ingressBytes += flow.bytesIn();
             externalSessions += flow.sessions();
 
             Map<String, Object> country = countries.get(flow.countryCode());
@@ -190,10 +188,14 @@ public class PublicDashboardResource {
                 country = Maps.newLinkedHashMap();
                 country.put("country_code", flow.countryCode());
                 country.put("bytes", 0L);
+                country.put("bytes_out", 0L);
+                country.put("bytes_in", 0L);
                 country.put("sessions", 0L);
                 countries.put(flow.countryCode(), country);
             }
             country.put("bytes", (Long) country.get("bytes") + flow.bytes());
+            country.put("bytes_out", (Long) country.get("bytes_out") + flow.bytesOut());
+            country.put("bytes_in", (Long) country.get("bytes_in") + flow.bytesIn());
             country.put("sessions", (Long) country.get("sessions") + flow.sessions());
 
             if (flow.asnNumber() != null) {

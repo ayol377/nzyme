@@ -70,7 +70,8 @@ public class TrafficMap {
                                 "f.direction, f.country_code, f.city, " +
                                 "MIN(f.latitude) AS latitude, MIN(f.longitude) AS longitude, " +
                                 "f.asn_number, MIN(f.asn_name) AS asn_name, MIN(f.asn_domain) AS asn_domain, " +
-                                "SUM(f.bytes) AS bytes, SUM(f.bytes_rx) AS bytes_rx, COUNT(*) AS sessions " +
+                                "SUM(f.bytes) AS bytes, SUM(f.bytes_out) AS bytes_out, " +
+                                "SUM(f.bytes_in) AS bytes_in, COUNT(*) AS sessions " +
                                 "FROM (" +
                                     // Internal endpoint talking out.
                                     "SELECT tap_uuid, 'EGRESS' AS direction, " +
@@ -82,7 +83,14 @@ public class TrafficMap {
                                     "destination_address_geo_asn_name AS asn_name, " +
                                     "destination_address_geo_asn_domain AS asn_domain, " +
                                     "COALESCE(bytes_rx_count, 0) + COALESCE(bytes_tx_count, 0) AS bytes, " +
-                                    "COALESCE(bytes_rx_count, 0) AS bytes_rx " +
+                                    /*
+                                     * tx is client-to-server and rx is server-to-client, where the
+                                     * client is the session source. The source is inside here, so
+                                     * tx is what left the network and rx is what came back. Summing
+                                     * both into one bucket would count a download as egress.
+                                     */
+                                    "COALESCE(bytes_tx_count, 0) AS bytes_out, " +
+                                    "COALESCE(bytes_rx_count, 0) AS bytes_in " +
                                     "FROM l4_sessions " +
                                     "WHERE most_recent_segment_time >= :tr_from " +
                                     "AND most_recent_segment_time <= :tr_to " +
@@ -102,7 +110,9 @@ public class TrafficMap {
                                     "source_address_geo_asn_name AS asn_name, " +
                                     "source_address_geo_asn_domain AS asn_domain, " +
                                     "COALESCE(bytes_rx_count, 0) + COALESCE(bytes_tx_count, 0) AS bytes, " +
-                                    "COALESCE(bytes_rx_count, 0) AS bytes_rx " +
+                                    // Source is outside here, so the roles are reversed.
+                                    "COALESCE(bytes_rx_count, 0) AS bytes_out, " +
+                                    "COALESCE(bytes_tx_count, 0) AS bytes_in " +
                                     "FROM l4_sessions " +
                                     "WHERE most_recent_segment_time >= :tr_from " +
                                     "AND most_recent_segment_time <= :tr_to " +

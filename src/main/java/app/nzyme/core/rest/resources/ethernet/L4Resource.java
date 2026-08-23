@@ -531,7 +531,8 @@ public class L4Resource extends TapDataHandlingResource  {
                     flow.asnName(),
                     flow.asnDomain(),
                     flow.bytes(),
-                    flow.bytesRx(),
+                    flow.bytesOut(),
+                    flow.bytesIn(),
                     flow.sessions()
             ));
         }
@@ -550,11 +551,14 @@ public class L4Resource extends TapDataHandlingResource  {
         for (TrafficMapFlow flow : flows) {
             boolean egress = "EGRESS".equals(flow.direction());
 
-            if (egress) {
-                egressBytes += flow.bytes();
-            } else {
-                ingressBytes += flow.bytes();
-            }
+            /*
+             * Direction here is who opened the connection; the byte counts say
+             * which way the bytes went. A session started from inside is mostly
+             * download, so bucketing its whole volume as egress would report a
+             * network that uploads far more than it downloads.
+             */
+            egressBytes += flow.bytesOut();
+            ingressBytes += flow.bytesIn();
 
             externalSessions += flow.sessions();
 
@@ -565,6 +569,8 @@ public class L4Resource extends TapDataHandlingResource  {
                     flow.latitude(),
                     flow.longitude(),
                     (country == null ? 0 : country.bytes()) + flow.bytes(),
+                    (country == null ? 0 : country.bytesOut()) + flow.bytesOut(),
+                    (country == null ? 0 : country.bytesIn()) + flow.bytesIn(),
                     (country == null ? 0 : country.sessions()) + flow.sessions()
             ));
 
