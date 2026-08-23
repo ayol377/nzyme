@@ -15,7 +15,7 @@ import { countryCentroid } from '../../../../util/CountryCentroids'
 import { hasLandNear } from './landPresence'
 import { projectToCell, projectToMapPercent, CELL_SIZE } from './projection'
 import {
-  WorldDotMap, RankTable, BucketLegend, Stat, Alert, Table, Th, Td, EmptyState
+  WorldDotMap, BucketLegend, Stat, Alert, Table, Th, Td, EmptyState
 } from '../../../../ds-ext'
 
 const trafficMapService = new TrafficMapService()
@@ -47,15 +47,25 @@ function bytes (n) {
   return numeral(n).format('0.0 b')
 }
 
-/* Rows rank by total traffic; the arrow says which way that total moved. */
-function DirectionArrow ({ out, in: inBytes }) {
-  const leaving = (out || 0) > (inBytes || 0)
+/* Rows rank by total traffic and show both directions. Whichever moved more
+   is brightened, so a row that mostly uploads is visible before you read the
+   numbers. */
+function dominantOut (row) {
+  return (row.bytes_out || 0) > (row.bytes_in || 0)
+}
+
+function DirectionCells ({ row }) {
+  const out = dominantOut(row)
 
   return (
-    <span className={'fi-dir' + (leaving ? ' out' : ' in')}
-          title={leaving ? 'More leaves than arrives' : 'More arrives than leaves'}>
-      {leaving ? '↑' : '↓'}
-    </span>
+    <React.Fragment>
+      <Td numeric mono>
+        <span className={out ? 'fi-dir-lead' : 'fi-dir-quiet'}>{bytes(row.bytes_out)}</span>
+      </Td>
+      <Td numeric mono>
+        <span className={out ? 'fi-dir-quiet' : 'fi-dir-lead'}>{bytes(row.bytes_in)}</span>
+      </Td>
+    </React.Fragment>
   )
 }
 
@@ -310,14 +320,25 @@ export default function TrafficMapPage () {
               <div className="fi-card-body">
                 <CardTitleWithControls title="Top destination countries" slim={true} hideTimeRange={true} />
 
-                <RankTable columns={['#', 'Country', 'Traffic']}
-                           rows={countries.slice(0, 10).map((c) => ({
-                             name: <React.Fragment>
-                               <DirectionArrow out={c.bytes_out} in={c.bytes_in} />
-                               {countryName(c.country_code)}
-                             </React.Fragment>,
-                             value: bytes(c.bytes)
-                           }))} />
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>Country</Th>
+                      <Th numeric>Leaving</Th>
+                      <Th numeric>Arriving</Th>
+                      <Th numeric>Total</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {countries.slice(0, 10).map((c) => (
+                      <tr key={c.country_code}>
+                        <Td strong>{countryName(c.country_code)}</Td>
+                        <DirectionCells row={c} />
+                        <Td numeric mono>{bytes(c.bytes)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
               </div>
             </div>
           </div>
@@ -327,14 +348,25 @@ export default function TrafficMapPage () {
               <div className="fi-card-body">
                 <CardTitleWithControls title="Top destination networks" slim={true} hideTimeRange={true} />
 
-                <RankTable columns={['#', 'Autonomous system', 'Traffic']}
-                           rows={asns.slice(0, 10).map((a) => ({
-                             name: <React.Fragment>
-                               <DirectionArrow out={a.bytes_out} in={a.bytes_in} />
-                               {`AS${a.asn_number} · ${a.asn_name}`}
-                             </React.Fragment>,
-                             value: bytes(a.bytes)
-                           }))} />
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>Autonomous system</Th>
+                      <Th numeric>Leaving</Th>
+                      <Th numeric>Arriving</Th>
+                      <Th numeric>Total</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {asns.slice(0, 10).map((a) => (
+                      <tr key={a.asn_number}>
+                        <Td strong>AS{a.asn_number} · {a.asn_name}</Td>
+                        <DirectionCells row={a} />
+                        <Td numeric mono>{bytes(a.bytes)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
               </div>
             </div>
           </div>

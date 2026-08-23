@@ -964,21 +964,30 @@
   justify-content: flex-end;
 }
 
-/* A destination that receives more than it sends is worth a mark on the
-   rankings, matching the warm hue it takes on the map. */
-.fi-wall-rank li.outbound .fi-wall-rank-name::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 0.5em;
-  border-radius: 50%;
-  background: var(--fi-danger);
-  vertical-align: middle;
-}
-
 .fi-wall-hint {
   margin: 0;
   font-size: clamp(0.58rem, 0.66vw, 0.78rem);
   color: var(--fi-text-faint);
 }
+
+/* Ranked rows on a board carry both directions. The name takes the space it
+   needs and the pair sits right-aligned, so the two columns of figures line
+   up down the panel and can be compared at a glance from across the room. */
+.fi-wall-rank-pair {
+  display: flex;
+  gap: 0.7vw;
+  font-family: var(--fi-font-num);
+  letter-spacing: var(--fi-num-tracking);
+  white-space: nowrap;
+}
+
+.fi-wall-rank-out,
+.fi-wall-rank-in {
+  display: inline-block;
+  min-width: 4.6em;
+  text-align: right;
+  color: var(--fi-text-faint);
+}
+
+.fi-wall-rank-out.lead { color: var(--fi-danger); }
+.fi-wall-rank-in.lead { color: var(--fi-text); }

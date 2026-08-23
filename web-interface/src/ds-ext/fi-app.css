@@ -884,17 +884,8 @@ span.fi-none { background-color: rgba(255, 255, 255, 0.16); }
 
 .fi-tm-map-layer .fi-mapstage { width: 100%; }
 
-/* Direction arrow on ranked rows. Rows rank by total traffic; the arrow says
-   which way that total actually moved, so the ordering never depends on it.
-   Only the outbound case takes colour — most traffic arrives, and a list of
-   uniformly coloured arrows would say nothing. */
-.fi-dir {
-  display: inline-block;
-  width: 1em;
-  margin-right: 0.35em;
-  text-align: center;
-  font-family: var(--fi-font-num);
-  color: var(--fi-text-faint);
-}
-
-.fi-dir.out { color: var(--fi-danger); }
+/* Both directions are shown on ranked rows; whichever moved more is
+   brightened. The quiet one stays legible rather than disappearing, because
+   the comparison is the point. */
+.fi-dir-lead { color: var(--fi-text); }
+.fi-dir-quiet { color: var(--fi-text-faint); }
