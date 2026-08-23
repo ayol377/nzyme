@@ -963,3 +963,22 @@
   gap: 0.45em;
   justify-content: flex-end;
 }
+
+/* A destination that receives more than it sends is worth a mark on the
+   rankings, matching the warm hue it takes on the map. */
+.fi-wall-rank li.outbound .fi-wall-rank-name::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--fi-danger);
+  vertical-align: middle;
+}
+
+.fi-wall-hint {
+  margin: 0;
+  font-size: clamp(0.58rem, 0.66vw, 0.78rem);
+  color: var(--fi-text-faint);
+}

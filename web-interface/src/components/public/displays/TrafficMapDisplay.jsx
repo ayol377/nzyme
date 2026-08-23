@@ -7,9 +7,14 @@ import { hasLandNear } from '../../ethernet/l4/trafficmap/landPresence'
 import { projectToCell, CELL_SIZE } from '../../ethernet/l4/trafficmap/projection'
 import { WorldDotMap } from '../../../ds-ext'
 
-/* Same ramp and lattice the console's traffic map uses, so a board and the
-   page behind it read as one picture. */
-const RAMP = ['#606e85', '#9e9a96', '#e2af85', '#f0a95c', '#e8483b']
+/* Same ramps and lattice the console's traffic map uses, so a board and the
+   page behind it read as one picture. Hue is direction, brightness is volume:
+   inbound-dominant destinations are cool and ordinary, outbound-dominant ones
+   are warm, because sending far more than you receive is the thing a wall
+   should catch your eye with. */
+const RAMP_IN = ['#3f5570', '#48708f', '#5490b0', '#63b0cf', '#7fd2ec']
+const RAMP_OUT = ['#7a6a5e', '#a58a76', '#e2af85', '#f0a95c', '#e8483b']
+const RAMP = RAMP_OUT
 const MAP_COLS = 150
 const MAP_ROWS = 75
 
@@ -52,22 +57,37 @@ export default function TrafficMapDisplay ({ data }) {
     .filter((c) => !hasLandNear(c.longitude, c.latitude))
     .map((c) => ({ ...c, at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS) }))
 
-  const hotspots = mappable.map((c) => ({
+  const toHotspot = (c) => ({
     lon: c.longitude,
     lat: c.latitude,
     strength: strengthFor(c.bytes, maxBytes),
     sigma: 4
-  }))
+  })
+
+  const outboundHeavy = (c) => (c.bytes_out || 0) > (c.bytes_in || 0)
+
+  const hotspotsIn = mappable.filter((c) => !outboundHeavy(c)).map(toHotspot)
+  const hotspotsOut = mappable.filter(outboundHeavy).map(toHotspot)
 
   return (
     <React.Fragment>
       <div className="fi-wall-mapground">
         <WorldDotMap base="#1b2331"
-                     ramp={RAMP}
+                     ramp={RAMP_IN}
                      glow="rgba(90, 170, 220, 0.16)"
-                     hotspots={hotspots}
+                     hotspots={hotspotsIn}
                      cols={MAP_COLS}
                      rows={MAP_ROWS} />
+
+        {/* Outbound layer over the top, transparent base so the landmass is
+            only drawn once. */}
+        <div className="fi-tm-map-layer">
+          <WorldDotMap base="transparent"
+                       ramp={RAMP_OUT}
+                       hotspots={hotspotsOut}
+                       cols={MAP_COLS}
+                       rows={MAP_ROWS} />
+        </div>
 
         {pinned.some((c) => c.at) && (
           <svg className="fi-tm-map-added"
@@ -127,9 +147,11 @@ export function TrafficMapOverlay ({ data }) {
       <div className="fi-wall-ranks">
         <section className="fi-wall-panel fi-wall-glass">
           <h2 className="fi-wall-panel-title">Top destinations</h2>
+          <p className="fi-wall-hint">Marked: more leaves than arrives</p>
           <ol className="fi-wall-rank">
             {countries.slice(0, 8).map((c) => (
-              <li key={c.country_code}>
+              <li key={c.country_code}
+                  className={(c.bytes_out || 0) > (c.bytes_in || 0) ? 'outbound' : ''}>
                 <span className="fi-wall-rank-name">{countryName(c.country_code)}</span>
                 <span className="fi-wall-rank-value">{bytes(c.bytes)}</span>
               </li>
