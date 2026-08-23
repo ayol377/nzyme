@@ -2936,10 +2936,18 @@ public class Dot11 {
                     "SELECT id, uuid, ssid, enabled FROM dot11_monitored_networks " +
                     "WHERE organization_id = :organization_id AND tenant_id = :tenant_id" +
             "), net_bssids AS (" +
-                    // Seen advertising the monitored SSID during the window.
+                    /*
+                     * Which BSSIDs belong to a network is an identity question,
+                     * not an observation one: a BSSID that advertised this SSID
+                     * an hour ago still belongs to it now. Resolving it only
+                     * from beacons inside the display window makes a narrow
+                     * window forget access points that are plainly still there,
+                     * so identity uses a wider lookback and only the client
+                     * observation below is bounded by the window.
+                     */
                     "SELECT nets.id AS net_id, s.bssid AS bssid " +
                     "FROM nets JOIN dot11_ssids s ON s.ssid = nets.ssid " +
-                    "WHERE s.created_at >= :tr_from AND s.created_at <= :tr_to " +
+                    "WHERE s.created_at >= :identity_from AND s.created_at <= :tr_to " +
                     "AND s.tap_uuid IN (<taps>) AND s.bssid IS NOT NULL " +
                     "UNION " +
                     // On the network's approved list, whether or not it advertised.
@@ -2953,6 +2961,17 @@ public class Dot11 {
                     "WHERE b.created_at >= :tr_from AND b.created_at <= :tr_to " +
                     "AND b.tap_uuid IN (<taps>)" +
             ") ";
+
+
+    /**
+     * How far back to look when deciding which BSSIDs belong to a monitored
+     * network. At least a day, so a short display window does not lose access
+     * points that are still present but happened not to beacon inside it.
+     */
+    private static DateTime identityFrom(TimeRange timeRange) {
+        DateTime aDayAgo = DateTime.now().minusHours(24);
+        return timeRange.from().isBefore(aDayAgo) ? timeRange.from() : aDayAgo;
+    }
 
     /** Per-monitored-network connected client totals, busiest network first. */
     public List<MonitoredNetworkClientCount> findMonitoredNetworkClientCounts(UUID organizationId,
@@ -2984,6 +3003,7 @@ public class Dot11 {
                         .bind("tenant_id", tenantId)
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
+                        .bind("identity_from", identityFrom(timeRange))
                         .bindList("taps", taps)
                         .mapTo(MonitoredNetworkClientCount.class)
                         .list()
@@ -3010,6 +3030,7 @@ public class Dot11 {
                         .bind("tenant_id", tenantId)
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
+                        .bind("identity_from", identityFrom(timeRange))
                         .bindList("taps", taps)
                         .mapTo(Long.class)
                         .one()
@@ -3095,6 +3116,7 @@ public class Dot11 {
                         .bind("tenant_id", tenantId)
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
+                        .bind("identity_from", identityFrom(timeRange))
                         .bindList("taps", taps)
                         .bind("limit", limit)
                         .bind("offset", offset)
