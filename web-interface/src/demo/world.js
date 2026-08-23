@@ -574,9 +574,13 @@ export function trafficMap () {
       asn_name: f.asn_name,
       asn_domain: f.asn_domain,
       bytes: 0,
+      bytes_out: 0,
+      bytes_in: 0,
       sessions: 0
     })
     a.bytes += f.bytes
+    a.bytes_out += f.bytes_out
+    a.bytes_in += f.bytes_in
     a.sessions += f.sessions
   })
 

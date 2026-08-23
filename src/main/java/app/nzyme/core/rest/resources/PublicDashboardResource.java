@@ -205,10 +205,14 @@ public class PublicDashboardResource {
                     asn.put("asn_number", flow.asnNumber());
                     asn.put("asn_name", flow.asnName());
                     asn.put("bytes", 0L);
+                    asn.put("bytes_out", 0L);
+                    asn.put("bytes_in", 0L);
                     asn.put("sessions", 0L);
                     asns.put(flow.asnNumber(), asn);
                 }
                 asn.put("bytes", (Long) asn.get("bytes") + flow.bytes());
+                asn.put("bytes_out", (Long) asn.get("bytes_out") + flow.bytesOut());
+                asn.put("bytes_in", (Long) asn.get("bytes_in") + flow.bytesIn());
                 asn.put("sessions", (Long) asn.get("sessions") + flow.sessions());
             }
         }

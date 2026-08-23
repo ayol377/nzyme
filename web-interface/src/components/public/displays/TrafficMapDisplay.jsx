@@ -22,6 +22,20 @@ function bytes (n) {
   return numeral(n).format('0.0 b')
 }
 
+/* Ranked by total traffic, but the arrow says which way that total moved:
+   up when more left than arrived, down otherwise. Rank order never changes,
+   so the biggest talkers stay at the top regardless of direction. */
+function DirectionArrow ({ out, in: inBytes }) {
+  const leaving = (out || 0) > (inBytes || 0)
+
+  return (
+    <span className={'fi-dir' + (leaving ? ' out' : ' in')}
+          title={leaving ? 'More leaves than arrives' : 'More arrives than leaves'}>
+      {leaving ? '↑' : '↓'}
+    </span>
+  )
+}
+
 function strengthFor (value, max) {
   if (!max || value <= 0) return 0
   return Math.min(1, Math.log10(value + 1) / Math.log10(max + 1))
@@ -147,12 +161,14 @@ export function TrafficMapOverlay ({ data }) {
       <div className="fi-wall-ranks">
         <section className="fi-wall-panel fi-wall-glass">
           <h2 className="fi-wall-panel-title">Top destinations</h2>
-          <p className="fi-wall-hint">Marked: more leaves than arrives</p>
+          <p className="fi-wall-hint">↑ more leaves · ↓ more arrives</p>
           <ol className="fi-wall-rank">
             {countries.slice(0, 8).map((c) => (
-              <li key={c.country_code}
-                  className={(c.bytes_out || 0) > (c.bytes_in || 0) ? 'outbound' : ''}>
-                <span className="fi-wall-rank-name">{countryName(c.country_code)}</span>
+              <li key={c.country_code}>
+                <span className="fi-wall-rank-name">
+                  <DirectionArrow out={c.bytes_out} in={c.bytes_in} />
+                  {countryName(c.country_code)}
+                </span>
                 <span className="fi-wall-rank-value">{bytes(c.bytes)}</span>
               </li>
             ))}
@@ -164,7 +180,10 @@ export function TrafficMapOverlay ({ data }) {
           <ol className="fi-wall-rank">
             {asns.slice(0, 8).map((a) => (
               <li key={a.asn_number}>
-                <span className="fi-wall-rank-name">{a.asn_name}</span>
+                <span className="fi-wall-rank-name">
+                  <DirectionArrow out={a.bytes_out} in={a.bytes_in} />
+                  {a.asn_name}
+                </span>
                 <span className="fi-wall-rank-value">{bytes(a.bytes)}</span>
               </li>
             ))}

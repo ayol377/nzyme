@@ -47,6 +47,18 @@ function bytes (n) {
   return numeral(n).format('0.0 b')
 }
 
+/* Rows rank by total traffic; the arrow says which way that total moved. */
+function DirectionArrow ({ out, in: inBytes }) {
+  const leaving = (out || 0) > (inBytes || 0)
+
+  return (
+    <span className={'fi-dir' + (leaving ? ' out' : ' in')}
+          title={leaving ? 'More leaves than arrives' : 'More arrives than leaves'}>
+      {leaving ? '↑' : '↓'}
+    </span>
+  )
+}
+
 /** Volume drives dot intensity. Bytes span orders of magnitude, so the
  *  scale is logarithmic — otherwise one large destination flattens
  *  everything else to nothing. */
@@ -300,7 +312,10 @@ export default function TrafficMapPage () {
 
                 <RankTable columns={['#', 'Country', 'Traffic']}
                            rows={countries.slice(0, 10).map((c) => ({
-                             name: countryName(c.country_code),
+                             name: <React.Fragment>
+                               <DirectionArrow out={c.bytes_out} in={c.bytes_in} />
+                               {countryName(c.country_code)}
+                             </React.Fragment>,
                              value: bytes(c.bytes)
                            }))} />
               </div>
@@ -314,7 +329,10 @@ export default function TrafficMapPage () {
 
                 <RankTable columns={['#', 'Autonomous system', 'Traffic']}
                            rows={asns.slice(0, 10).map((a) => ({
-                             name: `AS${a.asn_number} · ${a.asn_name}`,
+                             name: <React.Fragment>
+                               <DirectionArrow out={a.bytes_out} in={a.bytes_in} />
+                               {`AS${a.asn_number} · ${a.asn_name}`}
+                             </React.Fragment>,
                              value: bytes(a.bytes)
                            }))} />
               </div>

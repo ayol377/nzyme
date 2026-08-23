@@ -24,15 +24,25 @@ public abstract class TrafficMapAsnDetailsResponse {
     @JsonProperty("bytes")
     public abstract long bytes();
 
+    /** Bytes that left the network for this network. */
+    @JsonProperty("bytes_out")
+    public abstract long bytesOut();
+
+    /** Bytes that arrived from it. */
+    @JsonProperty("bytes_in")
+    public abstract long bytesIn();
+
     @JsonProperty("sessions")
     public abstract long sessions();
 
-    public static TrafficMapAsnDetailsResponse create(Integer asnNumber, String asnName, String asnDomain, long bytes, long sessions) {
+    public static TrafficMapAsnDetailsResponse create(Integer asnNumber, String asnName, String asnDomain, long bytes, long bytesOut, long bytesIn, long sessions) {
         return builder()
                 .asnNumber(asnNumber)
                 .asnName(asnName)
                 .asnDomain(asnDomain)
                 .bytes(bytes)
+                .bytesOut(bytesOut)
+                .bytesIn(bytesIn)
                 .sessions(sessions)
                 .build();
     }
@@ -50,6 +60,10 @@ public abstract class TrafficMapAsnDetailsResponse {
         public abstract Builder asnDomain(String asnDomain);
 
         public abstract Builder bytes(long bytes);
+
+        public abstract Builder bytesOut(long bytesOut);
+
+        public abstract Builder bytesIn(long bytesIn);
 
         public abstract Builder sessions(long sessions);
 

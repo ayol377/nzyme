@@ -581,6 +581,8 @@ public class L4Resource extends TapDataHandlingResource  {
                         flow.asnName(),
                         flow.asnDomain(),
                         (asn == null ? 0 : asn.bytes()) + flow.bytes(),
+                        (asn == null ? 0 : asn.bytesOut()) + flow.bytesOut(),
+                        (asn == null ? 0 : asn.bytesIn()) + flow.bytesIn(),
                         (asn == null ? 0 : asn.sessions()) + flow.sessions()
                 ));
             }
