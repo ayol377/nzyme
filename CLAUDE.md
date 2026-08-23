@@ -86,6 +86,23 @@ Cross-cutting node services worth knowing:
 
 - **`Database` / `DatabaseImpl`** — JDBI 3 over PostgreSQL. Schema is Liquibase; **all changesets live in the single
   file `src/main/resources/db/migrations.xml`** and new ones are appended at the end with a descriptive `id`.
+
+  **Never read that file by eye to learn a table's columns.** It is ~8500 lines of appended history: columns are
+  renamed (`renameColumn`), dropped as redundant (`dropColumn`), retyped (`modifyDataType`), have their nullability
+  changed (`dropNotNullConstraint`), and some DDL is issued as raw `<sql>` that no Liquibase element records. A
+  schema derived from `createTable`/`addColumn` alone describes a database that does not exist, and has produced
+  shipped bugs — queries against dropped columns, and a mapper reading a nullable column with `ResultSet.getInt`,
+  which reports SQL NULL as `0`.
+
+  Use the resolved reference instead, which replays the whole history:
+
+  ```sh
+  cat tools/database-schema.md                        # every table, with type and nullability
+  python3 tools/resolve-schema.py l4_sessions dns_log # just these tables
+  python3 tools/resolve-schema.py                     # regenerate after adding changesets
+  ```
+
+  The generator reports any raw `<sql>` DDL it could not parse, so a blind spot is visible rather than silent.
 - **`RegistryImpl`** — key/value config store in the DB, namespaced per component (`new RegistryImpl(this, "core")`),
   used for runtime-changeable settings that don't belong in `nzyme.conf`.
 - **`ClusterManager` / `NodeManager`** — multi-node clustering. Inter-node RPC is a **PostgreSQL-backed message bus**
