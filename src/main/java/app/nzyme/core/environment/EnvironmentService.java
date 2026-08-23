@@ -4,6 +4,7 @@ import app.nzyme.core.NzymeNode;
 import app.nzyme.core.connect.ConnectRegistryKeys;
 import app.nzyme.core.detection.alerts.DetectionType;
 import app.nzyme.core.environment.dto.EnvironmentData;
+import app.nzyme.core.environment.providers.AviationWeatherProvider;
 import app.nzyme.core.environment.dto.LocationEnvironmentAlertDetails;
 import app.nzyme.core.floorplans.db.TenantLocationEntry;
 import app.nzyme.core.security.authentication.db.TenantEntry;
@@ -68,10 +69,13 @@ public class EnvironmentService {
 
     private final TimeZoneEngine timeZoneEngine;
 
+    private final AviationWeatherProvider aviationWeather;
+
     public EnvironmentService(NzymeNode nzyme) {
         this.nzyme = nzyme;
 
         this.timeZoneEngine = TimeZoneEngine.initialize();
+        this.aviationWeather = new AviationWeatherProvider();
 
         // Reload on configuration change.
         nzyme.getRegistryChangeMonitor()
@@ -82,6 +86,10 @@ public class EnvironmentService {
         // Reload if provided services by Connect change.
         nzyme.getRegistryChangeMonitor()
                 .onChange("core", ConnectRegistryKeys.PROVIDED_SERVICES.key(), this::reload);
+
+        // Reload when the operator switches weather source.
+        nzyme.getRegistryChangeMonitor()
+                .onChange("core", EnvironmentRegistryKeys.ENVIRONMENT_DATA_SOURCE.key(), this::reload);
 
         refresher = Executors.newSingleThreadScheduledExecutor(
                 new ThreadFactoryBuilder()
@@ -101,29 +109,72 @@ public class EnvironmentService {
     public void initialize() {
         // IMPORTANT: This method will also be called on configuration changes and cache invalidations.
 
-        this.isEnabled = nzyme.getConnect().isEnabled();
-        if (!this.isEnabled) {
-            return;
-        }
+        String source = nzyme.getDatabaseCoreRegistry()
+                .getValue(EnvironmentRegistryKeys.ENVIRONMENT_DATA_SOURCE.key())
+                .orElse(EnvironmentRegistryKeys.ENVIRONMENT_DATA_SOURCE.defaultValue().get());
+
+        boolean useConnect = !EnvironmentRegistryKeys.SOURCE_AVIATION_WEATHER.equalsIgnoreCase(source);
+        boolean useAviation = !EnvironmentRegistryKeys.SOURCE_CONNECT.equalsIgnoreCase(source);
 
         lock.lock();
 
         try {
-            Optional<Map<UUID, EnvironmentData>> data = fetchEnvironmentFromConnect();
+            Map<UUID, EnvironmentData> data = Maps.newHashMap();
 
-            // Check if environment data was disabled in Connect for this cluster.
-            if (data.isEmpty()) {
-                this.isEnabled = false;
-                return;
+            if (useConnect && nzyme.getConnect().isEnabled()) {
+                try {
+                    // Empty means environment data is switched off in Connect for this cluster.
+                    fetchEnvironmentFromConnect().ifPresent(data::putAll);
+                } catch (Exception e) {
+                    LOG.error("Could not download environment data from Connect.", e);
+                }
             }
 
-            this.isEnabled = true;
-            this.environmentData = data.get();
+            /*
+             * Connect only serves the United States, so on the default setting
+             * anything it did not answer for is filled in from METARs. A US
+             * location therefore keeps its severe weather alerts and every
+             * other location still gets a reading rather than an empty row.
+             */
+            if (useAviation) {
+                fillFromAviationWeather(data);
+            }
+
+            this.environmentData = data;
+            this.isEnabled = !data.isEmpty();
         } catch (Exception e) {
-            LOG.error("Could not download environment data from Connect.", e);
+            LOG.error("Could not load environment data.", e);
             this.isEnabled = false;
         } finally {
             lock.unlock();
+        }
+    }
+
+    /**
+     * Looks up a station for every location that does not already have data.
+     *
+     * A location the provider cannot serve stays absent rather than being
+     * given a reading from far away, so the interface says there is no weather
+     * data instead of showing something misleading.
+     */
+    private void fillFromAviationWeather(Map<UUID, EnvironmentData> data) {
+        for (TenantEntry tenant : nzyme.getAuthenticationService().findAllTenantsOfAllOrganizations()) {
+            for (TenantLocationEntry location : nzyme.getAuthenticationService()
+                    .findAllTenantLocations(tenant.organizationUuid(), tenant.uuid(), Integer.MAX_VALUE, 0)) {
+
+                if (data.containsKey(location.uuid())) {
+                    // Connect already answered for this one, and it carries alerts.
+                    continue;
+                }
+
+                if (location.latitude() == null || location.longitude() == null
+                        || location.latitude() == 0.0 || location.longitude() == 0.0) {
+                    continue;
+                }
+
+                aviationWeather.fetch(location.latitude(), location.longitude())
+                        .ifPresent(d -> data.put(location.uuid(), d));
+            }
         }
     }
 
