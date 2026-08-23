@@ -121,6 +121,11 @@ function Sidebar(props) {
                 icon={<i className="fa-solid fa-timeline"/>}/>
 
             <NavigationLink
+                href={ApiRoutes.DOT11.MONITORING.CLIENTS.INDEX}
+                title="Network Clients"
+                icon={<i className="fa-solid fa-users-viewfinder"/>}/>
+
+            <NavigationLink
                 href={ApiRoutes.DOT11.DISCO.INDEX}
                 title="Disconnections"
                 icon={<i className="fa-solid fa-link-slash"/>}/>

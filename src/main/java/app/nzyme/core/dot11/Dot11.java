@@ -2911,4 +2911,137 @@ public class Dot11 {
         return c;
     }
 
+    /*
+     * Connected clients, grouped by the monitored network whose SSID they are
+     * on.
+     *
+     * A network is matched by advertised SSID rather than by its approved BSSID
+     * list, so a client that joined an access point impersonating a monitored
+     * SSID is counted rather than silently omitted. Whether the BSSID is one the
+     * network actually lists is carried alongside, so the two can be told apart.
+     *
+     * dot11_ssids carries its own tap_uuid and created_at, so the observation
+     * window is applied there and dot11_bssids does not need to be joined for
+     * anything but its clients.
+     */
+    private static final String MONITORED_OBSERVED_CTE =
+            "WITH observed AS (" +
+                    "SELECT s.ssid AS ssid, s.bssid AS bssid, " +
+                    "s.bssid_id AS bssid_id, s.created_at AS created_at " +
+                    "FROM dot11_ssids s " +
+                    "WHERE s.created_at >= :tr_from AND s.created_at <= :tr_to " +
+                    "AND s.tap_uuid IN (<taps>)" +
+                    ") ";
+
+    /** Per-monitored-network connected client totals, busiest network first. */
+    public List<MonitoredNetworkClientCount> findMonitoredNetworkClientCounts(UUID organizationId,
+                                                                              UUID tenantId,
+                                                                              TimeRange timeRange,
+                                                                              List<UUID> taps) {
+        if (taps.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery(MONITORED_OBSERVED_CTE +
+                                "SELECT n.uuid AS monitored_network_id, n.ssid AS ssid, " +
+                                "n.enabled AS enabled, " +
+                                "COUNT(DISTINCT c.client_mac) AS client_count, " +
+                                "COUNT(DISTINCT c.client_mac) " +
+                                "FILTER (WHERE mb.bssid IS NULL) AS unexpected_client_count, " +
+                                "COUNT(DISTINCT o.bssid) AS bssid_count, " +
+                                "COUNT(DISTINCT o.bssid) " +
+                                "FILTER (WHERE mb.bssid IS NULL) AS unexpected_bssid_count " +
+                                "FROM dot11_monitored_networks n " +
+                                "LEFT JOIN observed o ON o.ssid = n.ssid " +
+                                "LEFT JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
+                                "LEFT JOIN dot11_monitored_networks_bssids mb " +
+                                "ON mb.monitored_network_id = n.id AND mb.bssid = o.bssid " +
+                                "WHERE n.organization_id = :organization_id " +
+                                "AND n.tenant_id = :tenant_id " +
+                                "GROUP BY n.uuid, n.ssid, n.enabled " +
+                                "ORDER BY client_count DESC, n.ssid ASC")
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .bind("tr_from", timeRange.from())
+                        .bind("tr_to", timeRange.to())
+                        .bindList("taps", taps)
+                        .mapTo(MonitoredNetworkClientCount.class)
+                        .list()
+        );
+    }
+
+    public long countMonitoredNetworkClients(UUID organizationId,
+                                             UUID tenantId,
+                                             TimeRange timeRange,
+                                             List<UUID> taps) {
+        if (taps.isEmpty()) {
+            return 0;
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery(MONITORED_OBSERVED_CTE +
+                                "SELECT COUNT(*) FROM (" +
+                                "SELECT 1 FROM dot11_monitored_networks n " +
+                                "JOIN observed o ON o.ssid = n.ssid " +
+                                "JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
+                                "WHERE n.organization_id = :organization_id " +
+                                "AND n.tenant_id = :tenant_id " +
+                                "GROUP BY n.uuid, o.bssid, c.client_mac" +
+                                ") x")
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .bind("tr_from", timeRange.from())
+                        .bind("tr_to", timeRange.to())
+                        .bindList("taps", taps)
+                        .mapTo(Long.class)
+                        .one()
+        );
+    }
+
+    /**
+     * One row per (monitored network, BSSID, client): what is connected to what.
+     *
+     * Clients on a BSSID the network does not list sort first, because that is
+     * the row worth looking at.
+     */
+    public List<MonitoredNetworkClient> findMonitoredNetworkClients(UUID organizationId,
+                                                                    UUID tenantId,
+                                                                    TimeRange timeRange,
+                                                                    List<UUID> taps,
+                                                                    int limit,
+                                                                    int offset) {
+        if (taps.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery(MONITORED_OBSERVED_CTE +
+                                "SELECT n.uuid AS monitored_network_id, n.ssid AS ssid, " +
+                                "o.bssid AS bssid, c.client_mac AS client_mac, " +
+                                "BOOL_OR(mb.bssid IS NOT NULL) AS expected_bssid, " +
+                                "AVG(c.signal_strength_average) AS signal_strength_average, " +
+                                "MAX(o.created_at) AS last_seen " +
+                                "FROM dot11_monitored_networks n " +
+                                "JOIN observed o ON o.ssid = n.ssid " +
+                                "JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
+                                "LEFT JOIN dot11_monitored_networks_bssids mb " +
+                                "ON mb.monitored_network_id = n.id AND mb.bssid = o.bssid " +
+                                "WHERE n.organization_id = :organization_id " +
+                                "AND n.tenant_id = :tenant_id " +
+                                "GROUP BY n.uuid, n.ssid, o.bssid, c.client_mac " +
+                                "ORDER BY expected_bssid ASC, last_seen DESC " +
+                                "LIMIT :limit OFFSET :offset")
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .bind("tr_from", timeRange.from())
+                        .bind("tr_to", timeRange.to())
+                        .bindList("taps", taps)
+                        .bind("limit", limit)
+                        .bind("offset", offset)
+                        .mapTo(MonitoredNetworkClient.class)
+                        .list()
+        );
+    }
+
 }

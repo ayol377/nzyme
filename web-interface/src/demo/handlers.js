@@ -10,6 +10,7 @@
 import {
   ORGANIZATION, TENANT, USER, BRANDING, LOCATIONS, TAPS, SSIDS, BSSIDS,
   CLIENTS, ASSETS, ALERTS, TOTALS, PUBLIC_DASHBOARDS, publicDashboardPayload,
+  monitoredNetworkClients,
   trafficMap, series, iso, minutesAgo, hoursAgo, daysAgo, NOW
 } from './world'
 import { makeRandom, vendorFor } from './rng'
@@ -217,6 +218,22 @@ export const ROUTES = [
     return { clients: paginate(list, params).map(clientResponse), total: list.length }
   }],
   ['GET', /^\/dot11\/clients\/histogram/, () => ({ values: series('dot11-clients', 48, 340, 160) })],
+  ['GET', /^\/dot11\/monitoring\/clients$/, (m, params) => {
+    const { networks, rows } = monitoredNetworkClients()
+    const scoped = params.network_id
+      ? rows.filter((r) => r.monitored_network_id === params.network_id)
+      : rows
+    const limit = Number(params.limit) || 25
+    const offset = Number(params.offset) || 0
+
+    return {
+      networks,
+      total_clients: networks.reduce((sum, n) => sum + n.client_count, 0),
+      total_unexpected_clients: networks.reduce((sum, n) => sum + n.unexpected_client_count, 0),
+      client_rows_total: scoped.length,
+      clients: scoped.slice(offset, offset + limit)
+    }
+  }],
   ['GET', /^\/dot11\/monitoring\/ssids$/, () => ({
     ssids: SSIDS.filter((s) => s.monitored).map((s, i) => ({
       uuid: `aa11bb22-000${i}-4000-8000-00000000000${i}`,

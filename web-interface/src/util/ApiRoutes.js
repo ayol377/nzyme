@@ -245,6 +245,9 @@ const ApiRoutes = {
       SSIDS: {
         INDEX: "/dot11/monitoring/ssids"
       },
+      CLIENTS: {
+        INDEX: "/dot11/monitoring/clients"
+      },
       MONITORS: {
         INDEX: "/dot11/monitoring/monitors"
       }

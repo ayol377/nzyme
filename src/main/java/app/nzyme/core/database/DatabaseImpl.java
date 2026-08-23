@@ -146,6 +146,8 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new SignalTrackHistogramEntryMapper())
                 .registerRowMapper(new ActiveChannelMapper())
                 .registerRowMapper(new ConnectedClientDetailsMapper())
+                .registerRowMapper(new MonitoredNetworkClientCountMapper())
+                .registerRowMapper(new MonitoredNetworkClientMapper())
                 .registerRowMapper(new DisconnectedClientDetailsMapper())
                 .registerRowMapper(new ClientHistogramEntryMapper())
                 .registerRowMapper(new ClientActivityHistogramEntryMapper())

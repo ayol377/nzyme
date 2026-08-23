@@ -87,6 +87,7 @@ import ClientDetailsPage from "./components/dot11/clients/ClientDetailsPage";
 import BSSIDDetailsPage from "./components/dot11/bssids/BSSIDDetailsPage";
 import Dot11OverviewPage from "./components/dot11/Dot11OverviewPage";
 import SearchResultPage from "./components/search/SearchResultPage";
+import MonitoredClientsPage from "./components/dot11/monitoring/clients/MonitoredClientsPage";
 import Dot11MonitoringPage from "./components/dot11/monitoring/Dot11MonitoringPage";
 import CreateMonitoredNetworkPage from "./components/dot11/monitoring/CreateMonitoredNetworkPage";
 import MonitoredNetworkDetailsPage from "./components/dot11/monitoring/MonitoredNetworkDetailsPage";
@@ -645,6 +646,7 @@ function App() {
                                 <Route path={ApiRoutes.DOT11.NETWORKS.SSIDS.TIMELINE(':bssidParam', ':ssidParam', ':frequencyParam')} element={<SSIDTimelinePage />} />
 
                                 { /* 802.11/Clients. */}
+                                <Route path={ApiRoutes.DOT11.MONITORING.CLIENTS.INDEX} element={<MonitoredClientsPage />}/>
                                 <Route path={ApiRoutes.DOT11.CLIENTS.CONNECTED} element={<ClientsPage />}/>
                                 <Route path={ApiRoutes.DOT11.CLIENTS.DISCONNECTED} element={<DisconnectedClientsPage />}/>
                                 <Route path={ApiRoutes.DOT11.CLIENTS.DETAILS(':macParam')} element={<ClientDetailsPage />}/>

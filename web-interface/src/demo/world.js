@@ -552,3 +552,60 @@ export function trafficMap () {
     }
   }
 }
+
+
+/**
+ * Connected clients grouped by the monitored network they are on.
+ *
+ * Matches `/api/dot11/monitoring/clients`. A network is matched by advertised
+ * SSID, so the rogue Northwind-Corp access point contributes clients on an
+ * unexpected BSSID — which is the case the screen exists to show.
+ */
+export function monitoredNetworkClients () {
+  const monitored = SSIDS.filter((s) => s.monitored)
+
+  const rows = []
+  monitored.forEach((ssid, si) => {
+    const aps = BSSIDS.filter((b) => b.ssid === ssid.name)
+
+    aps.forEach((ap) => {
+      const r = makeRandom(`mnc-${ssid.name}-${ap.bssid}`)
+      const count = ap.rogue ? r.int(2, 5) : r.int(1, 9)
+
+      for (let i = 0; i < count; i++) {
+        const cr = makeRandom(`mnc-${ap.bssid}-${i}`)
+        const mac = cr.mac()
+
+        rows.push({
+          monitored_network_id: `a1b2c3d4-${String(2000 + si)}-4000-8000-${String(200000000000 + si)}`,
+          ssid: ssid.name,
+          bssid: { address: ap.bssid, oui: ap.oui, is_randomized: null, context: null },
+          client: { address: mac, oui: vendorFor(mac), is_randomized: cr.bool(0.25), context: null },
+          expected_bssid: !ap.rogue,
+          signal_strength_average: cr.int(-88, -38),
+          last_seen: minutesAgo(cr.int(0, 12))
+        })
+      }
+    })
+  })
+
+  // Unexpected BSSIDs first, matching the endpoint's ordering.
+  rows.sort((a, b) => (a.expected_bssid === b.expected_bssid ? 0 : (a.expected_bssid ? 1 : -1)))
+
+  const networks = monitored.map((ssid, si) => {
+    const mine = rows.filter((row) => row.ssid === ssid.name)
+    const unexpected = mine.filter((row) => !row.expected_bssid)
+
+    return {
+      monitored_network_id: `a1b2c3d4-${String(2000 + si)}-4000-8000-${String(200000000000 + si)}`,
+      ssid: ssid.name,
+      enabled: true,
+      client_count: new Set(mine.map((row) => row.client.address)).size,
+      unexpected_client_count: new Set(unexpected.map((row) => row.client.address)).size,
+      bssid_count: new Set(mine.map((row) => row.bssid.address)).size,
+      unexpected_bssid_count: new Set(unexpected.map((row) => row.bssid.address)).size
+    }
+  }).sort((a, b) => b.client_count - a.client_count)
+
+  return { networks, rows }
+}

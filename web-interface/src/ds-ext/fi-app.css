@@ -787,3 +787,30 @@ span.fi-none { background-color: rgba(255, 255, 255, 0.16); }
 /* Weather glyph in the locations table: the icon carries the condition, the
    colour carries severity, so it needs a little room from the label. */
 .fi-weather-icon { margin-right: 7px; width: 15px; text-align: center; }
+
+/* Monitored network cards on the WiFi network-clients dashboard. Each card is
+   a filter for the table below it, so the active one takes the light pill the
+   design system uses everywhere else for the selected control. */
+.fi-monitored-network {
+  display: block;
+  padding: var(--fi-space-3);
+  border-radius: var(--fi-radius);
+  border: 1px solid transparent;
+  text-decoration: none;
+  color: inherit;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.fi-monitored-network:hover {
+  background: var(--fi-bg-raised);
+  border-color: var(--fi-line);
+}
+
+.fi-monitored-network.active {
+  background: var(--fi-panel-solid);
+  border-color: var(--fi-line);
+}
+
+.fi-monitored-network .fi-chip {
+  margin-top: var(--fi-space-2);
+}

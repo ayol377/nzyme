@@ -158,6 +158,7 @@ public class NzymeHttpServer {
         resourceConfig.register(Dot11NetworksResource.class);
         resourceConfig.register(DatabaseResource.class);
         resourceConfig.register(Dot11ClientsResource.class);
+        resourceConfig.register(Dot11MonitoredClientsResource.class);
         resourceConfig.register(Dot11MonitoredNetworksResource.class);
         resourceConfig.register(AlertsResource.class);
         resourceConfig.register(BanditsResource.class);
