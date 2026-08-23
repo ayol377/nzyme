@@ -471,18 +471,31 @@ export function trafficMap () {
       const weight = country.code === 'GB' ? lr.float(4, 7) : 1 / (ci + 1)
       const total = Math.round(lr.float(40_000_000, 900_000_000) * weight)
 
-      // Most sites pull far more than they push.
-      const egressShare = lr.float(0.12, 0.34)
+      /* Nearly all sessions are opened from inside — someone asks for a page
+         and receives it — so most volume sits on outbound-initiated flows and
+         most bytes travel inward. */
+      const openedInsideShare = lr.float(0.78, 0.94)
+
+      /* Two destinations are deliberately upload-heavy, which is what makes
+         the map worth looking at: a place you send far more to than you
+         receive from is the shape exfiltration has. */
+      const uploadHeavy = country.code === 'NL' || country.code === 'SG'
 
       ;[
-        { direction: 'EGRESS', bytes: Math.round(total * egressShare) },
-        { direction: 'INGRESS', bytes: Math.round(total * (1 - egressShare)) }
-      ].forEach(({ direction, bytes }) => flows.push({
+        { direction: 'EGRESS', bytes: Math.round(total * openedInsideShare) },
+        { direction: 'INGRESS', bytes: Math.round(total * (1 - openedInsideShare)) }
+      ].forEach(({ direction, bytes }) => {
+        /* tx is client-to-server and rx is the reverse, so a session opened
+           from inside sends a little and receives a lot; one opened from
+           outside is the mirror image. */
+        const outShare = direction === 'EGRESS'
+          ? (uploadHeavy ? 0.86 : 0.11)
+          : (uploadHeavy ? 0.11 : 0.86)
+
+        flows.push({
         direction,
-        // Sessions opened from inside are mostly download, and the reverse for
-        // sessions opened from outside. Same shape the real endpoint returns.
-        bytes_out: direction === 'EGRESS' ? Math.round(bytes * 0.12) : Math.round(bytes * 0.88),
-        bytes_in: direction === 'EGRESS' ? Math.round(bytes * 0.88) : Math.round(bytes * 0.12),
+        bytes_out: Math.round(bytes * outShare),
+        bytes_in: Math.round(bytes * (1 - outShare)),
         site_id: location.id,
         site_name: location.name,
         site_latitude: tapsHere[0].lat,
@@ -501,7 +514,8 @@ export function trafficMap () {
 
         bytes,
         sessions: lr.int(20, 4200)
-      }))
+        })
+      })
     })
   })
 
