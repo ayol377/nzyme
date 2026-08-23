@@ -21,6 +21,10 @@ public class MonitoredNetworkClientMapper implements RowMapper<MonitoredNetworkC
                 rs.getString("bssid"),
                 rs.getString("client_mac"),
                 rs.getBoolean("expected_bssid"),
+                rs.getString("client_name"),
+                rs.getString("client_hostname"),
+                rs.getString("client_ip_address"),
+                rs.getString("bssid_name"),
                 signalStrength,
                 new DateTime(rs.getTimestamp("last_seen"))
         );

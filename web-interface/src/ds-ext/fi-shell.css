@@ -455,3 +455,511 @@
   .fi-auth-visual { display: none; }
   .fi-auth-form { padding: var(--fi-space-5); }
 }
+
+/* ---------------------------------------------------------------------------
+   Wall boards.
+
+   One screen, never a page: no scrollbar, nobody standing at it, and it has to
+   hold 16:9 exactly. Sized for a 35" panel read from a few metres — bigger than
+   a desk dashboard, nowhere near what a stadium screen would want — so type is
+   capped rather than left to grow with the viewport.
+
+   The material is the console's: glass over backdrop blur with a hairline edge.
+   On the traffic board the map is the ground and the panels float over it,
+   which is what glass was always for.
+--------------------------------------------------------------------------- */
+
+.fi-wall {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+  padding: 2vh 1.6vw;
+  background: var(--fi-bg);
+  color: var(--fi-text);
+  overflow: hidden;
+}
+
+/* Thinner than the console's glass on purpose: on a wall these sit over the
+   map, and the ground needs to stay readable through them. Blur carries the
+   separation instead of opacity. */
+.fi-wall-glass {
+  background: linear-gradient(150deg, rgba(34, 48, 76, 0.2), rgba(8, 12, 22, 0.12));
+  backdrop-filter: blur(16px) saturate(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  border: 1px solid var(--fi-glass-edge);
+  border-radius: var(--fi-radius);
+  box-shadow: var(--fi-glass-highlight), 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+.fi-wall-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2vw;
+  flex: 0 0 auto;
+  padding-bottom: 1.1vh;
+  border-bottom: 1px solid var(--fi-line);
+}
+
+.fi-wall-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.45vw, 1.75rem);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.fi-wall-sub {
+  margin: 0.25vh 0 0;
+  font-size: clamp(0.68rem, 0.72vw, 0.86rem);
+  color: var(--fi-text-dim);
+}
+
+.fi-wall-stamp {
+  display: flex;
+  align-items: center;
+  gap: 0.8vw;
+  font-family: var(--fi-font-num);
+  letter-spacing: var(--fi-num-tracking);
+  color: var(--fi-text-dim);
+  font-size: clamp(0.74rem, 0.8vw, 0.96rem);
+  white-space: nowrap;
+}
+
+.fi-wall-beat {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fi-ok);
+  opacity: 0.3;
+  transition: opacity 400ms ease, box-shadow 400ms ease;
+}
+
+.fi-wall-beat.on {
+  opacity: 1;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--fi-ok) 20%, transparent);
+}
+
+.fi-wall-window { color: var(--fi-text-faint); }
+
+.fi-wall-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+  min-height: 0;
+}
+
+.fi-wall-lede {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+  gap: 1vw;
+}
+
+.fi-wall-hero-figure {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2vh;
+  padding: 1.5vh 1.2vw;
+}
+
+.fi-wall-hero-value {
+  font-family: var(--fi-font-num);
+  font-weight: var(--fi-num-weight);
+  letter-spacing: var(--fi-num-tracking);
+  font-size: clamp(1.9rem, 3.3vw, 3.9rem);
+  line-height: 1;
+}
+
+.fi-wall-hero-label {
+  font-size: clamp(0.7rem, 0.78vw, 0.92rem);
+  color: var(--fi-text-dim);
+}
+
+.fi-wall-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  padding: 1.5vh 1.2vw;
+}
+
+.fi-wall-rail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25vh;
+  padding: 0 1.1vw;
+  border-left: 1px solid var(--fi-line);
+  min-width: 0;
+}
+
+.fi-wall-rail-item:first-child { border-left: none; padding-left: 0; }
+
+.fi-wall-rail-value {
+  font-family: var(--fi-font-num);
+  font-weight: var(--fi-num-weight);
+  letter-spacing: var(--fi-num-tracking);
+  font-size: clamp(1.1rem, 1.75vw, 2.05rem);
+  line-height: 1;
+}
+
+.fi-wall-rail-label {
+  font-size: clamp(0.64rem, 0.7vw, 0.84rem);
+  color: var(--fi-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fi-wall-rail-item.danger .fi-wall-rail-value,
+.fi-wall-hero-figure.danger .fi-wall-hero-value { color: var(--fi-danger); }
+
+/* Exception rail — answers the board's first question by being present at all.
+   Usually one quiet line; it fills only when there is something worth walking
+   over to look at. */
+
+.fi-wall-exceptions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.9vw;
+  padding: 1vh 1.2vw;
+  border-radius: var(--fi-radius);
+  border: 1px solid var(--fi-line);
+  min-height: 0;
+}
+
+.fi-wall-exceptions.raised {
+  border-color: color-mix(in srgb, var(--fi-danger) 38%, transparent);
+  background: color-mix(in srgb, var(--fi-danger) 6%, transparent);
+}
+
+.fi-wall-exceptions-label {
+  font-size: clamp(0.68rem, 0.75vw, 0.88rem);
+  color: var(--fi-text-dim);
+  white-space: nowrap;
+}
+
+.fi-wall-exceptions.raised .fi-wall-exceptions-label { color: var(--fi-danger); }
+
+.fi-wall-exceptions-list { display: flex; gap: 0.6vw; overflow: hidden; min-width: 0; }
+
+.fi-wall-exception {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35vw;
+  padding: 0.25vh 0.6vw;
+  border-radius: var(--fi-radius-pill);
+  border: 1px solid color-mix(in srgb, var(--fi-danger) 28%, transparent);
+  font-size: clamp(0.64rem, 0.72vw, 0.86rem);
+  white-space: nowrap;
+}
+
+.fi-wall-exception-who { color: var(--fi-text); }
+.fi-wall-exception-where { color: var(--fi-text-faint); font-family: var(--fi-font-mono); }
+
+.fi-wall-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+  padding: 1.4vh 1.1vw;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fi-wall-panel-title {
+  margin: 0;
+  font-size: clamp(0.68rem, 0.75vw, 0.88rem);
+  font-weight: 500;
+  color: var(--fi-text-dim);
+}
+
+.fi-wall-split {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1vw;
+  min-height: 0;
+}
+
+/* Traffic board: map as ground, panels floating over it ------------------- */
+
+.fi-wall--map { padding: 0; }
+
+.fi-wall-mapground {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.fi-wall-mapground > .fi-mapstage { width: 100%; }
+.fi-wall-mapground .fi-tm-map-added { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Stops the map competing with the type sitting on top of it. */
+.fi-wall-mapscrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--fi-bg) 0%, transparent 30%, transparent 70%, var(--fi-bg) 100%),
+    linear-gradient(to bottom, var(--fi-bg) 0%, transparent 18%);
+  opacity: 0.55;
+}
+
+.fi-wall-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 1.4vh 1.2vw;
+  padding: 2vh 1.6vw;
+  pointer-events: none;
+}
+
+.fi-wall-overlay > * { pointer-events: auto; }
+
+.fi-wall-overlay .fi-wall-head {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Row 2 is left empty so the middle of the map stays clear. */
+
+.fi-wall-figures {
+  grid-column: 1;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4vh 1.2vw;
+  align-self: end;
+  padding: 1.4vh 1.2vw;
+}
+
+.fi-wall-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2vh;
+  min-width: 0;
+}
+
+.fi-wall-figure-value {
+  font-family: var(--fi-font-num);
+  font-weight: var(--fi-num-weight);
+  letter-spacing: var(--fi-num-tracking);
+  font-size: clamp(1.3rem, 2.1vw, 2.5rem);
+  line-height: 1;
+}
+
+.fi-wall-figure-label {
+  font-size: clamp(0.64rem, 0.7vw, 0.84rem);
+  color: var(--fi-text-dim);
+}
+
+.fi-wall-ranks {
+  grid-column: 2 / 4;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2vw;
+  align-self: end;
+  min-height: 0;
+}
+
+.fi-wall-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fi-wall-rank li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7vw;
+  padding: 0.4vh 0;
+  border-bottom: 1px solid var(--fi-line);
+  font-size: clamp(0.66rem, 0.74vw, 0.88rem);
+}
+
+.fi-wall-rank li:last-child { border-bottom: none; }
+
+.fi-wall-rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fi-wall-rank-value {
+  font-family: var(--fi-font-num);
+  letter-spacing: var(--fi-num-tracking);
+  color: var(--fi-text);
+  white-space: nowrap;
+}
+
+.fi-wall-networks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fi-wall-network {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 0.2vh 0.8vw;
+  padding: 1vh 1vw;
+  border-radius: var(--fi-radius);
+  border: 1px solid var(--fi-line);
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.fi-wall-network.danger { border-color: color-mix(in srgb, var(--fi-danger) 38%, transparent); }
+
+.fi-wall-network-ssid {
+  font-size: clamp(0.72rem, 0.82vw, 0.98rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fi-wall-network-count {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  font-family: var(--fi-font-num);
+  font-weight: var(--fi-num-weight);
+  letter-spacing: var(--fi-num-tracking);
+  font-size: clamp(1.2rem, 1.9vw, 2.3rem);
+  line-height: 1;
+}
+
+.fi-wall-network.danger .fi-wall-network-count { color: var(--fi-danger); }
+
+.fi-wall-network-meta {
+  font-size: clamp(0.6rem, 0.68vw, 0.8rem);
+  color: var(--fi-text-faint);
+}
+
+.fi-wall-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  /* A clipped final row should read as "there is more", not as a fault. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2vh), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2vh), transparent 100%);
+}
+
+.fi-wall-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(0.62rem, 0.72vw, 0.86rem);
+  table-layout: fixed;
+}
+
+.fi-wall-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--fi-text-faint);
+  padding: 0.35vh 0.4vw;
+  border-bottom: 1px solid var(--fi-line);
+  white-space: nowrap;
+}
+
+.fi-wall-table td {
+  padding: 0.45vh 0.4vw;
+  border-bottom: 1px solid var(--fi-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.fi-wall-table .w-client { width: 30%; }
+.fi-wall-table .w-ap { width: 26%; }
+.fi-wall-table .w-net { width: 22%; }
+.fi-wall-table .num { text-align: right; }
+
+.fi-wall-table td.num {
+  font-family: var(--fi-font-num);
+  letter-spacing: var(--fi-num-tracking);
+}
+
+.fi-wall-table .mono { font-family: var(--fi-font-mono); }
+.fi-wall-table tr.danger .fi-wall-name { color: var(--fi-danger); }
+
+.fi-wall-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+.fi-wall-sub-mac {
+  display: block;
+  font-size: 0.82em;
+  color: var(--fi-text-faint);
+}
+
+.fi-wall-empty {
+  margin: auto 0;
+  color: var(--fi-text-faint);
+  font-size: clamp(0.68rem, 0.78vw, 0.92rem);
+}
+
+/* Signal bars — four rising ticks, coloured only when the signal is poor.
+   Chrome stays colorless; a client that is barely attached is data. */
+.fi-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 0.85em;
+  vertical-align: baseline;
+}
+
+.fi-signal > span {
+  width: 3px;
+  background: var(--fi-line);
+  border-radius: 1px;
+}
+
+.fi-signal > span:nth-child(1) { height: 30%; }
+.fi-signal > span:nth-child(2) { height: 50%; }
+.fi-signal > span:nth-child(3) { height: 75%; }
+.fi-signal > span:nth-child(4) { height: 100%; }
+
+/* Signal is data, not chrome, so it carries colour the whole way: green when
+   the link is healthy, amber then red as it degrades. */
+.fi-signal > span.on { background: var(--fi-ok); }
+.fi-signal[data-level='3'] > span.on { background: color-mix(in srgb, var(--fi-ok) 78%, var(--fi-warn)); }
+.fi-signal[data-level='2'] > span.on { background: var(--fi-warn); }
+.fi-signal[data-level='1'] > span.on { background: var(--fi-danger); }
+
+/* Row icons — the kind of thing this is, and that an access point is an
+   access point. Quiet: they sit at the same weight as the faint text. */
+.fi-row-icon {
+  display: inline-block;
+  width: 1.15em;
+  margin-right: 0.4em;
+  color: var(--fi-text-faint);
+  text-align: center;
+}
+
+.fi-wall-table tr.danger .fi-row-icon { color: var(--fi-danger); }
+
+.fi-signal-cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  justify-content: flex-end;
+}

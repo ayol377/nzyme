@@ -8629,4 +8629,89 @@
                 constraintName="uniq_nat_neg_tap_session_seen" />
     </changeSet>
 
+    <changeSet id="add_public_dashboard_shares" author="ayaal">
+        <createTable tableName="public_dashboard_shares">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" unique="true" />
+            </column>
+
+            <!-- The whole credential. Unguessable, and the only thing a viewer presents. -->
+            <column name="share_token" type="varchar(64)">
+                <constraints nullable="false" unique="true" />
+            </column>
+
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <!-- Which board to render: OVERVIEW, WIFI or TRAFFIC_MAP. -->
+            <column name="dashboard_type" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="title" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="subtitle" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <!-- CSV of tap UUIDs, or NULL for every tap the tenant owns. -->
+            <column name="tap_uuids" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <!--
+              Off by default. The token in the URL is the entire credential, so a
+              share carries MAC addresses and client identities only when someone
+              deliberately says it may.
+            -->
+            <column name="include_identities" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="expires_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="last_accessed_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="created_by" type="uuid">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="public_dashboard_shares" indexName="public_dashboard_shares_token">
+            <column name="share_token" />
+        </createIndex>
+
+        <createIndex tableName="public_dashboard_shares" indexName="public_dashboard_shares_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

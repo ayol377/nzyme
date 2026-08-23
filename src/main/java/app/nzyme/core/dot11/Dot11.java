@@ -3020,6 +3020,10 @@ public class Dot11 {
                                 "SELECT n.uuid AS monitored_network_id, n.ssid AS ssid, " +
                                 "o.bssid AS bssid, c.client_mac AS client_mac, " +
                                 "BOOL_OR(mb.bssid IS NOT NULL) AS expected_bssid, " +
+                                "cmc.name AS client_name, " +
+                                "COALESCE(tc.hostname, ch.hostname) AS client_hostname, " +
+                                "tc.ip_address AS client_ip_address, " +
+                                "cmb.name AS bssid_name, " +
                                 "AVG(c.signal_strength_average) AS signal_strength_average, " +
                                 "MAX(o.created_at) AS last_seen " +
                                 "FROM dot11_monitored_networks n " +
@@ -3027,9 +3031,49 @@ public class Dot11 {
                                 "JOIN dot11_bssid_clients c ON c.bssid_id = o.bssid_id " +
                                 "LEFT JOIN dot11_monitored_networks_bssids mb " +
                                 "ON mb.monitored_network_id = n.id AND mb.bssid = o.bssid " +
+                                // Operator-assigned labels, if anyone named this hardware.
+                                "LEFT JOIN context_mac_addresses cmc " +
+                                "ON cmc.mac_address = c.client_mac " +
+                                "AND cmc.organization_id = n.organization_id " +
+                                "AND cmc.tenant_id = n.tenant_id " +
+                                "LEFT JOIN context_mac_addresses cmb " +
+                                "ON cmb.mac_address = o.bssid " +
+                                "AND cmb.organization_id = n.organization_id " +
+                                "AND cmb.tenant_id = n.tenant_id " +
+                                /*
+                                 * Transparent context is what the rest of the system already
+                                 * learned about this MAC without anyone typing it in — the
+                                 * hostname and address the wired side observed. Newest wins.
+                                 */
+                                "LEFT JOIN LATERAL (" +
+                                    "SELECT t.hostname AS hostname, " +
+                                    "HOST(t.ip_address) AS ip_address " +
+                                    "FROM context_mac_addresses cx " +
+                                    "JOIN context_mac_addresses_transparent t " +
+                                    "ON t.context_id = cx.id " +
+                                    "WHERE cx.mac_address = c.client_mac " +
+                                    "AND cx.organization_id = n.organization_id " +
+                                    "AND cx.tenant_id = n.tenant_id " +
+                                    "AND t.hostname IS NOT NULL " +
+                                    "ORDER BY t.last_seen DESC LIMIT 1" +
+                                ") tc ON TRUE " +
+                                /*
+                                 * Fallback for a MAC with no context row at all: the asset
+                                 * database still holds hostnames the ethernet tap saw go by
+                                 * in DHCP.
+                                 */
+                                "LEFT JOIN LATERAL (" +
+                                    "SELECT ah.hostname FROM assets a " +
+                                    "JOIN assets_hostnames ah ON ah.asset_id = a.id " +
+                                    "WHERE a.mac = c.client_mac " +
+                                    "AND a.organization_id = n.organization_id " +
+                                    "AND a.tenant_id = n.tenant_id " +
+                                    "ORDER BY ah.last_seen DESC LIMIT 1" +
+                                ") ch ON TRUE " +
                                 "WHERE n.organization_id = :organization_id " +
                                 "AND n.tenant_id = :tenant_id " +
-                                "GROUP BY n.uuid, n.ssid, o.bssid, c.client_mac " +
+                                "GROUP BY n.uuid, n.ssid, o.bssid, c.client_mac, " +
+                                "cmc.name, tc.hostname, tc.ip_address, ch.hostname, cmb.name " +
                                 "ORDER BY expected_bssid ASC, last_seen DESC " +
                                 "LIMIT :limit OFFSET :offset")
                         .bind("organization_id", organizationId)

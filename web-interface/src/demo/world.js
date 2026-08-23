@@ -322,6 +322,32 @@ export const PUBLIC_DASHBOARDS = [
     revoked: false
   },
   {
+    token: 'wifi000000000000000000000000wall',
+    dashboard_type: 'WIFI',
+    title: 'Northwind — WiFi',
+    subtitle: 'HQ Campus',
+    include_identities: true,
+    organization_id: ORGANIZATION.id,
+    tenant_id: TENANT.id,
+    created_at: daysAgo(2),
+    last_viewed_at: minutesAgo(1),
+    view_count: 8,
+    revoked: false
+  },
+  {
+    token: 'map0000000000000000000000000wall',
+    dashboard_type: 'TRAFFIC_MAP',
+    title: 'Northwind — egress',
+    subtitle: 'HQ Campus',
+    include_identities: false,
+    organization_id: ORGANIZATION.id,
+    tenant_id: TENANT.id,
+    created_at: daysAgo(2),
+    last_viewed_at: minutesAgo(1),
+    view_count: 8,
+    revoked: false
+  },
+  {
     token: '2a9d5c7e01f8b4366d3a9e15c0748bb2',
     title: 'Q2 board review',
     subtitle: 'HQ Campus · superseded',
@@ -576,11 +602,22 @@ export function monitoredNetworkClients () {
         const cr = makeRandom(`mnc-${ap.bssid}-${i}`)
         const mac = cr.mac()
 
+        /* Most clients are known to the wired side by a DHCP hostname; a few
+           are named by hand; the rest are only ever a MAC. */
+        const hostname = cr.bool(0.55)
+          ? `${cr.pick(['nw', 'wh', 'ops', 'lab'])}-${cr.pick(['laptop', 'desk', 'scanner', 'tablet', 'phone'])}-${cr.int(10, 99)}`
+          : null
+        const named = cr.bool(0.15) ? `${cr.pick(['Reception', 'Forklift', 'Kiosk', 'Printer'])} ${cr.int(1, 9)}` : null
+
         rows.push({
           monitored_network_id: `a1b2c3d4-${String(2000 + si)}-4000-8000-${String(200000000000 + si)}`,
           ssid: ssid.name,
           bssid: { address: ap.bssid, oui: ap.oui, is_randomized: null, context: null },
           client: { address: mac, oui: vendorFor(mac), is_randomized: cr.bool(0.25), context: null },
+          client_name: named,
+          client_hostname: hostname,
+          client_ip_address: hostname ? `10.12.${cr.int(1, 6)}.${cr.int(10, 240)}` : null,
+          bssid_name: ap.rogue ? null : `AP ${ap.bssid.slice(-5)}`,
           expected_bssid: !ap.rogue,
           signal_strength_average: cr.int(-88, -38),
           last_seen: minutesAgo(cr.int(0, 12))
@@ -608,4 +645,77 @@ export function monitoredNetworkClients () {
   }).sort((a, b) => b.client_count - a.client_count)
 
   return { networks, rows }
+}
+
+
+/** WiFi wall board, matching the WIFI payload of /api/public/dashboards. */
+export function publicWifiPayload (share) {
+  const { networks, rows } = monitoredNetworkClients()
+
+  return {
+    type: 'WIFI',
+    title: share.title,
+    subtitle: share.subtitle,
+    includes_identities: share.include_identities,
+    generated_at: iso(NOW),
+    data: {
+      window_minutes: 15,
+      networks: networks.map((n) => ({
+        ssid: n.ssid,
+        enabled: n.enabled,
+        client_count: n.client_count,
+        unexpected_client_count: n.unexpected_client_count,
+        bssid_count: n.bssid_count,
+        unexpected_bssid_count: n.unexpected_bssid_count
+      })),
+      total_clients: networks.reduce((sum, n) => sum + n.client_count, 0),
+      total_unexpected_clients: networks.reduce((sum, n) => sum + n.unexpected_client_count, 0),
+      clients: share.include_identities
+        ? rows.slice(0, 14).map((r) => ({
+          ssid: r.ssid,
+          bssid: r.bssid.address,
+          client_mac: r.client.address,
+          client_oui: r.client.oui,
+          client_name: r.client_name,
+          client_hostname: r.client_hostname,
+          client_ip_address: r.client_ip_address,
+          bssid_name: r.bssid_name,
+          expected_bssid: r.expected_bssid,
+          signal_strength_average: r.signal_strength_average,
+          last_seen: r.last_seen
+        }))
+        : []
+    }
+  }
+}
+
+/** Traffic map wall board, matching the TRAFFIC_MAP payload. */
+export function publicTrafficMapPayload (share) {
+  const tm = trafficMap()
+
+  return {
+    type: 'TRAFFIC_MAP',
+    title: share.title,
+    subtitle: share.subtitle,
+    includes_identities: false,
+    generated_at: iso(NOW),
+    data: {
+      window_minutes: 1440,
+      countries: tm.countries,
+      asns: tm.asns,
+      sites: tm.sites.map((s) => ({
+        name: s.name,
+        latitude: s.latitude,
+        longitude: s.longitude,
+        tap_count: s.tap_count,
+        internal_bytes: s.internal_bytes
+      })),
+      egress_bytes: tm.totals.egress_bytes,
+      ingress_bytes: tm.totals.ingress_bytes,
+      internal_bytes: tm.totals.internal_bytes,
+      external_sessions: tm.totals.external_sessions,
+      internal_sessions: tm.totals.internal_sessions,
+      country_count: tm.totals.country_count
+    }
+  }
 }

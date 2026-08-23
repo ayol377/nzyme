@@ -105,6 +105,8 @@ public class Dot11MonitoredClientsResource extends TapDataHandlingResource {
                     macAddressResponse(client.bssid(), organizationId, tenantId, false),
                     macAddressResponse(client.clientMac(), organizationId, tenantId, true),
                     client.expectedBssid(),
+                    client.clientHostname(),
+                    client.clientIpAddress(),
                     client.signalStrengthAverage(),
                     client.lastSeen()
             ));

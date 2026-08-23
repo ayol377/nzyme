@@ -27,6 +27,15 @@ public abstract class MonitoredNetworkClientDetailsResponse {
     @JsonProperty("expected_bssid")
     public abstract boolean expectedBssid();
 
+    /** Hostname the wired side learned for this MAC, when it knows one. */
+    @JsonProperty("client_hostname")
+    @Nullable
+    public abstract String clientHostname();
+
+    @JsonProperty("client_ip_address")
+    @Nullable
+    public abstract String clientIpAddress();
+
     @JsonProperty("signal_strength_average")
     @Nullable
     public abstract Float signalStrengthAverage();
@@ -34,13 +43,15 @@ public abstract class MonitoredNetworkClientDetailsResponse {
     @JsonProperty("last_seen")
     public abstract DateTime lastSeen();
 
-    public static MonitoredNetworkClientDetailsResponse create(UUID monitoredNetworkId, String ssid, Dot11MacAddressResponse bssid, Dot11MacAddressResponse client, boolean expectedBssid, Float signalStrengthAverage, DateTime lastSeen) {
+    public static MonitoredNetworkClientDetailsResponse create(UUID monitoredNetworkId, String ssid, Dot11MacAddressResponse bssid, Dot11MacAddressResponse client, boolean expectedBssid, String clientHostname, String clientIpAddress, Float signalStrengthAverage, DateTime lastSeen) {
         return builder()
                 .monitoredNetworkId(monitoredNetworkId)
                 .ssid(ssid)
                 .bssid(bssid)
                 .client(client)
                 .expectedBssid(expectedBssid)
+                .clientHostname(clientHostname)
+                .clientIpAddress(clientIpAddress)
                 .signalStrengthAverage(signalStrengthAverage)
                 .lastSeen(lastSeen)
                 .build();
@@ -61,6 +72,10 @@ public abstract class MonitoredNetworkClientDetailsResponse {
         public abstract Builder client(Dot11MacAddressResponse client);
 
         public abstract Builder expectedBssid(boolean expectedBssid);
+
+        public abstract Builder clientHostname(String clientHostname);
+
+        public abstract Builder clientIpAddress(String clientIpAddress);
 
         public abstract Builder signalStrengthAverage(Float signalStrengthAverage);
 

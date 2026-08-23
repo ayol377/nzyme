@@ -82,6 +82,7 @@ import app.nzyme.core.periodicals.versioncheck.VersioncheckThread;
 import app.nzyme.core.plugin.loading.PluginLoader;
 import app.nzyme.core.registry.RegistryImpl;
 import app.nzyme.core.tables.TablesService;
+import app.nzyme.core.publicdashboards.PublicDashboards;
 import app.nzyme.core.taps.TapManager;
 import app.nzyme.core.util.MetricNames;
 import org.apache.logging.log4j.LogManager;
@@ -126,6 +127,7 @@ public class NzymeNodeImpl implements NzymeNode {
 
     private final MetricRegistry metrics;
     private final TapManager tapManager;
+    private final PublicDashboards publicDashboards;
     private final MessageBus messageBus;
     private final TasksQueue tasksQueue;
 
@@ -213,6 +215,7 @@ public class NzymeNodeImpl implements NzymeNode {
         this.assets = new AssetManager(this);
 
         this.tapManager = new TapManager(this);
+        this.publicDashboards = new PublicDashboards(this);
 
         this.crypto = new Crypto(this);
         this.objectMapper = new ObjectMapper();
@@ -483,6 +486,11 @@ public class NzymeNodeImpl implements NzymeNode {
     @Override
     public TapManager getTapManager() {
         return tapManager;
+    }
+
+    @Override
+    public PublicDashboards getPublicDashboards() {
+        return publicDashboards;
     }
 
     @Override

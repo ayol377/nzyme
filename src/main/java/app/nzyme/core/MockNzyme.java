@@ -61,6 +61,7 @@ import app.nzyme.core.crypto.Crypto;
 import app.nzyme.core.database.DatabaseImpl;
 import app.nzyme.core.ethernet.Ethernet;
 import app.nzyme.core.tables.TablesService;
+import app.nzyme.core.publicdashboards.PublicDashboards;
 import app.nzyme.core.taps.TapManager;
 import liquibase.exception.LiquibaseException;
 
@@ -304,6 +305,11 @@ public class MockNzyme implements NzymeNode {
 
     @Override
     public TapManager getTapManager() {
+        return null;
+    }
+
+    @Override
+    public PublicDashboards getPublicDashboards() {
         return null;
     }
 

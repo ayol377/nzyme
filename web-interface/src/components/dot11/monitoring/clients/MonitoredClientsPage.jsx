@@ -125,6 +125,13 @@ export default function MonitoredClientsPage () {
                   <Dot11MacAddress addressWithContext={c.client}
                                    href={ApiRoutes.DOT11.CLIENTS.DETAILS(c.client.address)}
                                    withAssetName showOui />
+                  {(c.client_hostname || c.client_ip_address) && (
+                    <div className="fi-text-muted">
+                      {c.client_hostname}
+                      {c.client_hostname && c.client_ip_address && ' · '}
+                      {c.client_ip_address}
+                    </div>
+                  )}
                 </Td>
                 <Td>
                   <Dot11MacAddress addressWithContext={c.bssid}

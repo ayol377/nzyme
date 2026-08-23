@@ -10,7 +10,7 @@
 import {
   ORGANIZATION, TENANT, USER, BRANDING, LOCATIONS, TAPS, SSIDS, BSSIDS,
   CLIENTS, ASSETS, ALERTS, TOTALS, PUBLIC_DASHBOARDS, publicDashboardPayload,
-  monitoredNetworkClients,
+  monitoredNetworkClients, publicWifiPayload, publicTrafficMapPayload,
   trafficMap, series, iso, minutesAgo, hoursAgo, daysAgo, NOW
 } from './world'
 import { makeRandom, vendorFor } from './rng'
@@ -547,30 +547,37 @@ export const ROUTES = [
    * share answers 404, exactly as an unknown token does, so a dead link
    * cannot be told apart from one that never existed.
    */
-  ['GET', /^\/public\/dashboards\/([0-9a-f]{32})$/, (m) => {
+  ['GET', /^\/public\/dashboards\/([0-9a-z]{32})$/, (m) => {
     const share = PUBLIC_DASHBOARDS.find((d) => d.token === m[1] && !d.revoked)
     if (!share) {
       const notFound = new Error('No such public dashboard.')
       notFound.demoStatus = 404
       throw notFound
     }
-    return publicDashboardPayload(share)
+
+    switch (share.dashboard_type) {
+      case 'WIFI': return publicWifiPayload(share)
+      case 'TRAFFIC_MAP': return publicTrafficMapPayload(share)
+      default: return publicDashboardPayload(share)
+    }
   }],
 
   /* Share management — authenticated, and never exposes dashboard data. */
   ['GET', /^\/system\/public-dashboards$/, () => ({
-    dashboards: PUBLIC_DASHBOARDS.map((d) => ({
-      token: d.token,
+    total: PUBLIC_DASHBOARDS.length,
+    shares: PUBLIC_DASHBOARDS.map((d, i) => ({
+      uuid: `b2c3d4e5-${String(3000 + i)}-4000-8000-${String(300000000000 + i)}`,
+      share_token: d.token,
+      dashboard_type: d.dashboard_type || 'OVERVIEW',
       title: d.title,
       subtitle: d.subtitle,
-      organization_id: d.organization_id,
-      tenant_id: d.tenant_id,
-      created_at: iso(d.created_at),
-      last_viewed_at: iso(d.last_viewed_at),
-      view_count: d.view_count,
-      revoked: d.revoked
-    })),
-    total: PUBLIC_DASHBOARDS.length
+      tap_count: null,
+      include_identities: Boolean(d.include_identities),
+      enabled: !d.revoked,
+      expires_at: null,
+      last_accessed_at: iso(d.last_viewed_at),
+      created_at: iso(d.created_at)
+    }))
   })]
 ]
 

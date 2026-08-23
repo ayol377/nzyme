@@ -48,6 +48,7 @@ import app.nzyme.core.configuration.node.NodeConfiguration;
 import app.nzyme.core.crypto.Crypto;
 import app.nzyme.core.ethernet.Ethernet;
 import app.nzyme.core.tables.TablesService;
+import app.nzyme.core.publicdashboards.PublicDashboards;
 import app.nzyme.core.taps.TapManager;
 
 import java.nio.file.Path;
@@ -94,6 +95,8 @@ public interface NzymeNode extends PluginEntryPoint, DatabaseProvider, NodeIdent
     Monitors getMonitors();
 
     TapManager getTapManager();
+
+    PublicDashboards getPublicDashboards();
 
     TablesService getTablesService();
 

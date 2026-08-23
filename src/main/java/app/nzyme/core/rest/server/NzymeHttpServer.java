@@ -21,6 +21,7 @@ import app.nzyme.core.rest.resources.dot11.Dot11NetworksResource;
 import app.nzyme.core.rest.resources.ethernet.*;
 import app.nzyme.core.rest.resources.locations.LocationsResource;
 import app.nzyme.core.rest.resources.monitors.MonitorsResource;
+import app.nzyme.core.rest.resources.system.PublicDashboardSharesResource;
 import app.nzyme.core.rest.resources.system.authentication.AuthenticationResource;
 import app.nzyme.core.rest.resources.system.authentication.mgmt.InitialUserResource;
 import app.nzyme.core.rest.resources.system.authentication.mgmt.OrganizationsResource;
@@ -159,6 +160,8 @@ public class NzymeHttpServer {
         resourceConfig.register(DatabaseResource.class);
         resourceConfig.register(Dot11ClientsResource.class);
         resourceConfig.register(Dot11MonitoredClientsResource.class);
+        resourceConfig.register(PublicDashboardResource.class);
+        resourceConfig.register(PublicDashboardSharesResource.class);
         resourceConfig.register(Dot11MonitoredNetworksResource.class);
         resourceConfig.register(AlertsResource.class);
         resourceConfig.register(BanditsResource.class);
