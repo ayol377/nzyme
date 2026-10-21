@@ -50,6 +50,8 @@ public class MetricNames {
     public static final String TAP_TABLE_REQUEST_SIZES = name(TapTableSizeInterceptor.class, "request_size");
     public static final String CONTEXT_MAC_CACHE_SIZE = name(ContextService.class, "mac-cache-size");
     public static final String CONTEXT_MAC_LOOKUP_TIMING = name(ContextService.class, "mac-lookup-timing");
+    public static final String CONTEXT_NETWORK_CACHE_SIZE = name(ContextService.class, "network-cache-size");
+    public static final String CONTEXT_NETWORK_LOOKUP_TIMING = name(ContextService.class, "network-lookup-timing");
 
     public static final String DOT11_TOTAL_REPORT_PROCESSING_TIMER = name(Dot11Table.class, "total-report-processing-timing");
     public static final String DOT11_BSSID_REPORT_PROCESSING_TIMER = name(Dot11Table.class, "bssid-report-processing-timing");
@@ -88,6 +90,8 @@ public class MetricNames {
     public static final String NAT_TOTAL_REPORT_PROCESSING_TIMER = name(NATTable.class, "total-report-processing-timing");
     public static final String NAT_DISCOVERIES_REPORT_PROCESSING_TIMER = name(NATTable.class, "discoveries-report-processing-timing");
     public static final String NAT_NEGOTIATIONS_REPORT_PROCESSING_TIMER = name(NATTable.class, "negotiations-report-processing-timing");
+    public static final String WEBRTC_TOTAL_REPORT_PROCESSING_TIMER = name(WebRTCTable.class, "total-report-processing-timing");
+    public static final String WEBRTC_CONVERSATIONS_REPORT_PROCESSING_TIMER = name(WebRTCTable.class, "conversations-report-processing-timing");
 
     public static final String PORTAL_INTEGRITY_URL_REPORT_PROCESSING_TIMER = name(PortalIntegrityTable.class, "url-report-processing-timing");
 

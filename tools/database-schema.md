@@ -11,8 +11,9 @@ regenerate it, rather than reading the migrations by eye.
 ## Parser notes
 
 - changeSet '22': tables from db/quartz.sql are not resolved here
+- changeSet 'do_not_allow_ip4_mapped_context': raw SQL contains DDL the parser did not consume
 
-## Tables (87)
+## Tables (89)
 
 ### arp_packets
 
@@ -234,6 +235,8 @@ regenerate it, rather than reading the migrations by eye.
 | `last_seen` | timestamp with time zone | no |
 | `created_at` | timestamp with time zone | no |
 | `tags` | jsonb | yes |
+| `oui` | text | yes |
+| `manufacturer_name` | text | yes |
 
 ### bus_channels
 
@@ -291,6 +294,21 @@ regenerate it, rather than reading the migrations by eye.
 | `last_seen` | timestamp with time zone | no |
 | `created_at` | timestamp with time zone | no |
 | `source` | varchar(24) | no |
+
+### context_networks
+
+| Column | Type | Null |
+| ------ | ---- | ---- |
+| `id` | bigint | no |
+| `uuid` | uuid | no |
+| `network` | cidr | no |
+| `name` | varchar(12) | yes |
+| `description` | varchar(32) | yes |
+| `notes` | text | yes |
+| `organization_id` | uuid | no |
+| `tenant_id` | uuid | no |
+| `created_at` | timestamp with time zone | no |
+| `updated_at` | timestamp with time zone | no |
 
 ### crypto_keys
 
@@ -1087,6 +1105,16 @@ regenerate it, rather than reading the migrations by eye.
 | `body_sha256` | text | yes |
 | `tls_leaf_sha256` | text | yes |
 | `tls` | jsonb | yes |
+| `resolved_address_geo_asn_number` | integer | yes |
+| `resolved_address_geo_asn_name` | text | yes |
+| `resolved_address_geo_asn_domain` | text | yes |
+| `resolved_address_geo_city` | text | yes |
+| `resolved_address_geo_country_code` | varchar(2) | yes |
+| `resolved_address_geo_latitude` | float | yes |
+| `resolved_address_geo_longitude` | float | yes |
+| `resolved_address_is_site_local` | boolean | no |
+| `resolved_address_is_multicast` | boolean | no |
+| `resolved_address_is_loopback` | boolean | no |
 
 ### portal_integrity_reports
 
@@ -1100,6 +1128,9 @@ regenerate it, rather than reading the migrations by eye.
 | `created_at` | timestamp with time zone | no |
 | `probe_interface` | text | no |
 | `probe_mac` | text | no |
+| `probe_name` | text | no |
+| `verdict` | text | no |
+| `verdict_reasons` | text[] | no |
 
 ### public_dashboard_shares
 
@@ -1431,4 +1462,26 @@ regenerate it, rather than reading the migrations by eye.
 | `accuracy_speed` | integer | yes |
 | `timestamp` | timestamp with time zone | no |
 | `uav_id` | bigint | no |
+
+### webrtc_conversations
+
+| Column | Type | Null |
+| ------ | ---- | ---- |
+| `uuid` | uuid | no |
+| `tap_uuid` | uuid | no |
+| `l4_session_key` | text | no |
+| `transport` | text | no |
+| `negotiation_key` | text | no |
+| `negotiation_key_sha256` | text | no |
+| `has_rtp` | boolean | no |
+| `has_dtls` | boolean | no |
+| `has_audio` | boolean | no |
+| `has_video` | boolean | no |
+| `stream_count` | integer | no |
+| `rtp_streams` | jsonb | no |
+| `dtls_app_data_records` | bigint | no |
+| `first_seen` | timestamp with time zone | no |
+| `last_activity` | timestamp with time zone | no |
+| `updated_at` | timestamp with time zone | no |
+| `created_at` | timestamp with time zone | no |
 

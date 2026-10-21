@@ -2,7 +2,6 @@ package app.nzyme.core.util.filters;
 
 import com.google.auto.value.AutoValue;
 import com.google.common.collect.Maps;
-import org.apache.commons.lang3.math.NumberUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -122,19 +121,41 @@ public class FilterSql {
                 return fieldName + " ~ :" + bindId;
             case NOT_REGEX_MATCH:
                 return fieldName + " !~ :" + bindId;
+            case CONTAINS:
+                return "strpos(" + fieldName + ", :" + bindId + ") > 0";
+            case NOT_CONTAINS:
+                return "(" + fieldName + " IS NULL OR strpos(" + fieldName + ", :" + bindId + ") = 0)";
+            case STARTS_WITH:
+                return "left(" + fieldName + ", char_length(:" + bindId + ")) = :" + bindId;
+            case ENDS_WITH:
+                return "right(" + fieldName + ", char_length(:" + bindId + ")) = :" + bindId;
+            case LENGTH_EQUALS:
+                return "char_length(" + fieldName + ") = :" + bindId + "::int";
+            case LENGTH_GREATER_THAN:
+                return "char_length(" + fieldName + ") > :" + bindId + "::int";
+            case LENGTH_SMALLER_THAN:
+                return "char_length(" + fieldName + ") < :" + bindId + "::int";
+            case IS_NULL:
+                return fieldName + " IS NULL";
+            case IS_NOT_NULL:
+                return fieldName + " IS NOT NULL";
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for string field [" + fieldName + "].");
         }
     }
 
-    public static String stringNoRegexMatch(String bindId, String fieldName, FilterOperator operator) {
+    public static String uuidMatch(String bindId, String fieldName, FilterOperator operator) {
         switch (operator) {
             case EQUALS:
-                return fieldName + " = :" + bindId;
+                return fieldName + " = :" + bindId + "::uuid";
             case NOT_EQUALS:
-                return fieldName + " <> :" + bindId;
+                return fieldName + " <> :" + bindId + "::uuid";
+            case IS_NULL:
+                return fieldName + " IS NULL";
+            case IS_NOT_NULL:
+                return fieldName + " IS NOT NULL";
             default:
-                throw new RuntimeException("Invalid operator [" + operator + "] for string field [" + fieldName + "].");
+                throw new RuntimeException("Invalid operator [" + operator + "] for UUID field [" + fieldName + "].");
         }
     }
 
@@ -187,6 +208,22 @@ public class FilterSql {
         }
     }
 
+    public static String jsonbObjectKeyMatch(String bindId, String fieldName, FilterOperator operator) {
+        switch (operator) {
+            case CONTAINS:
+                return fieldName + " ?? :" + bindId;
+            case NOT_CONTAINS:
+                return "NOT (" + fieldName + " ?? :" + bindId + ")";
+            case IS_EMPTY:
+                return "(" + fieldName + " IS NULL OR " + fieldName + " = '{}'::jsonb)";
+            case IS_NOT_EMPTY:
+                return "(" + fieldName + " IS NOT NULL AND " + fieldName + " <> '{}'::jsonb)";
+            default:
+                throw new RuntimeException(
+                        "Invalid operator [" + operator + "] for jsonb object key field [" + fieldName + "].");
+        }
+    }
+
     public static String textArrayStringMatch(String bindId, String fieldName, FilterOperator operator) {
         switch (operator) {
             case CONTAINS:
@@ -214,6 +251,10 @@ public class FilterSql {
                 return fieldName + " > :" + bindId;
             case SMALLER_THAN:
                 return fieldName + " < :" + bindId;
+            case IS_NULL:
+                return fieldName + " IS NULL";
+            case IS_NOT_NULL:
+                return fieldName + " IS NOT NULL";
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for numeric field [" + fieldName + "].");
         }
@@ -222,13 +263,25 @@ public class FilterSql {
     public static String macAddressMatch(String bindId, String fieldName, FilterOperator operator) {
         switch (operator) {
             case EQUALS:
-                return fieldName + " = UPPER(:" + bindId + ")";
+                return fieldName + " = :" + bindId;
             case NOT_EQUALS:
-                return fieldName + " <> UPPER(:" + bindId + ")";
+                return fieldName + " <> :" + bindId;
             case REGEX_MATCH:
                 return fieldName + " ~ :" + bindId;
             case NOT_REGEX_MATCH:
                 return fieldName + " !~ :" + bindId;
+            case CONTAINS:
+                return "strpos(" + fieldName + ", :" + bindId + ") > 0";
+            case NOT_CONTAINS:
+                return "(" + fieldName + " IS NULL OR strpos(" + fieldName + ", :" + bindId + ") = 0)";
+            case STARTS_WITH:
+                return "left(" + fieldName + ", char_length(:" + bindId + ")) = :" + bindId;
+            case ENDS_WITH:
+                return "right(" + fieldName + ", char_length(:" + bindId + ")) = :" + bindId;
+            case IS_NULL:
+                return fieldName + " IS NULL";
+            case IS_NOT_NULL:
+                return fieldName + " IS NOT NULL";
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for string field [" + fieldName + "].");
         }
@@ -256,6 +309,10 @@ public class FilterSql {
                 return "NOT (" + fieldName + " <<= '10.0.0.0/8'::cidr OR "
                         + fieldName + " <<= '172.16.0.0/12'::cidr OR "
                         + fieldName + " <<= '192.168.0.0/16'::cidr)";
+            case IS_NULL:
+                return fieldName + " IS NULL";
+            case IS_NOT_NULL:
+                return fieldName + " IS NOT NULL";
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for IP address " +
                         "field [" + fieldName + "].");
@@ -266,9 +323,75 @@ public class FilterSql {
         switch (operator) {
             case BOOLEAN:
                 return fieldName + " = :" + bindId;
+            case IS_NULL:
+                return fieldName + " IS NULL";
+            case IS_NOT_NULL:
+                return fieldName + " IS NOT NULL";
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for boolean field [" + fieldName + "].");
         }
+    }
+
+    public static String anyStringMatch(String bindId, String fieldName, FilterOperator operator) {
+        switch (operator) {
+            case EQUALS:
+            case CONTAINS:
+            case REGEX_MATCH:
+            case STARTS_WITH:
+            case ENDS_WITH:
+            case LENGTH_EQUALS:
+            case LENGTH_GREATER_THAN:
+            case LENGTH_SMALLER_THAN:
+                return anyRowMatches(stringMatch(bindId, fieldName, operator));
+            case NOT_EQUALS:
+                return noRowMatches(stringMatch(bindId, fieldName, FilterOperator.EQUALS));
+            case NOT_CONTAINS:
+                return noRowMatches(stringMatch(bindId, fieldName, FilterOperator.CONTAINS));
+            case NOT_REGEX_MATCH:
+                return noRowMatches(stringMatch(bindId, fieldName, FilterOperator.REGEX_MATCH));
+            case IS_EMPTY:
+                return "count(" + fieldName + ") = 0";
+            case IS_NOT_EMPTY:
+                return "count(" + fieldName + ") > 0";
+            default:
+                throw new RuntimeException("Invalid operator [" + operator + "] for multi-value " +
+                        "string field [" + fieldName + "].");
+        }
+    }
+
+    public static String anyIpAddressMatch(String bindId, String fieldName, FilterOperator operator) {
+        switch (operator) {
+            case EQUALS:
+                return anyRowMatches(fieldName + " = :" + bindId + "::inet");
+            case NOT_EQUALS:
+                return noRowMatches(fieldName + " = :" + bindId + "::inet");
+            case REGEX_MATCH:
+                return anyRowMatches("host(" + fieldName + ") ~ :" + bindId);
+            case NOT_REGEX_MATCH:
+                return noRowMatches("host(" + fieldName + ") ~ :" + bindId);
+            case IN_CIDR:
+                return anyRowMatches(fieldName + " <<= :" + bindId + "::cidr");
+            case NOT_IN_CIDR:
+                return noRowMatches(fieldName + " <<= :" + bindId + "::cidr");
+            case IS_PRIVATE:
+            case IS_NOT_PRIVATE:
+                return anyRowMatches(ipAddressMatch(bindId, fieldName, operator));
+            case IS_EMPTY:
+                return "count(" + fieldName + ") = 0";
+            case IS_NOT_EMPTY:
+                return "count(" + fieldName + ") > 0";
+            default:
+                throw new RuntimeException("Invalid operator [" + operator + "] for multi-value " +
+                        "IP address field [" + fieldName + "].");
+        }
+    }
+
+    private static String anyRowMatches(String condition) {
+        return "COALESCE(bool_or(" + condition + "), false)";
+    }
+
+    private static String noRowMatches(String condition) {
+        return "NOT COALESCE(bool_or(" + condition + "), false)";
     }
 
     @AutoValue

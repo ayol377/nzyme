@@ -1,4 +1,4 @@
-import React, {useContext} from 'react';
+import React, {useContext, useEffect, useState} from 'react';
 import moment from "moment";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import Paginator from "../../misc/Paginator";
@@ -8,22 +8,71 @@ import GroupedParameterList from "../../shared/GroupedParameterList";
 import BluetoothMacAddress from "../../shared/context/macs/BluetoothMacAddress";
 import ApiRoutes from "../../../util/ApiRoutes";
 import {transformTag, transformTransport} from "../BluetoothTools";
+import ColumnSorting from "../../shared/ColumnSorting";
+import {disableTapSelector, enableTapSelector} from "../../misc/TapSelector";
+import BluetoothService from "../../../services/BluetoothService";
+import numeral from "numeral";
+import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
+import FilterValueIcon from "../../shared/filtering/FilterValueIcon";
+import {NTP_FILTER_FIELDS} from "../../ethernet/time/ntp/NTPFilterFields";
+import {BLUETOOTH_DEVICES_FILTER_FIELDS} from "../BluetoothDevicesFilterFields";
 
-export default function BluetoothDevicesTable(props) {
+const btService = new BluetoothService();
 
-  const devices = props.devices;
-  const page = props.page;
-  const perPage = props.perPage;
-  const setPage = props.setPage;
+export default function BluetoothDevicesTable({timeRange, filters, setFilters, monitorsReady, revision}) {
+
+  const [organizationId, tenantId] = useSelectedTenant();
 
   const tapContext = useContext(TapContext);
   const selectedTaps = tapContext.taps;
 
-  if (!devices) {
+  const [devices, setDevices] = useState(null);
+
+  const [orderColumn, setOrderColumn] = useState("average_rssi");
+  const [orderDirection, setOrderDirection] = useState("DESC");
+
+  const [page, setPage] = useState(1);
+  const perPage = 50;
+
+  useEffect(() => {
+    enableTapSelector(tapContext);
+
+    return () => {
+      disableTapSelector(tapContext);
+    }
+  }, [tapContext]);
+
+  useEffect(() => {
+    setDevices(null);
+
+    if (monitorsReady) {
+      btService.findAllDevices(
+        setDevices,
+        organizationId,
+        tenantId,
+        timeRange,
+        filters,
+        orderColumn,
+        orderDirection,
+        selectedTaps,
+        perPage,
+        (page-1)*perPage);
+    }
+  }, [selectedTaps, timeRange, filters, organizationId, tenantId, orderColumn, orderDirection, page, monitorsReady, revision])
+
+  const columnSorting = (columnName) => {
+    return <ColumnSorting thisColumn={columnName}
+                          orderColumn={orderColumn}
+                          setOrderColumn={setOrderColumn}
+                          orderDirection={orderDirection}
+                          setOrderDirection={setOrderDirection} />
+  }
+
+  if (!devices || !monitorsReady) {
     return <LoadingSpinner />
   }
 
-  if (devices.count === 0) {
+  if (devices.total === 0) {
     return (
         <div className="fi-note fi-note-info fi-mb-2">
           No Bluetooth devices recorded in selected time frame.
@@ -33,17 +82,21 @@ export default function BluetoothDevicesTable(props) {
 
   return (
       <React.Fragment>
-        <table className="fi-table fi-table-sm">
+        <div>
+          <strong>Total: </strong> {numeral(devices.total).format(0,0)}
+        </div>
+
+        <table className="fi-table fi-table-sm fi-mt-2">
           <thead>
           <tr>
-            <th>Address</th>
+            <th>Address {columnSorting("mac")}</th>
             <th>OUI</th>
             <th>Manufacturer</th>
-            <th>Signal Strength</th>
-            <th>Type</th>
-            <th>Transport</th>
-            <th>Name</th>
-            <th>Last Seen</th>
+            <th>Signal Strength {columnSorting("average_rssi")}</th>
+            <th>Type {columnSorting("tags")}</th>
+            <th>Transport {columnSorting("transports")}</th>
+            <th>Name {columnSorting("names")}</th>
+            <th>Last Seen {columnSorting("last_seen")}</th>
           </tr>
           </thead>
           <tbody>
@@ -51,14 +104,47 @@ export default function BluetoothDevicesTable(props) {
             return (
                 <tr key={i}>
                   <td>
-                    <BluetoothMacAddress addressWithContext={d.mac} href={ApiRoutes.BLUETOOTH.DEVICES.DETAILS((d.mac.address))} />
+                    <BluetoothMacAddress addressWithContext={d.mac}
+                                         withAssetName
+                                         filterElement={d.mac && d.mac.address ? <FilterValueIcon setFilters={setFilters}
+                                                                                                  fields={BLUETOOTH_DEVICES_FILTER_FIELDS}
+                                                                                                  field="mac"
+                                                                                                  value={d.mac.address} /> : null}
+                                         href={ApiRoutes.BLUETOOTH.DEVICES.DETAILS((d.mac.address))} />
                   </td>
-                  <td>{d.mac.oui ? d.mac.oui : <span className="fi-text-muted">Unknown</span>}</td>
-                  <td><GroupedParameterList list={d.companies}/></td>
+                  <td>
+                    <GroupedParameterList list={d.ouis}
+                                          setFilters={setFilters}
+                                          fieldName="ouis"
+                                          fields={BLUETOOTH_DEVICES_FILTER_FIELDS} />
+                  </td>
+                  <td>
+                    <GroupedParameterList list={d.companies}
+                                          setFilters={setFilters}
+                                          fieldName="manufacturer_names"
+                                          fields={BLUETOOTH_DEVICES_FILTER_FIELDS} />
+                  </td>
                   <td><SignalStrength strength={d.average_rssi} selectedTapCount={selectedTaps.length}/></td>
-                  <td><GroupedParameterList list={d.tags} valueTransform={transformTag} /></td>
-                  <td><GroupedParameterList list={d.transports} valueTransform={transformTransport} /></td>
-                  <td><GroupedParameterList list={d.names}/></td>
+                  <td>
+                    <GroupedParameterList list={d.tags}
+                                          valueTransform={transformTag}
+                                          setFilters={setFilters}
+                                          fieldName="tags"
+                                          fields={BLUETOOTH_DEVICES_FILTER_FIELDS} />
+                  </td>
+                  <td>
+                    <GroupedParameterList list={d.transports}
+                                          valueTransform={transformTransport}
+                                          setFilters={setFilters}
+                                          fieldName="transports"
+                                          fields={BLUETOOTH_DEVICES_FILTER_FIELDS} />
+                  </td>
+                  <td>
+                    <GroupedParameterList list={d.names}
+                                          setFilters={setFilters}
+                                          fieldName="names"
+                                          fields={BLUETOOTH_DEVICES_FILTER_FIELDS} />
+                  </td>
                   <td>{moment(d.last_seen).fromNow()}</td>
                 </tr>
             )

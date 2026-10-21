@@ -119,7 +119,7 @@ import EditLocationPage from "./components/system/authentication/management/tena
 import CreateFloorPage from "./components/system/authentication/management/tenants/locations/floors/CreateFloorPage";
 import EditFloorPage from "./components/system/authentication/management/tenants/locations/floors/EditFloorPage";
 import LookAndFeelPage from "./components/system/lookandfeel/LookAndFeelPage";
-import IPDetailsPage from "./components/ethernet/l4/ip/IPDetailsPage";
+import IPAddressDetailsPage from "./components/ethernet/l4/ip/IPAddressDetailsPage";
 import SOCKSTunnelsPage from "./components/ethernet/tunnels/socks/SOCKSTunnelsPage";
 import SSHSessionsPage from "./components/ethernet/remote/ssh/SSHSessionsPage";
 import DNSTransactionLogsPage from "./components/ethernet/dns/logs/DNSTransactionLogsPage";
@@ -188,6 +188,17 @@ import RTSPStreamsPage from "./components/ethernet/streams/rtsp/RTSPStreamsPage"
 import STUNDiscoveriesPage from "./components/ethernet/nat/traversal/stun_discoveries/STUNDiscoveriesPage";
 import STUNConnectionsPage from "./components/ethernet/nat/traversal/stun_connections/STUNConnectionsPage";
 import STUNConnectionDetailsPage from "./components/ethernet/nat/traversal/stun_connections/STUNConnectionDetailsPage";
+import PortalIntegrityPage from "./components/ethernet/portalintegrity/PortalIntegrityPage";
+import PortalIntegrityReportDetailsPage from "./components/ethernet/portalintegrity/PortalIntegrityReportDetailsPage";
+import RTSPStreamDetailsPage from "./components/ethernet/streams/rtsp/RTSPStreamDetailsPage";
+import BluetoothMonitorsPage from "./components/bluetooth/monitoring/BluetoothMonitorsPage";
+import WebRTCSessionsPage from "./components/ethernet/streams/webrtc/WebRTCSessionsPage";
+import WebRTCSessionDetailsPage from "./components/ethernet/streams/webrtc/WebRTCSessionDetailsPage";
+import NetworksContextPage from "./components/context/networks/NetworkContextPage";
+import CreateNetworkContextPage from "./components/context/networks/CreateNetworkContextPage";
+import NetworkContextDetailsPage from "./components/context/networks/NetworkContextDetailsPage";
+import EditNetworkContextPage from "./components/context/networks/EditNetworkContextPage";
+import L4SessionsPage from "./components/ethernet/l4/L4SessionsPage";
 
 const pingService = new PingService();
 const authenticationService = new AuthenticationService();
@@ -234,13 +245,9 @@ function App() {
     setSelectedTenant(tenant);
   }
 
-  const saveTenantSelection = () => {
-    Store.set("selected_organization", selectedOrganization);
-    Store.set("selected_tenant", selectedTenant);
-
-    // Reset taps as well.
-    Store.delete("selected_taps");
-    setSelectedTaps([]);
+  const saveTenantSelection = (organization = selectedOrganization, tenant = selectedTenant) => {
+    Store.set("selected_organization", organization);
+    Store.set("selected_tenant", tenant);
 
     setRevision(new Date());
   }
@@ -403,9 +410,6 @@ function App() {
     } else {
       // Show tenant selector for super- and org admins if no tenant selected.
       if (!Store.get("selected_organization") || !Store.get("selected_tenant")) {
-        // Reset taps.
-        Store.delete("selected_taps");
-
         if (userInformation.is_superadmin || userInformation.is_orgadmin) {
           return (
               <div className="fi-scene">
@@ -421,12 +425,13 @@ function App() {
                         You can change the tenant at any time using the top navigation bar later.
                       </p>
 
-                      <GlobalTenantSelectorForm onSelectionMade={onTenantSelectionMade} />
+                      <GlobalTenantSelectorForm onSelectionMade={onTenantSelectionMade}
+                                                onAutoSelect={saveTenantSelection} />
 
                       <div style={{marginTop: "var(--fi-space-4)"}}>
                         <Button variant="light"
                                 disabled={!(selectedOrganization && selectedTenant)}
-                                onClick={saveTenantSelection}>
+                                onClick={() => saveTenantSelection()}>
                           Select tenant
                         </Button>
                       </div>
@@ -438,7 +443,7 @@ function App() {
         } else {
           setSelectedOrganization(userInformation.organization_id);
           setSelectedTenant(userInformation.tenant_id);
-          saveTenantSelection();
+          saveTenantSelection(userInformation.organization_id, userInformation.tenant_id);
         }
       }
 
@@ -569,10 +574,11 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.OVERVIEW} element={<EthernetOverviewPage />}/>
 
                                 { /* Ethernet/IP. */}
-                                <Route path={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(':address')} element={<IPDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(':addressParam')} element={<IPAddressDetailsPage />}/>
 
                                 { /* Ethernet/L4. */}
                                 <Route path={ApiRoutes.ETHERNET.L4.OVERVIEW} element={<L4OverviewPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.L4.SESSIONS} element={<L4SessionsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.L4.TCP.SESSION_DETAILS(':sessionKey', ':startTime')} element={<TCPSessionDetailsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.L4.UDP.SESSION_DETAILS(':sessionKey', ':startTime')} element={<UDPSessionDetailsPage />}/>
 
@@ -599,7 +605,10 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.TUNNELS.SOCKS.TUNNEL_DETAILS(':sessionId')} element={<SOCKSTunnelDetailsPage />}/>
 
                                 { /* Ethernet/Streams. */}
+                                <Route path={ApiRoutes.ETHERNET.STREAMS.WEBRTC.INDEX} element={<WebRTCSessionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.STREAMS.WEBRTC.DETAILS(':negotiationKey')} element={<WebRTCSessionDetailsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.STREAMS.RTSP.INDEX} element={<RTSPStreamsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.STREAMS.RTSP.DETAILS(':sessionKey')} element={<RTSPStreamDetailsPage />}/>
 
                                 { /* Ethernet/Time. */}
                                 <Route path={ApiRoutes.ETHERNET.TIME.NTP.INDEX} element={<NTPOverviewPage />}/>
@@ -615,6 +624,10 @@ function App() {
 
                                 { /* Ethernet/Recon. */}
                                 <Route path={ApiRoutes.ETHERNET.RECON.INDEX} element={<ReconPage />}/>
+
+                                { /* Ethernet/Portal Integrity */ }
+                                <Route path={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX} element={<PortalIntegrityPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.REPORT_DETAILS(':uuid')} element={<PortalIntegrityReportDetailsPage />}/>
                               </Route>
 
                               { /* 802.11. */ }
@@ -662,6 +675,9 @@ function App() {
                                 { /* Bluetooth Clients/Devices. */}
                                 <Route path={ApiRoutes.BLUETOOTH.DEVICES.INDEX} element={<BluetoothDevicesPage />}/>
                                 <Route path={ApiRoutes.BLUETOOTH.DEVICES.DETAILS(':macParam')} element={<BluetoothDeviceDetailsPage />}/>
+
+                                { /* Bluetooth Monitoring. */}
+                                <Route path={ApiRoutes.BLUETOOTH.MONITORING.MONITORS.INDEX} element={<BluetoothMonitorsPage />}/>
                               </Route>
 
                               { /* UAV. */ }
@@ -680,6 +696,10 @@ function App() {
                               <Route path={ApiRoutes.CONTEXT.MAC_ADDRESSES.CREATE} element={<CreateMacAddressContextPage />}/>
                               <Route path={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(':uuid')} element={<MacAddressContextDetailsPage />}/>
                               <Route path={ApiRoutes.CONTEXT.MAC_ADDRESSES.EDIT(':uuid')} element={<EditMacAddressContextPage />}/>
+                              <Route path={ApiRoutes.CONTEXT.NETWORKS.INDEX} element={<NetworksContextPage />}/>
+                              <Route path={ApiRoutes.CONTEXT.NETWORKS.CREATE} element={<CreateNetworkContextPage />}/>
+                              <Route path={ApiRoutes.CONTEXT.NETWORKS.SHOW(':uuid')} element={<NetworkContextDetailsPage />}/>
+                              <Route path={ApiRoutes.CONTEXT.NETWORKS.EDIT(':uuid')} element={<EditNetworkContextPage />}/>
 
                               { /* Alerts. */}
                               <Route path={ApiRoutes.ALERTS.INDEX} element={<AlertsPage />}/>

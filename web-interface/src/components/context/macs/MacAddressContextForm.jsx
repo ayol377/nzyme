@@ -1,5 +1,5 @@
 import React, {useState} from "react";
-import {formatAssetName, isValidMACAddress} from "../../../util/Tools";
+import {formatContextName, isValidMACAddress} from "../../../util/Tools";
 import FormSubmitErrorMessage from "../../misc/FormSubmitErrorMessage";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 
@@ -12,14 +12,18 @@ function MacAddressContextForm(props) {
   const errorMessage = props.errorMessage;
   const macAddressDisabled = props.macAddressDisabled;
 
+  // Optional.
+  const onDelete = props.onDelete;
+
   const [macAddress, setMacAddress] = useState(
       (props.macAddress && isValidMACAddress(props.macAddress)) ? props.macAddress.toUpperCase() : ""
   );
-  const [name, setName] = useState(props.name ? formatAssetName(props.name) : "");
+  const [name, setName] = useState(props.name ? formatContextName(props.name) : "");
   const [description, setDescription] = useState(props.description ? props.description : "");
   const [notes, setNotes] = useState(props.notes ? props.notes : "");
 
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const formIsReady = () => {
     return isValidMACAddress(macAddress)
@@ -48,7 +52,7 @@ function MacAddressContextForm(props) {
       <div className="fi-mb-3">
         <label htmlFor="name" className="fi-label">Name</label>
         <input type="text" className="fi-input" id="name" maxLength={12}
-               value={name} onChange={(e) => { setName(formatAssetName(e.target.value)) }} />
+               value={name} onChange={(e) => { setName(formatContextName(e.target.value)) }} />
         <div className="fi-help">
           A short name describing the MAC address. This name will appear next to the address. It cannot be longer than
           12 characters, cannot include special characters except underscores and must be uppercase.
@@ -75,9 +79,15 @@ function MacAddressContextForm(props) {
         </div>
       </div>
 
-      <button className="fi-btn fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting}>
+      <button className="fi-btn fi-btn-light" onClick={submit} disabled={!formIsReady() || formSubmitting || deleting}>
         {formSubmitting ? "Please wait ..." : submitText}
       </button>
+
+      { onDelete && props.name && <button className="fi-btn fi-btn-danger fi-float-end"
+                            disabled={formSubmitting || deleting}
+                            onClick={() => { setDeleting(true); onDelete();}}>
+        {deleting ? "Please wait ..." : "Delete Context"}</button>
+      }
 
       <FormSubmitErrorMessage message={errorMessage} />
     </React.Fragment>

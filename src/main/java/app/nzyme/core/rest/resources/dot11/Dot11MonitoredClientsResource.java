@@ -128,7 +128,7 @@ public class Dot11MonitoredClientsResource extends TapDataHandlingResource {
                 mac,
                 nzyme.getOuiService().lookup(mac).orElse(null),
                 checkRandomized ? Tools.macAddressIsRandomized(mac) : null,
-                context.map(c -> Dot11MacAddressContextResponse.create(c.name(), c.description()))
+                context.map(c -> Dot11MacAddressContextResponse.create(c.name(), c.description(), c.notes()))
                         .orElse(null)
         );
     }

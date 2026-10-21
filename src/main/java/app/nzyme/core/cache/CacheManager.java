@@ -36,6 +36,11 @@ public class CacheManager {
                                     message.sender());
                             nzyme.getContextService().invalidateMacAddressCache();
                             break;
+                        case "context_networks":
+                            LOG.info("Invalidating network context cache on request of node [{}].",
+                                    message.sender());
+                            nzyme.getContextService().invalidateNetworkCache();
+                            break;
                         case "environment_data":
                             LOG.info("Invalidating environment data cache on request of node [{}].",
                                     message.sender());

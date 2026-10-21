@@ -17,7 +17,7 @@ export default function FilterValueIcon(props) {
     setShow(!show);
   }
 
-  if (!setFilters || !value) {
+  if (!setFilters || value === null || value === undefined) {
     return null;
   }
 
@@ -53,7 +53,7 @@ export default function FilterValueIcon(props) {
 
   return (
       <React.Fragment>
-        <i className="fa-brands fa-searchengin filter-value" title="Filter Value" onClick={toggleModal}></i>
+        <i className="fa-brands fa-searchengin filter-value fi-hide-narrow" title="Filter Value" onClick={toggleModal}></i>
 
         {modal()}
       </React.Fragment>

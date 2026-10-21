@@ -8629,6 +8629,329 @@
                 constraintName="uniq_nat_neg_tap_session_seen" />
     </changeSet>
 
+    <changeSet id="add_probe_name_to_portal_integrity_reports" author="lennartkoopmann">
+        <addColumn tableName="portal_integrity_reports">
+            <column name="probe_name" type="text" defaultValue="default">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_portal_integrity_evaluation_result_fields" author="lennartkoopmann">
+        <addColumn tableName="portal_integrity_reports">
+            <column name="verdict" type="text" defaultValue="INCONCLUSIVE">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="verdict_reasons" type="text[]" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_geo_fields_to_portal_integrity_resolved_address" author="lennartkoopmann">
+        <sql>DELETE FROM portal_integrity_hops;</sql>
+
+        <addColumn tableName="portal_integrity_hops">
+            <column name="resolved_address_geo_asn_number" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_geo_asn_name" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_geo_asn_domain" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_geo_city" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_geo_country_code" type="varchar(2)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_geo_latitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_geo_longitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="resolved_address_is_private" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="resolved_address_is_multicast" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="resolved_address_is_loopback" type="boolean">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="rename_portal_integrity_hops_private_address" author="lennartkoopmann">
+        <renameColumn tableName="portal_integrity_hops" oldColumnName="resolved_address_is_private" newColumnName="destination_address_is_site_local" />
+    </changeSet>
+
+    <changeSet id="rename_portal_integrity_hops_private_address2" author="lennartkoopmann">
+        <renameColumn tableName="portal_integrity_hops" oldColumnName="destination_address_is_site_local" newColumnName="resolved_address_is_site_local" />
+    </changeSet>
+
+    <changeSet id="rename_portal_integrity_hops_resolved_address" author="lennartkoopmann">
+        <renameColumn tableName="portal_integrity_hops" oldColumnName="resolved_address" newColumnName="resolved_address_address" />
+    </changeSet>
+
+    <changeSet id="undo_rename_portal_integrity_hops_resolved_address" author="lennartkoopmann">
+        <renameColumn tableName="portal_integrity_hops" oldColumnName="resolved_address_address" newColumnName="resolved_address" />
+    </changeSet>
+
+    <changeSet id="add_oui_and_manufacturer_as_bluetooth_device_field" author="lennartkoopmann">
+        <addColumn tableName="bluetooth_devices">
+            <column name="oui" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="manufacturer_name" type="text">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_webrtc_conversations" author="lennartkoopmann">
+        <createTable tableName="webrtc_conversations">
+            <column name="uuid" type="uuid">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="l4_session_key" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="transport" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="negotiation_key" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="negotiation_key_sha256" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="has_rtp" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="has_dtls" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="has_audio" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="has_video" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="stream_count" type="integer">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="rtp_streams" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="dtls_app_data_records" type="bigint">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_activity" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <addUniqueConstraint tableName="webrtc_conversations"
+                             columnNames="tap_uuid, l4_session_key, first_seen"
+                             constraintName="uniq_webrtc_tap_session_seen" />
+
+        <createIndex tableName="webrtc_conversations" indexName="webrtc_negotiation_key">
+            <column name="negotiation_key" />
+        </createIndex>
+
+        <createIndex tableName="webrtc_conversations" indexName="webrtc_tap_last_activity">
+            <column name="tap_uuid" />
+            <column name="last_activity" />
+        </createIndex>
+
+        <createIndex tableName="webrtc_conversations" indexName="webrtc_l4_session_key">
+            <column name="l4_session_key" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="improve_l4_uniqueness_and_remove_obsolete_idx" author="lennartkoopmann">
+        <delete tableName="l4_sessions">
+            <where>
+                id IN (SELECT id FROM(SELECT id, ROW_NUMBER() OVER (
+                 PARTITION BY tap_uuid, l4_type, session_key
+                 ORDER BY most_recent_segment_time DESC NULLS LAST, id DESC) AS rn
+                FROM l4_sessions) t WHERE rn > 1)
+            </where>
+        </delete>
+
+        <addUniqueConstraint tableName="l4_sessions"
+                             columnNames="tap_uuid, l4_type, session_key"
+                             constraintName="l4_sessions_unique_session_key" />
+
+        <dropIndex tableName="l4_sessions" indexName="l4_sessions_filter_tap" />
+    </changeSet>
+
+    <changeSet id="allow_hidden_ssids_in_ssids_table" author="lennartkoopmann">
+        <dropNotNullConstraint tableName="dot11_ssids" columnName="ssid" />
+    </changeSet>
+
+    <changeSet id="undo_allow_hidden_ssids_in_ssids_table" author="lennartkoopmann">
+        <addNotNullConstraint tableName="dot11_ssids" columnName="ssid" />
+    </changeSet>
+
+    <changeSet id="create_ip_addresses_context" author="lennartkoopmann">
+        <createTable tableName="context_ip_addresses">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="ip_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="name" type="varchar(12)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="description" type="varchar(32)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="notes" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="context_ip_addresses" indexName="context_ip_addresses_stdlookup">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="ip_address" />
+        </createIndex>
+
+        <createIndex tableName="context_ip_addresses" indexName="context_ip_addresses_directlookup">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="uuid" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="change_ip_context_to_networks" author="lennartkoopmann">
+        <dropTable tableName="context_ip_addresses" />
+
+        <createTable tableName="context_networks">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="network" type="cidr">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="name" type="varchar(12)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="description" type="varchar(32)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="notes" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="context_networks" indexName="context_networks_stdlookup">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="network" />
+        </createIndex>
+
+        <createIndex tableName="context_networks" indexName="context_networks_directlookup">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="uuid" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="do_not_allow_ip4_mapped_context" author="lennartkoopmann">
+        <sql>
+        <![CDATA[
+            ALTER TABLE context_networks ADD CONSTRAINT no_ipv4_mapped
+                CHECK (NOT (family(network) = 6 AND network <<= '::ffff:0.0.0.0/96'));
+            ]]>
+    </sql>
+    </changeSet>
+
     <changeSet id="add_public_dashboard_shares" author="ayaal">
         <createTable tableName="public_dashboard_shares">
             <column name="id" type="bigint" autoIncrement="true">

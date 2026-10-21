@@ -2,18 +2,72 @@ import RESTClient from '../util/RESTClient'
 
 class BluetoothService {
 
-  findAllDevices(setDevices, timeRange, taps, limit, offset) {
+  findAllDevices(setDevices, organizationId, tenantId, timeRange, filters, orderColumn, orderDirection, taps, limit, offset) {
     const tapsList = Array.isArray(taps) ? taps.join(",") : (taps === "*" ? "*" : null)
 
-    RESTClient.get("/bluetooth/devices", { time_range: timeRange, taps: tapsList, limit: limit, offset: offset },
-        (response) => setDevices(response.data)
+    RESTClient.get("/bluetooth/devices", {
+        organization_id: organizationId,
+        tenant_id: tenantId,
+        filters: filters,
+        time_range: timeRange,
+        order_column: orderColumn,
+        order_direction: orderDirection,
+        taps: tapsList,
+        limit: limit,
+        offset: offset
+      }, (response) => setDevices(response.data)
     )
   }
 
-  findOneDevice(setDevice, mac, taps) {
+  getDeviceCountHistogram(setHistogram, timeRange, filters, taps) {
     const tapsList = Array.isArray(taps) ? taps.join(",") : (taps === "*" ? "*" : null)
 
-    RESTClient.get(`/bluetooth/devices/show/${mac}`, { taps: tapsList },
+    RESTClient.get("/bluetooth/devices/histogram", {
+        filters: filters,
+        time_range: timeRange,
+        taps: tapsList,
+      }, (response) => setHistogram(response.data)
+    )
+  }
+
+  getDeviceManufacturersHistogram(setHistogram, timeRange, orderColumn, orderDirection, limit, offset, filters, taps) {
+    const tapsList = Array.isArray(taps) ? taps.join(",") : (taps === "*" ? "*" : null)
+
+    RESTClient.get("/bluetooth/devices/manufacturers/histogram", {
+        filters: filters,
+        time_range: timeRange,
+        taps: tapsList,
+        order_column: orderColumn,
+        order_direction: orderDirection,
+        limit: limit,
+        offset: offset
+      }, (response) => setHistogram(response.data)
+    )
+  }
+
+  getDeviceOuisHistogram(setHistogram, timeRange, orderColumn, orderDirection, limit, offset, filters, taps) {
+    const tapsList = Array.isArray(taps) ? taps.join(",") : (taps === "*" ? "*" : null)
+
+    RESTClient.get("/bluetooth/devices/ouis/histogram", {
+        filters: filters,
+        time_range: timeRange,
+        taps: tapsList,
+        order_column: orderColumn,
+        order_direction: orderDirection,
+        limit: limit,
+        offset: offset
+      }, (response) => setHistogram(response.data)
+    )
+  }
+
+  findOneDevice(setDevice, organizationId, tenantId, mac, taps) {
+    const tapsList = Array.isArray(taps) ? taps.join(",") : (taps === "*" ? "*" : null)
+
+    RESTClient.get(`/bluetooth/devices/show/${mac}`, {
+        organization_id: organizationId,
+        tenant_id: tenantId,
+        taps: tapsList
+      },
         (response) => setDevice(response.data)
     )
   }

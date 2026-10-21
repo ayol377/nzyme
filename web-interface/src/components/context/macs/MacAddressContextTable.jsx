@@ -9,19 +9,17 @@ import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 
 const contextService = new ContextService();
 
-function MacAddressContextTable() {
+function MacAddressContextTable({addressFilter, addressFilterRevision}) {
 
   const [organizationId, tenantId] = useSelectedTenant();
 
   const [context, setContext] = useState(null);
 
-  const [addressFilter, setAddressFilter] = useState("");
-  const [addressFilterRevision, setAddressFilterRevision] = useState(0);
-
   const perPage = 25;
   const [page, setPage] = useState(1);
 
   useEffect(() => {
+    setContext(null);
     contextService.findAllMacAddressContext(organizationId, tenantId, addressFilter, setContext, perPage, (page - 1) * perPage);
   }, [page, organizationId, tenantId, addressFilterRevision]);
 
@@ -32,30 +30,13 @@ function MacAddressContextTable() {
   if (context.total === 0) {
     return (
         <React.Fragment>
-          <div className="fi-note fi-note-info fi-mb-0">No context has been created yet.</div>
+          <div className="fi-note fi-note-info fi-mb-0">No context configurations found.</div>
         </React.Fragment>
-
     )
   }
 
   return (
       <React.Fragment>
-        <div className="fi-row fi-mb-3">
-          <div className="fi-col-12 fi-col-8">
-            <div className="fi-inputgroup">
-              <input type="text" className="fi-input" id="macAddress"
-                     autoComplete="off"
-                     value={addressFilter} onChange={(e) => { setAddressFilter(e.target.value.toUpperCase()) }} />
-              <div className="">
-                <button className="fi-btn fi-btn-ghost"
-                        onClick={() => setAddressFilterRevision(prevRev => prevRev + 1)}>
-                  Filter MAC Address
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <table className="fi-table fi-table-sm">
           <thead>
           <tr>
@@ -80,10 +61,10 @@ function MacAddressContextTable() {
                            title="This is a randomized MAC address."/>
                         : null}
                   </td>
-                  <td>{m.name}</td>
+                  <td>{m.name ? m.name : <span className="fi-text-muted">n/a</span>}</td>
                   <td><FirstContextIpAddress addresses={m.transparent_ip_addresses} /></td>
                   <td><FirstContextHostname hostnames={m.transparent_hostnames} /></td>
-                  <td>{m.description}</td>
+                  <td>{m.description ? m.description : <span className="fi-text-muted">n/a</span>}</td>
                 </tr>
             )
           })}

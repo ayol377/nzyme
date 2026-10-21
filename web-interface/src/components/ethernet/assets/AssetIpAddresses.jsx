@@ -1,8 +1,6 @@
 import React from "react";
 
-export default function AssetIpAddresses(props) {
-
-  const addresses = props.addresses;
+export default function AssetIpAddresses({addresses, filterElement = undefined}) {
 
   const additional = () => {
     if (addresses.length < 2) {
@@ -12,13 +10,13 @@ export default function AssetIpAddresses(props) {
     return <span>[+{addresses.length-1}]</span>
   }
 
-  if (addresses === null || addresses.length === 0) {
+  if (!addresses || addresses.length === 0) {
     return <span className="fi-text-muted">None</span>;
   }
 
   return (
       <span title={addresses.join(", ")}>
-        <span className="ip-address">{addresses[0]}</span>{' '}{additional()}
+        <span className="ip-address">{addresses[0]}</span>{' '}{additional()}{filterElement}
       </span>
   )
 

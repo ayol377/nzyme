@@ -354,12 +354,15 @@ div.context-overlay dd { margin-left: 90px; margin-bottom: 2px; }
 div.context-overlay i.context-owner-information { cursor: help; position: relative; left: 145px; top: 5px; }
 span.context-name {
   font-family: var(--fi-font-mono);
-  background: rgba(240, 169, 92, 0.2);
   color: var(--fi-text);
   border-radius: 2px;
   padding: 0 3px;
 }
+span.context-name-asset { background: rgba(240, 169, 92, 0.2); }
+span.context-name-network { background: rgba(90, 170, 220, 0.22); }
 div.context-overlay h6 span.context-name { display: inline-block; float: right; }
+div.context-overlay dl.ip-address dd { margin-left: 110px; }
+dl.cidr-calculator dt, dl.cidr-calculator dd { float: left; margin-right: 5px; }
 
 /* ── Timeline ───────────────────────────────────────────────── */
 

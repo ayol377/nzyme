@@ -2,8 +2,9 @@ import React from 'react'
 import Plot from './LazyPlot'
 import { FiChart, fiAxis } from '../../../ds-ext'
 import { Absolute } from "../../shared/timerange/TimeRange";
+import { useApplyTimeRange } from "../../shared/timerange/TimeRangeUrl";
 
-class SimpleBarChart extends React.Component {
+class SimpleBarChartBase extends React.Component {
   constructor (props) {
     super(props)
 
@@ -39,6 +40,19 @@ class SimpleBarChart extends React.Component {
       ]
     }
 
+    let xRange = undefined
+    const timeRange = this.props.timeRange
+    const isDateAxis = finalData.some(
+      t => Array.isArray(t.x) && t.x.length > 0 && t.x[0] instanceof Date
+    )
+
+    if (isDateAxis && timeRange && timeRange.type === 'relative') {
+      const now = new Date()
+      xRange = [new Date(now.getTime() - timeRange.minutes * 60 * 1000), now]
+    } else if (isDateAxis && timeRange && timeRange.type === 'absolute') {
+      xRange = [new Date(timeRange.from), new Date(timeRange.to)]
+    }
+
     const marginLeft = this.props.customMarginLeft ? this.props.customMarginLeft : 25
     const marginRight = this.props.customMarginRight ? this.props.customMarginRight : 0
     const marginTop = this.props.customMarginTop ? this.props.customMarginTop : 25
@@ -48,8 +62,8 @@ class SimpleBarChart extends React.Component {
     const interactive = Boolean(this.props.setTimeRange)
 
     const hovermode = this.props.disableHover
-        ? false
-        : (this.props.hovermode ?? (interactive ? "x" : "closest"))
+      ? false
+      : (this.props.hovermode ?? (interactive ? "x" : "closest"))
 
     return (
         <Plot
@@ -73,7 +87,8 @@ class SimpleBarChart extends React.Component {
               xaxis: fiAxis({
                 fixedrange: !interactive,
                 rangeslider: { visible: false },
-                title: this.props.xaxistitle
+                title: this.props.xaxistitle,
+                range: xRange
               }),
               yaxis: fiAxis({
                 ticksuffix: this.props.ticksuffix ? this.props.ticksuffix : undefined,
@@ -98,12 +113,30 @@ class SimpleBarChart extends React.Component {
                 const x1 = event['xaxis.range[1]']
                 if (x0 != null && x1 != null) {
                   this.props.setTimeRange(Absolute(new Date(x0), new Date(x1)))
-                }
-              }}
             }
-        />
+          }}
+        }
+      />
     )
   }
+}
+
+function SyncingBarChart (props) {
+  const applyTimeRange = useApplyTimeRange(
+    props.setTimeRange,
+    props.urlKey || "timerange",
+    props.doNotPersistTimeRange || false
+  )
+
+  return <SimpleBarChartBase {...props} setTimeRange={applyTimeRange} />
+}
+
+function SimpleBarChart (props) {
+  if (props.setTimeRange) {
+    return <SyncingBarChart {...props} />
+  }
+
+  return <SimpleBarChartBase {...props} />
 }
 
 export default SimpleBarChart

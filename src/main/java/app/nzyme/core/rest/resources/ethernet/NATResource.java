@@ -4,13 +4,17 @@ import app.nzyme.core.NzymeNode;
 import app.nzyme.core.assets.db.AssetEntry;
 import app.nzyme.core.context.db.MacAddressContextEntry;
 import app.nzyme.core.database.OrderDirection;
+import app.nzyme.core.database.generic.L4AddressDataAddressNumberNumberAggregationResult;
 import app.nzyme.core.database.generic.StringStringNumberAggregationResult;
+import app.nzyme.core.database.generic.ThreeColumnHistogramOrderColumn;
+import app.nzyme.core.database.generic.ThreeColumnWithKeyHistogramOrderColumn;
 import app.nzyme.core.ethernet.L4Type;
 import app.nzyme.core.ethernet.l4.db.L4AddressData;
 import app.nzyme.core.ethernet.nat.NAT;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryEntry;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryHistogramBucket;
 import app.nzyme.core.ethernet.nat.db.STUNNegotiationEntry;
+import app.nzyme.core.ethernet.webrtc.db.WebRTCSessionEntry;
 import app.nzyme.core.rest.RestHelpers;
 import app.nzyme.core.rest.TapDataHandlingResource;
 import app.nzyme.core.rest.responses.ethernet.*;
@@ -18,10 +22,8 @@ import app.nzyme.core.rest.responses.ethernet.nat.NATSTUNNegotiationDetailsRespo
 import app.nzyme.core.rest.responses.ethernet.nat.NATSTUNNegotiationsListResponse;
 import app.nzyme.core.rest.responses.ethernet.nat.NATTraversalDiscoveryDetailsResponse;
 import app.nzyme.core.rest.responses.ethernet.nat.NATTraversalDiscoveryListResponse;
-import app.nzyme.core.rest.responses.shared.HistogramValueStructureResponse;
-import app.nzyme.core.rest.responses.shared.HistogramValueType;
-import app.nzyme.core.rest.responses.shared.ThreeColumnTableHistogramResponse;
-import app.nzyme.core.rest.responses.shared.ThreeColumnTableHistogramValueResponse;
+import app.nzyme.core.rest.responses.shared.*;
+import app.nzyme.core.shared.db.GenericIntegerHistogramEntry;
 import app.nzyme.core.util.Bucketing;
 import app.nzyme.core.util.TimeRange;
 import app.nzyme.core.util.filters.Filters;
@@ -46,6 +48,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static app.nzyme.core.rest.misc.NATHelper.buildNegotiationDetailsResponse;
+import static app.nzyme.core.rest.misc.WebRTCHelper.buildWebRTCSessionDetailsResponse;
 import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/ethernet/nat")
@@ -154,8 +158,10 @@ public class NATResource extends TapDataHandlingResource {
                                                        @QueryParam("filters") String filtersParameter,
                                                        @QueryParam("limit") int limit,
                                                        @QueryParam("offset") int offset,
-                                                       @QueryParam("taps") String tapIds) {
-        List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
+                                                       @QueryParam("order_column") @Nullable String orderColumnParam,
+                                                       @QueryParam("order_direction") @Nullable String orderDirectionParam,
+                                                       @QueryParam("taps") String taps) {
+        List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Filters filters = parseFiltersQueryParameter(filtersParameter);
 
@@ -163,78 +169,35 @@ public class NATResource extends TapDataHandlingResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        long total = nzyme.getEthernet().nat()
-                .countTraversalDiscoveryTopClientsHistogram(timeRange, filters, taps);
+        ThreeColumnWithKeyHistogramOrderColumn orderColumn = ThreeColumnWithKeyHistogramOrderColumn.VALUE1;
+        OrderDirection orderDirection = OrderDirection.DESC;
+        if (orderColumnParam != null && orderDirectionParam != null) {
+            try {
+                orderColumn = ThreeColumnWithKeyHistogramOrderColumn.valueOf(orderColumnParam.toUpperCase());
+                orderDirection = OrderDirection.valueOf(orderDirectionParam.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+        }
+
+        long count = nzyme.getEthernet().nat().countTraversalDiscoveryTopClientsHistogram(timeRange, filters, tapUUIDs);
 
         List<ThreeColumnTableHistogramValueResponse> values = Lists.newArrayList();
-        for (StringStringNumberAggregationResult s : nzyme.getEthernet().nat()
-                .getTraversalDiscoveryTopClientsHistogram(timeRange, filters, limit, offset, taps)) {
-
-            Optional<MacAddressContextEntry> clientContext = nzyme.getContextService().findMacAddressContext(
-                    s.value1(),
-                    organizationId,
-                    tenantId
-            );
-
-            Optional<AssetEntry> clientAsset = nzyme.getAssetsManager()
-                    .findAssetByMac(s.value1(), organizationId, tenantId);
-
-            // Pull the most recent address data of this asset.
-            Optional<L4AddressData> clientAddressData = nzyme.getEthernet().l4()
-                    .findMostRecentSourceAddressData(taps, s.key());
-
-            EthernetMacAddressResponse client;
-            L4AddressResponse l4AddressResponse;
-            if (clientAddressData.isPresent() && s.value1() != null) {
-                if (clientAddressData.get().attributes() != null && clientAddressData.get().attributes().isSiteLocal()) {
-                    client = EthernetMacAddressResponse.create(
-                            s.value1(),
-                            nzyme.getOuiService().lookup(s.value1()).orElse(null),
-                            clientAsset.map(AssetEntry::uuid).orElse(null),
-                            clientAsset.map(AssetEntry::isActive).orElse(null),
-                            clientContext.map(ctx ->
-                                    EthernetMacAddressContextResponse.create(
-                                            ctx.name(),
-                                            ctx.description()
-                                    )
-                            ).orElse(null)
-                    );
-                } else {
-                    client = null;
-                }
-                l4AddressResponse = RestHelpers.L4AddressDataToResponse(
-                        nzyme, organizationId, tenantId, L4Type.NONE, clientAddressData.get()
-                );
-            } else {
-                client = null;
-                l4AddressResponse = L4AddressResponse.create(
-                        L4AddressTypeResponse.UDP,
-                        null,
-                        s.key(),
-                        null,
-                        null,
-                        null,
-                        L4AddressContextResponse.create()
-                );
-            }
-
+        for (L4AddressDataAddressNumberNumberAggregationResult x : nzyme.getEthernet().nat()
+                .getTraversalDiscoveryTopClientsHistogram(timeRange, filters, limit, offset, orderColumn, orderDirection, tapUUIDs)) {
             values.add(ThreeColumnTableHistogramValueResponse.create(
                     HistogramValueStructureResponse.create(
-                            l4AddressResponse,
+                            RestHelpers.L4AddressDataToResponse(nzyme, organizationId, tenantId, L4Type.UDP, x.key()),
                             HistogramValueType.L4_ADDRESS_NO_PORT,
                             null),
-                    HistogramValueStructureResponse.create(s.value1(),
-                            HistogramValueType.ETHERNET_MAC_NO_INTERNAL,
-                            client
-                    ),
-                    HistogramValueStructureResponse.create(s.value2(), HistogramValueType.INTEGER, null),
-                    s.key()
+                    HistogramValueStructureResponse.create(x.value1(), HistogramValueType.INTEGER, null),
+                    HistogramValueStructureResponse.create(x.value2(), HistogramValueType.BYTES, null),
+                    x.key().address()
             ));
         }
 
-        return Response.ok(ThreeColumnTableHistogramResponse.create(total, true, values)).build();
+        return Response.ok(ThreeColumnTableHistogramResponse.create(count, false, values)).build();
     }
-
 
     @GET
     @Path("/traversal/stun/servers/histogram")
@@ -245,8 +208,10 @@ public class NATResource extends TapDataHandlingResource {
                                                        @QueryParam("filters") String filtersParameter,
                                                        @QueryParam("limit") int limit,
                                                        @QueryParam("offset") int offset,
-                                                       @QueryParam("taps") String tapIds) {
-        List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
+                                                       @QueryParam("order_column") @Nullable String orderColumnParam,
+                                                       @QueryParam("order_direction") @Nullable String orderDirectionParam,
+                                                       @QueryParam("taps") String taps) {
+        List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Filters filters = parseFiltersQueryParameter(filtersParameter);
 
@@ -254,76 +219,34 @@ public class NATResource extends TapDataHandlingResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        long total = nzyme.getEthernet().nat()
-                .countTraversalDiscoveryTopServersHistogram(timeRange, filters, taps);
+        ThreeColumnWithKeyHistogramOrderColumn orderColumn = ThreeColumnWithKeyHistogramOrderColumn.VALUE1;
+        OrderDirection orderDirection = OrderDirection.DESC;
+        if (orderColumnParam != null && orderDirectionParam != null) {
+            try {
+                orderColumn = ThreeColumnWithKeyHistogramOrderColumn.valueOf(orderColumnParam.toUpperCase());
+                orderDirection = OrderDirection.valueOf(orderDirectionParam.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+        }
+
+        long count = nzyme.getEthernet().nat().countTraversalDiscoveryTopServersHistogram(timeRange, filters, tapUUIDs);
 
         List<ThreeColumnTableHistogramValueResponse> values = Lists.newArrayList();
-        for (StringStringNumberAggregationResult s : nzyme.getEthernet().nat()
-                .getTraversalDiscoveryTopServersHistogram(timeRange, filters, limit, offset, taps)) {
-
-            Optional<MacAddressContextEntry> serverContext = nzyme.getContextService().findMacAddressContext(
-                    s.value1(),
-                    organizationId,
-                    tenantId
-            );
-
-            Optional<AssetEntry> serverAsset = nzyme.getAssetsManager()
-                    .findAssetByMac(s.value1(), organizationId, tenantId);
-
-            // Pull the most recent address data of this asset.
-            Optional<L4AddressData> serverAddressData = nzyme.getEthernet().l4()
-                    .findMostRecentDestinationAddressData(taps, s.key());
-
-            EthernetMacAddressResponse server;
-            L4AddressResponse l4AddressResponse;
-            if (serverAddressData.isPresent() && s.value1() != null) {
-                if (serverAddressData.get().attributes() != null && serverAddressData.get().attributes().isSiteLocal()) {
-                    server = EthernetMacAddressResponse.create(
-                            s.value1(),
-                            nzyme.getOuiService().lookup(s.value1()).orElse(null),
-                            serverAsset.map(AssetEntry::uuid).orElse(null),
-                            serverAsset.map(AssetEntry::isActive).orElse(null),
-                            serverContext.map(ctx ->
-                                    EthernetMacAddressContextResponse.create(
-                                            ctx.name(),
-                                            ctx.description()
-                                    )
-                            ).orElse(null)
-                    );
-                } else {
-                    server = null;
-                }
-                l4AddressResponse = RestHelpers.L4AddressDataToResponse(
-                        nzyme, organizationId, tenantId, L4Type.NONE, serverAddressData.get()
-                );
-            } else {
-                server = null;
-                l4AddressResponse = L4AddressResponse.create(
-                        L4AddressTypeResponse.UDP,
-                        null,
-                        s.key(),
-                        null,
-                        null,
-                        null,
-                        L4AddressContextResponse.create()
-                );
-            }
-
+        for (L4AddressDataAddressNumberNumberAggregationResult x : nzyme.getEthernet().nat()
+                .getTraversalDiscoveryTopServersHistogram(timeRange, filters, limit, offset, orderColumn, orderDirection, tapUUIDs)) {
             values.add(ThreeColumnTableHistogramValueResponse.create(
                     HistogramValueStructureResponse.create(
-                            l4AddressResponse,
-                            HistogramValueType.L4_ADDRESS_NO_PORT,
+                            RestHelpers.L4AddressDataToResponse(nzyme, organizationId, tenantId, L4Type.UDP, x.key()),
+                            HistogramValueType.L4_ADDRESS,
                             null),
-                    HistogramValueStructureResponse.create(s.value1(),
-                            HistogramValueType.ETHERNET_MAC_NO_INTERNAL,
-                            server
-                    ),
-                    HistogramValueStructureResponse.create(s.value2(), HistogramValueType.INTEGER, null),
-                    s.key()
+                    HistogramValueStructureResponse.create(x.value1(), HistogramValueType.INTEGER, null),
+                    HistogramValueStructureResponse.create(x.value2(), HistogramValueType.BYTES, null),
+                    x.key().address()
             ));
         }
 
-        return Response.ok(ThreeColumnTableHistogramResponse.create(total, true, values)).build();
+        return Response.ok(ThreeColumnTableHistogramResponse.create(count, false, values)).build();
     }
 
     @GET
@@ -362,7 +285,7 @@ public class NATResource extends TapDataHandlingResource {
         List<NATSTUNNegotiationDetailsResponse> negotiations = Lists.newArrayList();
         for (STUNNegotiationEntry negotiation : nzyme.getEthernet().nat()
                 .findAllNegotiations(timeRange, filters, orderColumn, orderDirection, limit, offset, taps)) {
-            negotiations.add(buildNegotiationDetailsResponse(negotiation, null, organizationId, tenantId));
+            negotiations.add(buildNegotiationDetailsResponse(negotiation, null, null, nzyme, organizationId, tenantId));
         }
 
         return Response.ok(NATSTUNNegotiationsListResponse.create(total, negotiations)).build();
@@ -389,84 +312,145 @@ public class NATResource extends TapDataHandlingResource {
 
         List<NATSTUNNegotiationDetailsResponse> flows = Lists.newArrayList();
         for (STUNNegotiationEntry flow : nzyme.getEthernet().nat().findFlowsOfNegotiation(negotiation.get().negotiationKeySha256(), taps)) {
-            flows.add(buildNegotiationDetailsResponse(flow, null, organizationId, tenantId));
+            flows.add(buildNegotiationDetailsResponse(flow, null, null, nzyme, organizationId, tenantId));
         }
 
+        // Find related connections if there are any.
+        Map<String, Object> relatedConnections = Maps.newHashMap();
 
-        return Response.ok(buildNegotiationDetailsResponse(negotiation.get(), flows, organizationId, tenantId)).build();
+        // WebRTC.
+        Optional<WebRTCSessionEntry> webRtcSession = nzyme.getEthernet()
+                .webRtc()
+                .findOneSession(negotiation.get().negotiationKeySha256(), taps);
+
+        if (webRtcSession.isPresent()) {
+            relatedConnections.put(
+                    "webrtc",
+                    buildWebRTCSessionDetailsResponse(webRtcSession.get(), null, null, nzyme, organizationId, tenantId)
+            );
+        }
+
+        return Response.ok(buildNegotiationDetailsResponse(negotiation.get(), flows, relatedConnections, nzyme, organizationId, tenantId)).build();
     }
 
-    private NATSTUNNegotiationDetailsResponse buildNegotiationDetailsResponse(STUNNegotiationEntry negotiation,
-                                                                              List<NATSTUNNegotiationDetailsResponse> flows,
-                                                                              UUID organizationId,
-                                                                              UUID tenantId) {
-        L4AddressResponse source = null;
-        if (negotiation.source() != null) {
-            source = RestHelpers.L4AddressDataToResponse(
-                    nzyme,
-                    organizationId,
-                    tenantId,
-                    L4Type.valueOf(negotiation.transport().toUpperCase()),
-                    negotiation.source()
-            );
+    @GET
+    @Path("/traversal/stun/connections/active/histogram")
+    public Response stunConnectionsActiveHistogram(@Context SecurityContext sc,
+                                                   @QueryParam("time_range") @Valid String timeRangeParameter,
+                                                   @QueryParam("filters") String filtersParameter,
+                                                   @QueryParam("taps") String taps) {
+        List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+        Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
+        Filters filters = parseFiltersQueryParameter(filtersParameter);
+
+        Map<DateTime, Integer> buckets = Maps.newHashMap();
+        for (GenericIntegerHistogramEntry bucket : nzyme.getEthernet().nat()
+                .getActiveNegotiationsHistogram(timeRange, bucketing, filters, tapUUIDs)) {
+            buckets.put(bucket.bucket(), bucket.value());
         }
 
-        L4AddressResponse destination = null;
-        if (negotiation.destination() != null) {
-            destination = RestHelpers.L4AddressDataToResponse(
-                    nzyme,
-                    organizationId,
-                    tenantId,
-                    L4Type.valueOf(negotiation.transport().toUpperCase()),
-                    negotiation.destination()
-            );
+        return Response.ok(NumericHistogramResponse.create(buckets, bucketing.bucketSizeMs())).build();
+    }
+
+    @GET
+    @Path("/traversal/stun/connections/clients/histogram")
+    public Response stunConnectionsTopClientsHistogram(@Context SecurityContext sc,
+                                                       @QueryParam("organization_id") UUID organizationId,
+                                                       @QueryParam("tenant_id") UUID tenantId,
+                                                       @QueryParam("time_range") String timeRangeParameter,
+                                                       @QueryParam("filters") String filtersParameter,
+                                                       @QueryParam("limit") int limit,
+                                                       @QueryParam("offset") int offset,
+                                                       @QueryParam("order_column") @Nullable String orderColumnParam,
+                                                       @QueryParam("order_direction") @Nullable String orderDirectionParam,
+                                                       @QueryParam("taps") String taps) {
+        List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+        Filters filters = parseFiltersQueryParameter(filtersParameter);
+
+        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        List<L4AddressResponse> mappedAddresses = negotiation.mappedAddresses()
-                .stream()
-                .map(ma -> RestHelpers.L4AddressDataToResponse(
-                        nzyme,
-                        organizationId,
-                        tenantId,
-                        L4Type.valueOf(negotiation.transport().toUpperCase()), ma))
-                .toList();
+        ThreeColumnWithKeyHistogramOrderColumn orderColumn = ThreeColumnWithKeyHistogramOrderColumn.VALUE1;
+        OrderDirection orderDirection = OrderDirection.DESC;
+        if (orderColumnParam != null && orderDirectionParam != null) {
+            try {
+                orderColumn = ThreeColumnWithKeyHistogramOrderColumn.valueOf(orderColumnParam.toUpperCase());
+                orderDirection = OrderDirection.valueOf(orderDirectionParam.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+        }
 
-        List<L4AddressResponse> peerAddresses = negotiation.peerAddresses()
-                .stream()
-                .map(ma -> RestHelpers.L4AddressDataToResponse(
-                        nzyme,
-                        organizationId,
-                        tenantId,
-                        L4Type.valueOf(negotiation.transport().toUpperCase()), ma))
-                .toList();
+        long count = nzyme.getEthernet().nat().getNegotiationTopClientsCount(timeRange, filters, tapUUIDs);
 
+        List<ThreeColumnTableHistogramValueResponse> values = Lists.newArrayList();
+        for (L4AddressDataAddressNumberNumberAggregationResult x : nzyme.getEthernet().nat()
+                .getNegotiationTopClients(timeRange, filters, limit, offset, orderColumn, orderDirection, tapUUIDs)) {
+            values.add(ThreeColumnTableHistogramValueResponse.create(
+                    HistogramValueStructureResponse.create(
+                            RestHelpers.L4AddressDataToResponse(nzyme, organizationId, tenantId, L4Type.UDP, x.key()),
+                            HistogramValueType.L4_ADDRESS_NO_PORT,
+                            null),
+                    HistogramValueStructureResponse.create(x.value1(), HistogramValueType.INTEGER, null),
+                    HistogramValueStructureResponse.create(x.value2(), HistogramValueType.BYTES, null),
+                    x.key().address()
+            ));
+        }
 
-        List<L4AddressResponse> relayedAddresses = negotiation.relayedAddresses()
-                .stream()
-                .map(ma -> RestHelpers.L4AddressDataToResponse(
-                        nzyme,
-                        organizationId,
-                        tenantId,
-                        L4Type.valueOf(negotiation.transport().toUpperCase()), ma))
-                .toList();
+        return Response.ok(ThreeColumnTableHistogramResponse.create(count, false, values)).build();
+    }
 
-        return NATSTUNNegotiationDetailsResponse.create(
-                negotiation.negotiationKey(),
-                negotiation.negotiationKeySha256(),
-                negotiation.isActive(),
-                negotiation.transport(),
-                negotiation.successful(),
-                negotiation.isTurn(),
-                negotiation.bytesExchanged(),
-                source,
-                destination,
-                mappedAddresses,
-                peerAddresses,
-                relayedAddresses,
-                flows,
-                negotiation.firstSeen(),
-                negotiation.lastActivity()
-        );
+    @GET
+    @Path("/traversal/stun/connections/servers/histogram")
+    public Response stunConnectionsTopServersHistogram(@Context SecurityContext sc,
+                                                       @QueryParam("organization_id") UUID organizationId,
+                                                       @QueryParam("tenant_id") UUID tenantId,
+                                                       @QueryParam("time_range") String timeRangeParameter,
+                                                       @QueryParam("filters") String filtersParameter,
+                                                       @QueryParam("limit") int limit,
+                                                       @QueryParam("offset") int offset,
+                                                       @QueryParam("order_column") @Nullable String orderColumnParam,
+                                                       @QueryParam("order_direction") @Nullable String orderDirectionParam,
+                                                       @QueryParam("taps") String taps) {
+        List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+        Filters filters = parseFiltersQueryParameter(filtersParameter);
+
+        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        ThreeColumnWithKeyHistogramOrderColumn orderColumn = ThreeColumnWithKeyHistogramOrderColumn.VALUE1;
+        OrderDirection orderDirection = OrderDirection.DESC;
+        if (orderColumnParam != null && orderDirectionParam != null) {
+            try {
+                orderColumn = ThreeColumnWithKeyHistogramOrderColumn.valueOf(orderColumnParam.toUpperCase());
+                orderDirection = OrderDirection.valueOf(orderDirectionParam.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+        }
+
+        long count = nzyme.getEthernet().nat().getNegotiationTopServersCount(timeRange, filters, tapUUIDs);
+
+        List<ThreeColumnTableHistogramValueResponse> values = Lists.newArrayList();
+        for (L4AddressDataAddressNumberNumberAggregationResult x : nzyme.getEthernet().nat()
+                .getNegotiationTopServers(timeRange, filters, limit, offset, orderColumn, orderDirection, tapUUIDs)) {
+            values.add(ThreeColumnTableHistogramValueResponse.create(
+                    HistogramValueStructureResponse.create(
+                            RestHelpers.L4AddressDataToResponse(nzyme, organizationId, tenantId, L4Type.UDP, x.key()),
+                            HistogramValueType.L4_ADDRESS,
+                            null),
+                    HistogramValueStructureResponse.create(x.value1(), HistogramValueType.INTEGER, null),
+                    HistogramValueStructureResponse.create(x.value2(), HistogramValueType.BYTES, null),
+                    x.key().address()
+            ));
+        }
+
+        return Response.ok(ThreeColumnTableHistogramResponse.create(count, false, values)).build();
     }
 
     private NATTraversalDiscoveryDetailsResponse buildDiscoveryDetailsResponse(NATTraversalDiscoveryEntry discovery,

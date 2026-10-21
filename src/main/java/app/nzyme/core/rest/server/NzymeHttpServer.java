@@ -8,11 +8,13 @@ import app.nzyme.core.rest.NzymeExceptionMapper;
 import app.nzyme.core.rest.NzymeLeaderInjectionBinder;
 import app.nzyme.core.rest.authentication.*;
 import app.nzyme.core.rest.interceptors.TapTableSizeInterceptor;
+import app.nzyme.core.rest.parameters.types.InetAddressParamConverterProvider;
 import app.nzyme.core.rest.resources.*;
 import app.nzyme.core.rest.resources.alerts.AlertsResource;
 import app.nzyme.core.rest.resources.assets.WebInterfaceAssetsResource;
 import app.nzyme.core.rest.resources.bluetooth.BluetoothDevicesResource;
 import app.nzyme.core.rest.resources.context.AssetContextResource;
+import app.nzyme.core.rest.resources.context.NetworkContextResource;
 import app.nzyme.core.rest.resources.dot11.*;
 import app.nzyme.core.rest.resources.dot11.BanditsResource;
 import app.nzyme.core.rest.resources.dot11.Dot11ClientsResource;
@@ -132,6 +134,7 @@ public class NzymeHttpServer {
         resourceConfig.register(new NzymeExceptionMapper());
         resourceConfig.register(new TapTableSizeInterceptor(nzyme));
         resourceConfig.register(MultiPartFeature.class);
+        resourceConfig.register(InetAddressParamConverterProvider.class);
 
         // Register REST API resources.
         resourceConfig.register(AuthenticationResource.class);
@@ -186,6 +189,10 @@ public class NzymeHttpServer {
         resourceConfig.register(LocationsResource.class);
         resourceConfig.register(RTSPResource.class);
         resourceConfig.register(NATResource.class);
+        resourceConfig.register(PortalIntegrityResource.class);
+        resourceConfig.register(WebRTCResource.class);
+        resourceConfig.register(IPAddressesResource.class);
+        resourceConfig.register(NetworkContextResource.class);
 
         // Plugin-supplied REST resources.
         for (Object resource : pluginRestResources) {

@@ -8,9 +8,11 @@ import app.nzyme.core.assets.db.AssetHostnameEntry;
 import app.nzyme.core.assets.db.AssetIpAddressEntry;
 import app.nzyme.core.context.db.MacAddressContextEntry;
 import app.nzyme.core.context.db.MacAddressTransparentContextEntry;
+import app.nzyme.core.context.db.NetworkContextEntry;
 import app.nzyme.core.database.OrderDirection;
 import app.nzyme.core.rest.TapDataHandlingResource;
 import app.nzyme.core.rest.requests.GenericConfigurationUpdateRequest;
+import app.nzyme.core.rest.responses.context.NetworkContextDetailsResponse;
 import app.nzyme.core.rest.responses.ethernet.EthernetMacAddressContextResponse;
 import app.nzyme.core.rest.responses.ethernet.EthernetMacAddressResponse;
 import app.nzyme.core.rest.responses.ethernet.assets.*;
@@ -39,8 +41,10 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import org.joda.time.DateTime;
 
+import java.net.InetAddress;
 import java.util.*;
 
+import static app.nzyme.core.rest.RestHelpers.macContextEntryToResponse;
 import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/ethernet/assets")
@@ -89,10 +93,6 @@ public class AssetsResource extends TapDataHandlingResource {
                     asset.mac(), organizationId, tenantId
             );
 
-
-            Set<String> hostnames = getHostnamesOfContext(context);
-            Set<String> ipAddresses = getIpAddressesOfContext(context);
-
             assets.add(AssetSummaryResponse.create(
                     asset.uuid(),
                     EthernetMacAddressResponse.create(
@@ -100,18 +100,13 @@ public class AssetsResource extends TapDataHandlingResource {
                             nzyme.getOuiService().lookup(asset.mac()).orElse(null),
                             asset.uuid(),
                             asset.isActive(),
-                            context.map(ctx ->
-                                    EthernetMacAddressContextResponse.create(
-                                            ctx.name(),
-                                            ctx.description()
-                                    )
-                            ).orElse(null)
+                            macContextEntryToResponse(context)
                     ),
                     nzyme.getOuiService().lookup(asset.mac()).orElse(null),
                     asset.isActive(),
                     context.map(MacAddressContextEntry::name).orElse(null),
-                    hostnames,
-                    ipAddresses,
+                    asset.hostnames(),
+                    asset.ipAddresses(),
                     asset.dhcpFingerprintInitial(),
                     asset.dhcpFingerprintRenew(),
                     asset.dhcpFingerprintReboot(),
@@ -174,8 +169,6 @@ public class AssetsResource extends TapDataHandlingResource {
                     tenantId
             );
 
-            Set<String> hostnames = getHostnamesOfContext(context);
-
             HistogramValueStructureResponse columnOne = HistogramValueStructureResponse.create(
                     asset.mac(),
                     HistogramValueType.ETHERNET_MAC,
@@ -184,17 +177,12 @@ public class AssetsResource extends TapDataHandlingResource {
                             nzyme.getOuiService().lookup(asset.mac()).orElse(null),
                             asset.uuid(),
                             asset.isActive(),
-                            context.map(ctx ->
-                                    EthernetMacAddressContextResponse.create(
-                                            ctx.name(),
-                                            ctx.description()
-                                    )
-                            ).orElse(null)
+                            macContextEntryToResponse(context)
                     )
             );
 
             HistogramValueStructureResponse columnTwo = HistogramValueStructureResponse.create(
-                    hostnames, HistogramValueType.ASSET_HOSTNAMES, null
+                    asset.hostnames(), HistogramValueType.ASSET_HOSTNAMES, null
             );
 
 
@@ -239,8 +227,6 @@ public class AssetsResource extends TapDataHandlingResource {
                     tenantId
             );
 
-            Set<String> hostnames = getHostnamesOfContext(context);
-
             HistogramValueStructureResponse columnOne = HistogramValueStructureResponse.create(
                     asset.mac(),
                     HistogramValueType.ETHERNET_MAC,
@@ -249,17 +235,12 @@ public class AssetsResource extends TapDataHandlingResource {
                             nzyme.getOuiService().lookup(asset.mac()).orElse(null),
                             asset.uuid(),
                             asset.isActive(),
-                            context.map(ctx ->
-                                    EthernetMacAddressContextResponse.create(
-                                            ctx.name(),
-                                            ctx.description()
-                                    )
-                            ).orElse(null)
+                            macContextEntryToResponse(context)
                     )
             );
 
             HistogramValueStructureResponse columnTwo = HistogramValueStructureResponse.create(
-                    hostnames, HistogramValueType.ASSET_HOSTNAMES, null
+                    asset.hostnames(), HistogramValueType.ASSET_HOSTNAMES, null
             );
 
 
@@ -302,12 +283,7 @@ public class AssetsResource extends TapDataHandlingResource {
                         nzyme.getOuiService().lookup(asset.get().mac()).orElse(null),
                         asset.get().uuid(),
                         asset.map(AssetEntry::isActive).orElse(null),
-                        context.map(ctx ->
-                                EthernetMacAddressContextResponse.create(
-                                        ctx.name(),
-                                        ctx.description()
-                                )
-                        ).orElse(null)
+                        macContextEntryToResponse(context)
                 ),
                 nzyme.getOuiService().lookup(asset.get().mac()).orElse(null),
                 asset.get().isActive(),
@@ -416,10 +392,25 @@ public class AssetsResource extends TapDataHandlingResource {
         List<AssetIpAddressDetailsResponse> addresses = Lists.newArrayList();
         for (AssetIpAddressEntry i : nzyme.getAssetsManager()
                 .findIpAddressesOfAsset(asset.get().id(), timeRange, limit, offset, orderColumn, orderDirection)) {
+            List<NetworkContextDetailsResponse> context =  Lists.newArrayList();
+            for (NetworkContextEntry c : nzyme.getContextService()
+                    .findNetworkContext(InetAddress.ofLiteral(i.address()), organizationId, tenantId)) {
+                context.add(NetworkContextDetailsResponse.create(
+                        c.uuid(),
+                        c.network().toString(),
+                        c.name(),
+                        c.description(),
+                        c.notes(),
+                        c.createdAt(),
+                        c.updatedAt()
+                ));
+            }
+
             addresses.add(AssetIpAddressDetailsResponse.create(
                     i.uuid(),
                     i.address(),
                     i.source(),
+                    context,
                     i.firstSeen(),
                     i.lastSeen()
             ));
@@ -546,36 +537,6 @@ public class AssetsResource extends TapDataHandlingResource {
                 Map.of("cache_type", "asset_by_mac"),
                 false
         ));
-    }
-
-    private Set<String> getHostnamesOfContext(Optional<MacAddressContextEntry> context) {
-        Set<String> result = Sets.newHashSet();
-        if (context.isPresent()) {
-            for (MacAddressTransparentContextEntry tpx : nzyme.getContextService()
-                    .findTransparentMacAddressContext(context.get().id())) {
-                if (tpx.type().equals("HOSTNAME")) {
-                        result.add(tpx.hostname());
-                        break;
-                }
-            }
-        }
-
-        return result;
-    }
-
-    private Set<String> getIpAddressesOfContext(Optional<MacAddressContextEntry> context) {
-        Set<String> result = Sets.newHashSet();
-        if (context.isPresent()) {
-            for (MacAddressTransparentContextEntry tpx : nzyme.getContextService()
-                    .findTransparentMacAddressContext(context.get().id())) {
-                if (tpx.type().equals("IP_ADDRESS") && tpx.ipAddress() != null) {
-                    result.add(tpx.ipAddress().getHostAddress());
-                    break;
-                }
-            }
-        }
-
-        return result;
     }
 
 }

@@ -25,6 +25,7 @@ import usePageTitle from "../../../util/UsePageTitle";
 import {BSSID_MENU_ITEMS} from "./BSSIDMenuItems";
 import SectionMenuBar from "../../shared/SectionMenuBar";
 import {toast} from "react-toastify";
+import {timeRangeFromURLOrDefault} from "../../shared/timerange/TimeRangeUrl";
 
 const dot11Service = new Dot11Service();
 
@@ -40,8 +41,8 @@ function BSSIDDetailsPage() {
 
   const [ssidsTimeRange, setSsidsTimeRange] = useState(Presets.ALL_TIME);
   const [signalWaterfallTimeRange, setSignalWaterfallTimeRange] = useState(Presets.RELATIVE_HOURS_24);
-  const [advertisementsBeaconTimeRange, setAdvertisementsBeaconTimeRange] = useState(Presets.RELATIVE_HOURS_24);
-  const [advertisementsProbeRespTimeRange, setAdvertisementsProbeRespTimeRange] = useState(Presets.RELATIVE_HOURS_24);
+  const [advertisementsBeaconTimeRange, setAdvertisementsBeaconTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24, "beacon_advertisements"));
+  const [advertisementsProbeRespTimeRange, setAdvertisementsProbeRespTimeRange] =useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24, "proberesp_advertisements"));
   const [activeChannelsTimeRange, setActiveChannelsTimeRange] = useState(Presets.RELATIVE_HOURS_24);
   const [discoFramesTimeRange, setDiscoFramesTimeRange] = useState(Presets.RELATIVE_HOURS_24);
   const [discoPairsTimeRange, setDiscoPairsTimeRange] = useState(Presets.RELATIVE_HOURS_24);
@@ -55,6 +56,8 @@ function BSSIDDetailsPage() {
   const [trilaterationRevision, setTrilaterationRevision] = useState(0);
 
   const [notFound, setNotFound] = useState(false);
+
+  const [revision, setRevision] = useState(new Date());
 
   usePageTitle(bssid ? `BSSID: ${bssid.summary.bssid.address}` : "BSSID Details");
 
@@ -70,7 +73,7 @@ function BSSIDDetailsPage() {
         toast.error("Could not fetch BSSID.")
       }
     });
-  }, [bssidParam, selectedTaps]);
+  }, [bssidParam, selectedTaps, revision]);
 
   useEffect(() => {
     if (bssid) {
@@ -113,6 +116,10 @@ function BSSIDDetailsPage() {
       return <LoadingSpinner />
     }
 
+    if (ssids.length === 0) {
+      return <div className="fi-note fi-note-info fi-mb-0">No advertised SSIDs recorded.</div>
+    }
+
     return (
         <table style={{width: "100%"}}>
           <tbody>
@@ -120,6 +127,18 @@ function BSSIDDetailsPage() {
           </tbody>
         </table>
     )
+  }
+
+  const fingerprints = () => {
+    if (bssid.summary.fingerprints.length === 0) {
+      return <div className="fi-note fi-note-info fi-mb-0">No fingerprints recorded.</div>
+    }
+
+    return <ul className="fi-mb-0">
+      {bssid.summary.fingerprints.map((fp, i) => {
+        return <li key={i}>{fp}</li>
+      })}
+    </ul>
   }
 
   const onFloorSelected = (locationUuid, floorUuid) => {
@@ -188,7 +207,9 @@ function BSSIDDetailsPage() {
                   </dd>
                   <dt>Name &amp; Description (from Context)</dt>
                   <dd>
-                    <MacAddressContextLine address={bssid.summary.bssid.address} context={bssid.summary.bssid.context} />
+                    <MacAddressContextLine address={bssid.summary.bssid.address}
+                                           context={bssid.summary.bssid.context}
+                                           onChange={() => setRevision(new Date())} />
                   </dd>
                 </dl>
               </div>
@@ -238,11 +259,7 @@ function BSSIDDetailsPage() {
                     <CardTitleWithControls title="Fingerprints"
                                            fixedAppliedTimeRange={Presets.ALL_TIME} />
 
-                    <ul className="fi-mb-0">
-                      {bssid.summary.fingerprints.map((fp, i) => {
-                        return <li key={i}>{fp}</li>
-                      })}
-                    </ul>
+                    {fingerprints()}
                   </div>
                 </div>
               </div>
@@ -306,12 +323,14 @@ function BSSIDDetailsPage() {
                 <div className="fi-card">
                   <div className="fi-card-body">
                     <CardTitleWithControls title="Beacon Advertisements"
+                                           urlKey="beacon_advertisements"
                                            timeRange={advertisementsBeaconTimeRange}
                                            setTimeRange={setAdvertisementsBeaconTimeRange} />
 
                     <BSSIDAdvertisementHistogram bssid={bssid.summary.bssid.address}
                                                  timeRange={advertisementsBeaconTimeRange}
                                                  setTimeRange={setAdvertisementsBeaconTimeRange}
+                                                 urlKey="beacon_advertisements"
                                                  parameter="beacon_count" />
                   </div>
                 </div>
@@ -323,10 +342,12 @@ function BSSIDDetailsPage() {
                 <div className="fi-card">
                   <div className="fi-card-body">
                     <CardTitleWithControls title="Probe Response Advertisements"
+                                           urlKey="proberesp_advertisements"
                                            timeRange={advertisementsProbeRespTimeRange}
                                            setTimeRange={setAdvertisementsProbeRespTimeRange} />
 
                     <BSSIDAdvertisementHistogram bssid={bssid.summary.bssid.address}
+                                                 urlKey="proberesp_advertisements"
                                                  timeRange={advertisementsProbeRespTimeRange}
                                                  setTimeRange={setAdvertisementsProbeRespTimeRange}
                                                  parameter="proberesp_count"/>

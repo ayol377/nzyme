@@ -42,7 +42,7 @@ function BSSIDsTable(props) {
       <table className="fi-table fi-table-sm">
         <thead>
         <tr>
-          <th style={{width: 195}}>BSSID {columnSorting("bssid")}</th>
+          <th>BSSID {columnSorting("bssid")}</th>
           <th>Signal Strength {columnSorting("signal_strength_average")}</th>
           <th>Mode</th>
           <th>Advertised SSIDs</th>

@@ -7,7 +7,6 @@ import LoadingSpinner from "../../misc/LoadingSpinner";
 import {toast} from "react-toastify";
 import moment from "moment";
 import ContextNotes from "../ContextNotes";
-import TransparentContextSource from "../../shared/context/transparent/TransparentContextSource";
 import TransparentIpAddressTable from "../../shared/context/transparent/TransparentIpAddressTable";
 import TransparentHostnamesTable from "../../shared/context/transparent/TransparentHostnamesTable";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
@@ -24,6 +23,7 @@ function MacAddressContextDetailsPage() {
   const [context, setContext] = useState(null);
 
   const [deleted, setDeleted] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   usePageTitle(context ? `MAC Address Context: ${context.mac_address}` : "MAC Address Context Details");
 
@@ -38,6 +38,7 @@ function MacAddressContextDetailsPage() {
       return;
     }
 
+    setDeleting(true);
     contextService.deleteMacAddressContext(uuid, organizationId, tenantId, () => {
       toast.success('MAC address context deleted.');
       setDeleted(true);
@@ -81,7 +82,7 @@ function MacAddressContextDetailsPage() {
           <div className="fi-col-4">
             <span className="fi-float-end">
               <WithPermission permission="mac_context_manage">
-                <a className="fi-btn fi-btn-danger" href="#" onClick={onDelete}>Delete</a>&nbsp;
+                <button className="fi-btn fi-btn-danger" onClick={onDelete} disabled={deleting}>{deleting ? "Please wait ..." : "Delete"}</button>&nbsp;
                 <a className="fi-btn fi-btn-ghost"
                    href={ApiRoutes.CONTEXT.MAC_ADDRESSES.EDIT(context.uuid)}>
                   Edit
@@ -100,10 +101,10 @@ function MacAddressContextDetailsPage() {
 
                 <dl className="fi-mb-0">
                   <dt>Name</dt>
-                  <dd>{context.name ? <span className="context-name">{context.name}</span> :
+                  <dd>{context.name ? <span className="context-name context-name-asset">{context.name}</span> :
                       <span className="fi-text-muted">None</span>}</dd>
                   <dt>Description</dt>
-                  <dd>{context.description}</dd>
+                  <dd>{context.description ? context.description : <span className="fi-text-muted">None</span>}</dd>
                 </dl>
               </div>
             </div>

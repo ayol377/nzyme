@@ -5,6 +5,7 @@ import ApiRoutes from "../../../util/ApiRoutes";
 import SOCKSTunnelDetails from "../tunnels/socks/SOCKSTunnelDetails";
 import NTPTransactionDetails from "../time/ntp/NTPTransactionDetails";
 import STUNSessionDetails from "../nat/traversal/shared/STUNSessionDetails";
+import RTSPStreamDetails from "../streams/rtsp/RTSPStreamDetails";
 
 export default function L4TagDetails({session}) {
 
@@ -68,16 +69,16 @@ export default function L4TagDetails({session}) {
     }
   }
 
-  const stun = () => {
-    if (session.tags.includes("STUN")) {
+  const rtsp = () => {
+    if (session.tags.includes("RTSP")) {
       return (
         <div className="fi-row fi-mt-3">
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Encapsulated STUN Session" />
+                <CardTitleWithControls title="Encapsulated RTSP Setup and/or Stream" />
 
-                <STUNSessionDetails sessionId={session.session_key} />
+                <RTSPStreamDetails sessionKey={session.session_key} />
               </div>
             </div>
           </div>
@@ -91,7 +92,7 @@ export default function L4TagDetails({session}) {
         {ssh()}
         {socks()}
         {ntp()}
-        {stun()}
+        {rtsp()}
       </React.Fragment>
   )
 

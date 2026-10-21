@@ -1,47 +1,109 @@
-import React, {useContext, useEffect, useState} from 'react';
-import {TapContext} from "../../../App";
+import React, {useState} from 'react';
 import {Presets} from "../../shared/timerange/TimeRange";
-import {disableTapSelector, enableTapSelector} from "../../misc/TapSelector";
-import BluetoothService from "../../../services/BluetoothService";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import BluetoothDevicesTable from "./BluetoothDevicesTable";
 import usePageTitle from "../../../util/UsePageTitle";
 import {timeRangeFromURLOrDefault} from "../../shared/timerange/TimeRangeSelector";
+import {queryParametersToFilters} from "../../shared/filtering/FilterQueryParameters";
+import Filters from "../../shared/filtering/Filters";
+import {BLUETOOTH_DEVICES_FILTER_FIELDS} from "../BluetoothDevicesFilterFields";
+import {useLocation} from "react-router-dom";
+import BluetoothDeviceCountHistogram from "./BluetoothDeviceCountHistogram";
+import BluetoothDeviceManufacturersHistogram from "./BluetoothDeviceManufacturersHistogram";
+import BluetoothDeviceOuisHistogram from "./BluetoothDeviceOuisHistogram";
+import onSaveFiltersAsMonitor from "../../shared/filtering/monitors/SaveMonitorCallback";
+import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 
-const btService = new BluetoothService();
+const useQuery = () => {
+  return new URLSearchParams(useLocation().search);
+}
 
 export default function BluetoothDevicesPage() {
 
   usePageTitle("Bluetooth Devices");
 
-  const tapContext = useContext(TapContext);
-  const selectedTaps = tapContext.taps;
+  const [organizationId, tenantId] = useSelectedTenant();
 
-  const [devices, setDevices] = useState(null);
+  const urlQuery = useQuery();
 
-  const [devicesTimeRange, setDevicesTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24));
-  const [devicesPage, setDevicesPage] = useState(1);
+  const [timeRange, setTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24));
 
-  const perPage = 50;
+  const [revision, setRevision] = useState(new Date());
 
-  useEffect(() => {
-    setDevices(null);
-    btService.findAllDevices(setDevices, devicesTimeRange, selectedTaps, perPage, (devicesPage-1)*perPage);
-  }, [selectedTaps, devicesTimeRange, devicesPage])
-
-  useEffect(() => {
-    enableTapSelector(tapContext);
-
-    return () => {
-      disableTapSelector(tapContext);
-    }
-  }, [tapContext]);
+  const [filters, setFilters] = useState(queryParametersToFilters(urlQuery.get("filters"), BLUETOOTH_DEVICES_FILTER_FIELDS));
+  const [monitorsReady, setMonitorsReady] = useState(false);
 
   return (
       <React.Fragment>
         <div className="fi-row">
           <div className="fi-col-12">
-            <h1>Bluetooth Devices</h1>
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Filters"
+                                       timeRange={timeRange}
+                                       setTimeRange={setTimeRange}
+                                       refreshAction={() => setRevision(new Date())} />
+
+                <Filters filters={filters}
+                         setFilters={setFilters}
+                         fields={BLUETOOTH_DEVICES_FILTER_FIELDS}
+                         monitorType="BLUETOOTH_DEVICE"
+                         onMonitorsReady={() => setMonitorsReady(true)}
+                         onSaveAsMonitor={onSaveFiltersAsMonitor("BLUETOOTH_DEVICE", organizationId, tenantId)} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Active Devices"
+                                       timeRange={timeRange}
+                                       refreshAction={() => setRevision(new Date())} />
+
+                <BluetoothDeviceCountHistogram timeRange={timeRange}
+                                               setTimeRange={setTimeRange}
+                                               filters={filters}
+                                               monitorsReady={monitorsReady}
+                                               revision={revision} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Device Manufacturers"
+                                       timeRange={timeRange}
+                                       refreshAction={() => setRevision(new Date())} />
+
+                <BluetoothDeviceManufacturersHistogram timeRange={timeRange}
+                                                       setFilters={setFilters}
+                                                       filters={filters}
+                                                       monitorsReady={monitorsReady}
+                                                       revision={revision} />
+              </div>
+            </div>
+          </div>
+
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Device OUIs"
+                                       timeRange={timeRange}
+                                       refreshAction={() => setRevision(new Date())} />
+
+                <BluetoothDeviceOuisHistogram timeRange={timeRange}
+                                              setFilters={setFilters}
+                                              filters={filters}
+                                              monitorsReady={monitorsReady}
+                                              revision={revision} />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -50,13 +112,14 @@ export default function BluetoothDevicesPage() {
             <div className="fi-card">
               <div className="fi-card-body">
                 <CardTitleWithControls title="Devices"
-                                       timeRange={devicesTimeRange}
-                                       setTimeRange={setDevicesTimeRange}/>
+                                       timeRange={timeRange}
+                                       refreshAction={() => setRevision(new Date())} />
 
-                <BluetoothDevicesTable devices={devices}
-                                       page={devicesPage}
-                                       perPage={perPage}
-                                       setPage={setDevicesPage} />
+                <BluetoothDevicesTable timeRange={timeRange}
+                                       filters={filters}
+                                       setFilters={setFilters}
+                                       monitorsReady={monitorsReady}
+                                       revision={revision} />
               </div>
             </div>
           </div>

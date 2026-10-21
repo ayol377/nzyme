@@ -6,6 +6,7 @@ import app.nzyme.core.assets.db.AssetIpAddressEntryMapper;
 import app.nzyme.core.bluetooth.db.BluetoothDeviceEntryMapper;
 import app.nzyme.core.bluetooth.db.BluetoothDeviceSummaryMapper;
 import app.nzyme.core.configuration.node.NodeConfiguration;
+import app.nzyme.core.context.db.NetworkContextEntryMapper;
 import app.nzyme.core.context.db.MacAddressContextEntryMapper;
 import app.nzyme.core.context.db.MacAddressTransparentContextEntryMapper;
 import app.nzyme.core.crypto.database.TLSKeyAndCertificateEntryMapper;
@@ -27,7 +28,6 @@ import app.nzyme.core.dot11.db.monitoring.probereq.MonitoredProbeRequestEntryMap
 import app.nzyme.core.dot11.tracks.db.TrackDetectorConfigMapper;
 import app.nzyme.core.ethernet.arp.db.ARPStatisticsBucketMapper;
 import app.nzyme.core.ethernet.arp.db.ArpPacketEntryMapper;
-import app.nzyme.core.ethernet.arp.db.ArpSenderTargetCountPairMapper;
 import app.nzyme.core.ethernet.dhcp.db.DHCPStatisticsBucketMapper;
 import app.nzyme.core.ethernet.dhcp.db.DHCPTransactionMapper;
 import app.nzyme.core.ethernet.dns.db.*;
@@ -40,12 +40,15 @@ import app.nzyme.core.ethernet.l4.db.L4StatisticsBucketMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryEntryMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryHistogramBucketMapper;
 import app.nzyme.core.ethernet.nat.db.STUNNegotiationEntryMapper;
+import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportEntryMapper;
+import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportHopEntryMapper;
 import app.nzyme.core.ethernet.rtsp.db.RTSPStreamEntryMapper;
 import app.nzyme.core.ethernet.socks.db.SocksTunnelEntryMapper;
 import app.nzyme.core.ethernet.ssh.db.SSHSessionEntryMapper;
 import app.nzyme.core.ethernet.l4.tcp.db.TcpSessionEntryMapper;
 import app.nzyme.core.ethernet.l4.udp.db.UdpConversationEntryMapper;
 import app.nzyme.core.ethernet.time.ntp.db.NTPTransactionEntryMapper;
+import app.nzyme.core.ethernet.webrtc.db.WebRTCSessionEntryMapper;
 import app.nzyme.core.events.db.EventActionEntryMapper;
 import app.nzyme.core.events.db.EventEntryMapper;
 import app.nzyme.core.events.db.SubscriptionEntryMapper;
@@ -207,7 +210,6 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new L4SessionMapper())
                 .registerRowMapper(new ArpPacketEntryMapper())
                 .registerRowMapper(new ARPStatisticsBucketMapper())
-                .registerRowMapper(new ArpSenderTargetCountPairMapper())
                 .registerRowMapper(new LatLonResultMapper())
                 .registerRowMapper(new TimerEntryAverageMapper())
                 .registerRowMapper(new GaugeEntryAverageMapper())
@@ -233,7 +235,13 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new RTSPStreamEntryMapper())
                 .registerRowMapper(new NATTraversalDiscoveryEntryMapper())
                 .registerRowMapper(new NATTraversalDiscoveryHistogramBucketMapper())
-                .registerRowMapper(new STUNNegotiationEntryMapper());
+                .registerRowMapper(new STUNNegotiationEntryMapper())
+                .registerRowMapper(new PortalIntegrityReportEntryMapper())
+                .registerRowMapper(new PortalIntegrityReportHopEntryMapper())
+                .registerRowMapper(new WebRTCSessionEntryMapper())
+                .registerRowMapper(new AssetPairNumberAggregationResultMapper())
+                .registerRowMapper(new L4AddressPairNumberAggregationResultMapper())
+                .registerRowMapper(new NetworkContextEntryMapper());
 
         if (configuration.slowQueryLogThreshold().isPresent()) {
             LOG.info("Slow query log enabled with threshold <{}ms>.", configuration.slowQueryLogThreshold().get());
@@ -418,31 +426,26 @@ public class DatabaseImpl implements Database {
                         "SELECT COUNT(*) FROM arp_packets WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM arp_packets WHERE timestamp < :since AND tap_uuid IN (<taps>)"
                 ));
-
                 tables.add(new DataTableInformation(
                         "dhcp_transactions",
                         "SELECT COUNT(*) FROM dhcp_transactions WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM dhcp_transactions WHERE latest_packet < :since AND tap_uuid IN (<taps>)"
                 ));
-
                 tables.add(new DataTableInformation(
                         "l4_sessions",
                         "SELECT COUNT(*) FROM l4_sessions WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM l4_sessions WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
                 ));
-
                 tables.add(new DataTableInformation(
                         "l4_statistics",
                         "SELECT COUNT(*) FROM l4_statistics WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM l4_statistics WHERE timestamp < :since AND tap_uuid IN (<taps>)"
                 ));
-
                 tables.add(new DataTableInformation(
                         "ssh_sessions",
                         "SELECT COUNT(*) FROM ssh_sessions WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM ssh_sessions WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
                 ));
-
                 tables.add(new DataTableInformation(
                         "socks_tunnels",
                         "SELECT COUNT(*) FROM socks_tunnels WHERE tap_uuid IN (<taps>)",
@@ -462,6 +465,16 @@ public class DatabaseImpl implements Database {
                         "nat_stun_negotiation_flows",
                         "SELECT COUNT(*) FROM nat_stun_negotiation_flows WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM nat_stun_negotiation_flows WHERE last_activity < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "rtsp_streams",
+                        "SELECT COUNT(*) FROM rtsp_streams WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM rtsp_streams WHERE setup_most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "webrtc_conversations",
+                        "SELECT COUNT(*) FROM webrtc_conversations WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM webrtc_conversations WHERE last_activity < :since AND tap_uuid IN (<taps>)"
                 ));
             }
             case ETHERNET_DNS -> {

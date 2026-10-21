@@ -41,11 +41,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.joda.time.DateTime;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
+import static app.nzyme.core.rest.RestHelpers.macContextEntryToResponse;
 import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/ethernet/time")
@@ -175,7 +173,7 @@ public class TimeResource extends TapDataHandlingResource {
                     null,
                     null,
                     null,
-                    L4AddressContextResponse.create()
+                    L4AddressContextResponse.create(Collections.emptyList())
             );
 
             values.add(ThreeColumnTableHistogramValueResponse.create(
@@ -240,12 +238,7 @@ public class TimeResource extends TapDataHandlingResource {
                             nzyme.getOuiService().lookup(s.value1()).orElse(null),
                             serverAsset.map(AssetEntry::uuid).orElse(null),
                             serverAsset.map(AssetEntry::isActive).orElse(null),
-                            serverContext.map(ctx ->
-                                    EthernetMacAddressContextResponse.create(
-                                            ctx.name(),
-                                            ctx.description()
-                                    )
-                            ).orElse(null)
+                            macContextEntryToResponse(serverContext)
                     );
                 } else {
                     value1 = null;
@@ -262,7 +255,7 @@ public class TimeResource extends TapDataHandlingResource {
                         null,
                         null,
                         null,
-                        L4AddressContextResponse.create()
+                        L4AddressContextResponse.create(Collections.emptyList())
                 );
             }
 

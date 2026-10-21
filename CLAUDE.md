@@ -122,7 +122,7 @@ This is the main data path and it is worth tracing before touching anything prot
    `TapAuthenticationFilter` → `AuthenticatedTap` principal carrying org/tenant IDs).
 2. `TablesResource` checks the subsystem gate, then hands the report to `TablesService`.
 3. `TablesService` holds one `DataTable` per protocol keyed by name (`dot11`, `bluetooth`, `uav`, `arp`, `dhcp`,
-   `tcp`, `udp`, `dns`, `ssh`, `socks`, `ntp`, `rtsp`, `nat`, `portalintegrity`) and dispatches onto a fixed
+   `tcp`, `udp`, `dns`, `ssh`, `socks`, `ntp`, `rtsp`, `nat`, `webrtc`, `portalintegrity`) and dispatches onto a fixed
    report-processor pool (`performance.report_processor_pool_size`). Each `DataTable` also implements
    `retentionClean()`, called hourly.
 4. Query-side code lives in domain packages (`dot11/`, `ethernet/`, `bluetooth/`, `uav/`, `assets/`, …) and is read by

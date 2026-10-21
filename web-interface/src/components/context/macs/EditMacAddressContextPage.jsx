@@ -19,7 +19,7 @@ function MacAddressContextDetailsPage() {
   const [context, setContext] = useState(null);
   const [updated, setUpdated] = useState(false);
 
-  usePageTitle(context ? `Edit Context: ${context.mac_address}` : "Edit MAC Address Context");
+  usePageTitle(context ? `Edit MAC Address Context: ${context.mac_address}` : "Edit MAC Address Context");
 
   useEffect(() => {
     contextService.findMacAddressContextByUuid(uuid, organizationId, tenantId, setContext);

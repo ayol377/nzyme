@@ -88,13 +88,18 @@ function Sidebar(props) {
               title="NAT"
               icon={<i className="fa-solid fa-table-cells-large "/>}/>
             <NavigationLink
-              href={ApiRoutes.ETHERNET.STREAMS.RTSP.INDEX}
+              href={ApiRoutes.ETHERNET.STREAMS.WEBRTC.INDEX}
+              pathMatch="/ethernet/streams/"
               title="Streams"
               icon={<i className="fa-solid fa-water"/>}/>
             <NavigationLink
               href={ApiRoutes.ETHERNET.TIME.NTP.INDEX}
               title="Time"
               icon={<i className="fa-solid fa-clock"/>}/>
+            <NavigationLink
+              href={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX}
+              title="Portal Integrity"
+              icon={<i className="fa-solid fa-archway"/>}/>
             {/*
             <NavigationLink
               href={ApiRoutes.ETHERNET.RECON.INDEX}
@@ -123,6 +128,7 @@ function Sidebar(props) {
             <NavigationLink
                 href={ApiRoutes.DOT11.CLIENTS.CONNECTED}
                 title="Clients"
+                pathMatch="/dot11/clients/"
                 icon={<i className="fa-solid fa-timeline"/>}/>
 
             <NavigationLink
@@ -150,6 +156,12 @@ function Sidebar(props) {
                 href={ApiRoutes.BLUETOOTH.DEVICES.INDEX}
                 title="Devices"
                 icon={<i className="fa-solid fa-mobile-screen-button"/>}/>
+
+            <NavigationLink
+              href={ApiRoutes.BLUETOOTH.MONITORING.MONITORS.INDEX}
+              title="Monitoring"
+              icon={<i className="fa-solid fa-shield-halved"/>}
+              show={userHasPermission(user, "bluetooth_monitoring_manage")}/>
           </SidebarSubmenu>
 
           <SidebarSubmenu title="UAV"
@@ -183,6 +195,10 @@ function Sidebar(props) {
                 title="MAC Addresses"
                 icon={<i className="fa-regular fa-address-card"/>}/>
 
+            <NavigationLink
+              href={ApiRoutes.CONTEXT.NETWORKS.INDEX}
+              title="Networks"
+              icon={<i className="fa-solid fa-globe"/>}/>
           </SidebarSubmenu>
 
           <SidebarSubmenu title="Alerts"
@@ -194,7 +210,7 @@ function Sidebar(props) {
             <NavigationLink
                 href={ApiRoutes.ALERTS.INDEX}
                 title={"Overview"}
-                icon={<i className={"fa-solid fa-ranking-star"}/>}
+                icon={<i className={"fa-solid fa-ranking-star " + (alerts.has_active_alerts ? "fi-text-danger blink" : "")}/>}
                 show={userHasPermission(user, "alerts_view")
                     || userHasPermission(user, "alerts_manage")}/>
 

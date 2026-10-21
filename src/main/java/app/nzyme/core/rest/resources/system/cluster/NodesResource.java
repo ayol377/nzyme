@@ -223,6 +223,9 @@ public class NodesResource {
             gauges.put("context_mac_cache_size", GaugeResponse.create(nzyme.getNodeManager().findLatestActiveMetricsGaugeValue(
                     node.uuid(), MetricExternalName.CONTEXT_MAC_CACHE_SIZE.database_label, handle
             ).orElse(0D)));
+            gauges.put("context_network_cache_size", GaugeResponse.create(nzyme.getNodeManager().findLatestActiveMetricsGaugeValue(
+                    node.uuid(), MetricExternalName.CONTEXT_NETWORK_CACHE_SIZE.database_label, handle
+            ).orElse(0D)));
 
             // Log counts.
             gauges.put("log_counts_trace", GaugeResponse.create( nzyme.getNodeManager().findLatestActiveMetricsGaugeValue(

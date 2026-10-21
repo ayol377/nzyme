@@ -83,7 +83,9 @@
 .fi-items-start { align-items: flex-start; }
 .fi-justify-center { justify-content: center; }
 .fi-justify-between { justify-content: space-between; }
+.fi-gap-1 { gap: var(--fi-space-1); }
 .fi-gap-2 { gap: var(--fi-space-2); }
+.fi-nowrap { white-space: nowrap; }
 .fi-float-end { float: right; }
 .fi-float-start { float: left; }
 .fi-w-full { width: 100%; }

@@ -145,10 +145,11 @@ const ApiRoutes = {
   ETHERNET: {
     OVERVIEW: '/ethernet/overview',
     IP: {
-      ADDRESS_DETAILS: address => `/ethernet/l4/ip/show/${address}`
+      ADDRESS_DETAILS: addressParam => `/ethernet/l4/ip/show/${addressParam}`
     },
     L4: {
       OVERVIEW: '/ethernet/l4',
+      SESSIONS: '/ethernet/l4/sessions',
       TCP: {
         SESSION_DETAILS: (sessionKey, startTime) => `/ethernet/l4/tcp/${sessionKey}/${startTime}`
       },
@@ -189,6 +190,11 @@ const ApiRoutes = {
     STREAMS: {
       RTSP: {
         INDEX: '/ethernet/streams/rtsp',
+        DETAILS: (sessionKey) => `/ethernet/streams/rtsp/show/${sessionKey}`
+      },
+      WEBRTC: {
+        INDEX: '/ethernet/streams/webrtc',
+        DETAILS: (negotiationKey) => `/ethernet/streams/webrtc/show/${negotiationKey}`
       }
     },
     TIME: {
@@ -210,6 +216,10 @@ const ApiRoutes = {
           DETAILS: (negotiationKey) => `/ethernet/nat/traversal/stun/connections/show/${negotiationKey}`
         }
       }
+    },
+    PORTAL_INTEGRITY: {
+      INDEX: '/ethernet/portalintegrity',
+      REPORT_DETAILS: (uuid) => `/ethernet/portalintegrity/show/${uuid}`
     },
     BEACONS: {
       INDEX: '/ethernet/beacons'
@@ -277,6 +287,11 @@ const ApiRoutes = {
     DEVICES: {
       INDEX: '/bluetooth/devices',
       DETAILS: (mac) => `/bluetooth/devices/show/${mac}`
+    },
+    MONITORING: {
+      MONITORS: {
+        INDEX: "/bluetooth/monitoring/monitors"
+      }
     }
   },
   UAV: {
@@ -297,6 +312,12 @@ const ApiRoutes = {
       SHOW: (uuid) => `/context/macs/show/${uuid}`,
       EDIT: (uuid) => `/context/macs/show/${uuid}/edit`,
       CREATE: '/context/macs/create'
+    },
+    NETWORKS: {
+      INDEX: '/context/networks',
+      CREATE: '/context/networks/create',
+      SHOW: (uuid) => `/context/networks/show/${uuid}`,
+      EDIT: (uuid) => `/context/networks/show/${uuid}/edit`,
     }
   },
   NOT_FOUND: '/notfound',

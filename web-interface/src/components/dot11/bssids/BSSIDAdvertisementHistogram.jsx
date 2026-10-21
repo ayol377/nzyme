@@ -6,12 +6,7 @@ import SimpleLineChart from "../../widgets/charts/SimpleLineChart";
 
 const dot11Service = new Dot11Service();
 
-function BSSIDAdvertisementHistogram(props) {
-
-  const bssid = props.bssid;
-  const parameter = props.parameter;
-  const timeRange = props.timeRange;
-  const setTimeRange = props.setTimeRange;
+function BSSIDAdvertisementHistogram({bssid, parameter, timeRange, setTimeRange, urlKey = undefined}) {
 
   const tapContext = useContext(TapContext);
   const selectedTaps = tapContext.taps;
@@ -44,6 +39,9 @@ function BSSIDAdvertisementHistogram(props) {
           customMarginBottom={35}
           customMarginRight={20}
           setTimeRange={setTimeRange}
+          timeRange={timeRange}
+          urlKey={urlKey}
+          scattermode="markers"
           data={formatData(histogram.values)} />
       </React.Fragment>
   )

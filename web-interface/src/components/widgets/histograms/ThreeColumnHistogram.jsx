@@ -10,6 +10,7 @@ import {MODE_BAR_CHART, MODE_EXPORT, MODE_TABLE} from "./HistogramModes";
 import HistogramValue from "./HistogramValue";
 import { FiChart, fiAxis, Dropdown, MenuItem } from '../../../ds-ext'
 import FilterValueIcon from "../../shared/filtering/FilterValueIcon";
+import ColumnSorting from "../../shared/ColumnSorting";
 
 function ThreeColumnHistogram(props) {
 
@@ -23,6 +24,12 @@ function ThreeColumnHistogram(props) {
   const chartColumnValueField = props.customChartColumnValueField;
 
   const columnFilterElements = props.columnFilterElements ? props.columnFilterElements : [];
+
+  const orderColumnOneIsKey = props.orderColumnOneIsKey === undefined ? false : props.orderColumnOneIsKey;
+  const orderColumn = props.orderColumn;
+  const setOrderColumn = props.setOrderColumn;
+  const orderDirection = props.orderDirection;
+  const setOrderDirection = props.setOrderDirection;
 
   const [mode, setMode] = useState(MODE_TABLE);
 
@@ -61,16 +68,34 @@ function ThreeColumnHistogram(props) {
       return null;
     }
 
-    /*
-     * If the value is not a simple string or number, but, for example a L4Address, we can pass a "sub field" to
-     * select a field on top of the value element.
-     */
-    let selectedValue = element.valueSubField ? value.value[element.valueSubField] : value.value;
+    let selectedValue;
+    if (Array.isArray(value.value)) {
+      // If the value is an array, pick the first value if there is one.
+      selectedValue = value.value[0];
+    } else {
+      /*
+       * If the value is not a simple string or number, but, for example a L4Address, we can pass a "sub field" to
+       * select a field on top of the value element.
+       */
+      selectedValue = element.valueSubField ? value.value[element.valueSubField] : value.value;
+    }
 
     return <FilterValueIcon setFilters={element.setFilters}
                             fields={element.fields}
                             field={element.field}
                             value={selectedValue} />
+  }
+
+  const orderElement = (column) => {
+    if (!orderColumn || !setOrderColumn || !orderDirection || !setOrderDirection) {
+      return null;
+    }
+
+    return <ColumnSorting thisColumn={column}
+                          orderColumn={orderColumn}
+                          setOrderColumn={setOrderColumn}
+                          orderDirection={orderDirection}
+                          setOrderDirection={setOrderDirection} />
   }
 
   const formatExport = () => {
@@ -137,9 +162,9 @@ function ThreeColumnHistogram(props) {
             <thead>
             <tr>
               <th>#</th>
-              <th>{columnTitles[0]}</th>
-              <th>{columnTitles[1]}</th>
-              <th>{columnTitles[2]}</th>
+              <th>{columnTitles[0]} {orderElement(orderColumnOneIsKey ? "key" : "value1")}</th>
+              <th>{columnTitles[1]} {orderElement(orderColumnOneIsKey ? "value1" : "value2")}</th>
+              <th>{columnTitles[2]} {orderElement(orderColumnOneIsKey ? "value2" : "value3")}</th>
             </tr>
             </thead>
             <tbody>

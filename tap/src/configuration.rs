@@ -150,6 +150,7 @@ pub struct Protocols {
     pub ntp: ProtocolsNtp,
     pub rtsp: ProtocolsRtsp,
     pub stun: ProtocolsStun,
+    pub webrtc: ProtocolsWebRtc,
     pub uav_remote_id: ProtocolsUavRemoteId,
 }
 
@@ -213,6 +214,11 @@ pub struct ProtocolsRtsp {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsStun {
+    pub pipeline_size: i32
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProtocolsWebRtc {
     pub pipeline_size: i32
 }
 
@@ -406,6 +412,12 @@ pub fn load(path: String) -> Result<Configuration, Error> {
             greater than 0.");
     }
 
+    // WebRTC.
+    if doc.protocols.webrtc.pipeline_size <= 0 {
+        bail!("Configuration variable `protocols.webrtc.pipeline_size` must be set to a value \
+            greater than 0.");
+    }
+
     // UAV Remote ID.
     if doc.protocols.uav_remote_id.pipeline_size <= 0 {
         bail!("Configuration variable `protocols.uav_remote_id.pipeline_size` must be set to a \
@@ -482,6 +494,9 @@ pub fn load(path: String) -> Result<Configuration, Error> {
         for check in portal_checks.values() {
             if check.interface.trim().is_empty() {
                 bail!("portal_integrity.interface must not be empty");
+            }
+            if check.mac.trim().is_empty() {
+                bail!("portal_integrity.mac must not be empty");
             }
             if check.control_urls.is_empty() {
                 bail!("portal_integrity.control_urls must contain at least one URL");

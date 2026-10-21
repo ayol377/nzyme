@@ -12,8 +12,10 @@ import Filters from "../../../shared/filtering/Filters";
 import SectionMenuBar from "../../../shared/SectionMenuBar";
 import ApiRoutes from "../../../../util/ApiRoutes";
 import {STREAMS_MENU_ITEMS} from "../StreamsMenuItems";
-import SSHSessionsTable from "../../remote/ssh/SSHSessionsTable";
 import RTSPStreamsTable from "./RTSPStreamsTable";
+import RTSPActiveStreamsHistogram from "./RTSPActiveStreamsHistogram";
+import RTSPTopServersHistogram from "./RTSPTopServersHistogram";
+import RTSPTopClientsHistogram from "./RTSPTopClientsHistogram";
 
 const useQuery = () => {
   return new URLSearchParams(useLocation().search);
@@ -52,16 +54,9 @@ export default function RTSPStreamsPage() {
 
       <div className="fi-row fi-mt-3">
         <div className="fi-col-12">
-          <h1>RTSP Streams</h1>
-        </div>
-      </div>
-
-      <div className="fi-row fi-mt-3">
-        <div className="fi-col-12">
           <div className="fi-card">
             <div className="fi-card-body">
-              <CardTitleWithControls title="All Streams"
-                                     helpLink="https://go.nzyme.org/ethernet-rtsp"
+              <CardTitleWithControls title="Filters"
                                      timeRange={timeRange}
                                      setTimeRange={setTimeRange}
                                      refreshAction={() => setRevision(new Date())} />
@@ -69,8 +64,72 @@ export default function RTSPStreamsPage() {
               <Filters filters={filters}
                        setFilters={setFilters}
                        fields={RTSP_FILTER_FIELDS} />
+            </div>
+          </div>
+        </div>
+      </div>
 
-              <hr />
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
+              <CardTitleWithControls title="Active Streams"
+                                     timeRange={timeRange}
+                                     refreshAction={() => setRevision(new Date())} />
+
+              <RTSPActiveStreamsHistogram timeRange={timeRange}
+                                          setTimeRange={setTimeRange}
+                                          filters={filters}
+                                          revision={revision} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
+              <CardTitleWithControls title="Top Servers"
+                                     timeRange={timeRange}
+                                     refreshAction={() => setRevision(new Date())} />
+
+              <RTSPTopServersHistogram timeRange={timeRange}
+                                       setTimeRange={setTimeRange}
+                                       filters={filters}
+                                       setFilters={setFilters}
+                                       revision={revision} />
+
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
+              <CardTitleWithControls title="Top Clients"
+                                     timeRange={timeRange}
+                                     refreshAction={() => setRevision(new Date())} />
+
+              <RTSPTopClientsHistogram timeRange={timeRange}
+                                       setTimeRange={setTimeRange}
+                                       filters={filters}
+                                       setFilters={setFilters}
+                                       revision={revision} />
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12">
+          <div className="fi-card">
+            <div className="fi-card-body">
+              <CardTitleWithControls title="All RTSP Streams"
+                                     helpLink="https://go.nzyme.org/ethernet-rtsp"
+                                     timeRange={timeRange}
+                                     refreshAction={() => setRevision(new Date())} />
 
               <RTSPStreamsTable timeRange={timeRange}
                                 filters={filters}

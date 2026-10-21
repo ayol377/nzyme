@@ -16,12 +16,15 @@ import {BluetoothDeviceSignalStrengthHistogram} from "./BluetoothDeviceSignalStr
 import {disableTapSelector, enableTapSelector} from "../../misc/TapSelector";
 import usePageTitle from "../../../util/UsePageTitle";
 import {timeRangeFromURLOrDefault} from "../../shared/timerange/TimeRangeSelector";
+import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 
 const btService = new BluetoothService();
 
 export default function BluetoothDeviceDetailsPage() {
 
   const {macParam} = useParams();
+
+  const [organizationId, tenantId] = useSelectedTenant();
 
   const tapContext = useContext(TapContext);
   const selectedTaps = tapContext.taps;
@@ -32,6 +35,8 @@ export default function BluetoothDeviceDetailsPage() {
 
   const [rssiHistogramTimerange, setRssiHistogramTimerange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24, "rssi"));
   const [tapRssiTimerange, setTapRssiTimerange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_MINUTES_15, "tap_rssi"));
+
+  const [revision, setRevision] = useState(new Date());
 
   usePageTitle(device ? `Bluetooth Device: ${device.device.mac.address}` : "Bluetooth Device Details");
 
@@ -44,15 +49,15 @@ export default function BluetoothDeviceDetailsPage() {
   }, [tapContext]);
 
   useEffect(() => {
-    btService.findOneDevice(setSelectedDevice, macParam, selectedTaps);
+    btService.findOneDevice(setSelectedDevice, organizationId, tenantId, macParam, selectedTaps);
     btService.getRssiHistogramOfDevice(setRssiHistogram, macParam, rssiHistogramTimerange, selectedTaps);
     btService.getRssiOfDeviceByTap(setTapRssis, macParam, tapRssiTimerange, selectedTaps);
-  }, [macParam, rssiHistogramTimerange, tapRssiTimerange]);
+  }, [macParam, rssiHistogramTimerange, tapRssiTimerange, revision, selectedTaps, organizationId, tenantId]);
 
   const deviceTags = () => {
     if (!device.device.tags || device.device.tags.length === 0 || device.device.tags[0] == null) {
       return <div className="fi-note fi-note-info fi-mt-2 fi-mb-0">The make or model of this device was not identified because
-        nzyme could not determine any specific properties.</div>
+        Nzyme could not determine any specific properties.</div>
     }
 
     return (
@@ -79,7 +84,7 @@ export default function BluetoothDeviceDetailsPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">Bluetooth</li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.BLUETOOTH.DEVICES.INDEX}>Clients</a></li>
+                <li className="fi-breadcrumb-item"><a href={ApiRoutes.BLUETOOTH.DEVICES.INDEX}>Devices</a></li>
                 <li className="fi-breadcrumb-item">{device.device.mac.address}</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Details</li>
               </ol>
@@ -115,14 +120,16 @@ export default function BluetoothDeviceDetailsPage() {
                       <dt>Bluetooth Vendor</dt>
                       <dd><GroupedParameterList list={device.device.companies}/></dd>
                       <dt>MAC OUI Vendor</dt>
-                      <dd>{device.device.mac.oui ? device.device.mac.oui : "Unknown"}</dd>
+                      <dd><GroupedParameterList list={device.device.ouis}/></dd>
                       <dt>Name:</dt>
                       <dd>
                         <GroupedParameterList list={device.device.names}/>
                       </dd>
                       <dt>Name &amp; Description (from Context)</dt>
                       <dd>
-                        <MacAddressContextLine address={device.device.mac.address} context={device.device.mac.context}/>
+                        <MacAddressContextLine address={device.device.mac.address}
+                                               context={device.device.mac.context}
+                                               onChange={() => setRevision(new Date())} />
                       </dd>
                     </dl>
                   </div>
@@ -193,20 +200,10 @@ export default function BluetoothDeviceDetailsPage() {
                                        timeRange={rssiHistogramTimerange}
                                        setTimeRange={setRssiHistogramTimerange} />
 
-                <BluetoothDeviceSignalStrengthHistogram data={rssiHistogram} setTimeRange={setRssiHistogramTimerange} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="fi-row fi-mt-3">
-          <div className="fi-col-12">
-            <div className="fi-card">
-              <div className="fi-card-body">
-                <CardTitleWithControls title="Physical Location / Trilateration"
-                                       fixedAppliedTimeRange={Presets.ALL_TIME}/>
-
-                <div className="fi-note fi-note-info fi-mb-0">Not implemented yet.</div>
+                <BluetoothDeviceSignalStrengthHistogram data={rssiHistogram}
+                                                        urlKey="rssi"
+                                                        timeRange={rssiHistogramTimerange}
+                                                        setTimeRange={setRssiHistogramTimerange} />
               </div>
             </div>
           </div>

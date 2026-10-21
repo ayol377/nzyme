@@ -2,7 +2,7 @@ import React, {useContext, useState} from "react";
 import ContextService from "../../../services/ContextService";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 import {toast} from "react-toastify";
-import {formatAssetName, userHasPermission} from "../../../util/Tools";
+import {formatContextName, userHasPermission} from "../../../util/Tools";
 import {UserContext} from "../../../App";
 
 const contextService = new ContextService();
@@ -16,7 +16,7 @@ export default function AssetDetailsAssetName({asset, setRevision}) {
 
   const [showForm, setShowForm] = useState(false);
 
-  const [newName, setNewName] = useState(asset.name ? formatAssetName(asset.name) : "")
+  const [newName, setNewName] = useState(asset.name ? formatContextName(asset.name) : "")
 
   const [saveButtonText, setSaveButtonText] = useState(SAVE_BUTTON_TEXT);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,7 +44,7 @@ export default function AssetDetailsAssetName({asset, setRevision}) {
 
   const name = () => {
     if (asset.name) {
-      return <span className="context-name">{asset.name}</span>
+      return <span className="context-name context-name-asset">{asset.name}</span>
     } else {
       return <span className="fi-text-muted">n/a</span>
     }
@@ -71,7 +71,7 @@ export default function AssetDetailsAssetName({asset, setRevision}) {
         <>
           <div className="fi-inputgroup fi-mt-2 fi-mb-2">
             <input type="text" className="fi-input" id="new-asset-name" maxLength={12}
-                   value={newName} onChange={(e) => { setNewName(formatAssetName(e.target.value)) }} />
+                   value={newName} onChange={(e) => { setNewName(formatContextName(e.target.value)) }} />
 
             <button className="fi-btn fi-btn-sm fi-btn-light" type="button" disabled={isSaving} onClick={onSubmit}>
               {saveButtonText}

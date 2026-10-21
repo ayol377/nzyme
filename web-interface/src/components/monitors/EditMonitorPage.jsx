@@ -71,6 +71,16 @@ export default function EditMonitorPage() {
             <li className="fi-breadcrumb-item active">Edit</li>
           </ol>
         )
+      case "BLUETOOTH_DEVICE":
+        return (
+          <ol className="fi-breadcrumb">
+            <li className="fi-breadcrumb-item">Bluetooth</li>
+            <li className="fi-breadcrumb-item">Monitoring</li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.BLUETOOTH.MONITORING.MONITORS.INDEX}>Monitors</a></li>
+            <li className="fi-breadcrumb-item"><a href={ApiRoutes.ALERTS.MONITORS.DETAILS(monitor.uuid)}>{monitor.name}</a></li>
+            <li className="fi-breadcrumb-item active">Edit</li>
+          </ol>
+        )
     }
   }
 

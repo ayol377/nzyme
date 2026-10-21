@@ -106,7 +106,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                             bssidContext.map(macAddressContextEntry ->
                                     Dot11MacAddressContextResponse.create(
                                             macAddressContextEntry.name(),
-                                            macAddressContextEntry.description()
+                                            macAddressContextEntry.description(),
+                                            macAddressContextEntry.notes()
                                     ))
                                     .orElse(null)
                     ),
@@ -156,7 +157,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                         bssidContext.map(macAddressContextEntry ->
                                         Dot11MacAddressContextResponse.create(
                                                 macAddressContextEntry.name(),
-                                                macAddressContextEntry.description()
+                                                macAddressContextEntry.description(),
+                                                macAddressContextEntry.notes()
                                         ))
                                 .orElse(null)
                 ),
@@ -186,7 +188,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                     clientContext.map(macAddressContextEntry ->
                                     Dot11MacAddressContextResponse.create(
                                             macAddressContextEntry.name(),
-                                            macAddressContextEntry.description()
+                                            macAddressContextEntry.description(),
+                                            macAddressContextEntry.notes()
                                     ))
                             .orElse(null)
             )));
@@ -380,7 +383,7 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
             );
         }
 
-        return Response.ok(BSSIDAndSSIDHistogramResponse.create(response)).build();
+        return Response.ok(BSSIDAndSSIDHistogramResponse.create(response, bucketing.bucketSizeMs())).build();
     }
 
     @GET
@@ -433,7 +436,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                         clientContext.map(macAddressContextEntry ->
                                         Dot11MacAddressContextResponse.create(
                                                 macAddressContextEntry.name(),
-                                                macAddressContextEntry.description()
+                                                macAddressContextEntry.description(),
+                                                macAddressContextEntry.notes()
                                         ))
                                 .orElse(null)
                 )));
@@ -460,7 +464,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                         bssidContext.map(macAddressContextEntry ->
                                         Dot11MacAddressContextResponse.create(
                                                 macAddressContextEntry.name(),
-                                                macAddressContextEntry.description()
+                                                macAddressContextEntry.description(),
+                                                macAddressContextEntry.notes()
                                         ))
                                 .orElse(null)
                 ),

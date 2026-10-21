@@ -32,12 +32,13 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import javax.annotation.Nullable;
+import java.net.InetAddress;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-@Path("/api/context")
+@Path("/api/context/mac")
 @Produces(MediaType.APPLICATION_JSON)
 @RESTSecured(PermissionLevel.ANY)
 public class AssetContextResource extends UserAuthenticatedResource {
@@ -46,7 +47,7 @@ public class AssetContextResource extends UserAuthenticatedResource {
     private NzymeNode nzyme;
 
     @GET
-    @Path("/mac/organization/show/{organization_id}/tenant/show/{tenant_id}")
+    @Path("/organization/show/{organization_id}/tenant/show/{tenant_id}")
     public Response macs(@Context SecurityContext sc,
                          @PathParam("organization_id") UUID organizationId,
                          @PathParam("tenant_id") UUID tenantId,
@@ -83,7 +84,7 @@ public class AssetContextResource extends UserAuthenticatedResource {
     }
 
     @GET
-    @Path("/mac/organization/show/{organization_id}/tenant/show/{tenant_id}/uuid/{uuid}")
+    @Path("/organization/show/{organization_id}/tenant/show/{tenant_id}/uuid/{uuid}")
     public Response macByUuid(@Context SecurityContext sc,
                               @PathParam("organization_id") UUID organizationId,
                               @PathParam("tenant_id") UUID tenantId,
@@ -106,7 +107,7 @@ public class AssetContextResource extends UserAuthenticatedResource {
     }
 
     @GET
-    @Path("/mac/show/{mac}")
+    @Path("/show/{mac}")
     public Response mac(@Context SecurityContext sc,
                         @QueryParam("organization_id") @NotNull UUID organizationId,
                         @QueryParam("tenant_id") @NotNull UUID tenantId,
@@ -175,7 +176,6 @@ public class AssetContextResource extends UserAuthenticatedResource {
 
     @POST
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "mac_context_manage" })
-    @Path("/mac")
     public Response createMac(@Context SecurityContext sc, @Valid CreateMacAddressContextRequest req) {
         if (!passedTenantDataAccessible(sc, req.organizationId(), req.tenantId())) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -201,12 +201,16 @@ public class AssetContextResource extends UserAuthenticatedResource {
         // Invalidate caches.
         invalidateContextCachesClusterWide();
 
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {}
+
         return Response.status(Response.Status.CREATED).build();
     }
 
     @PUT
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "mac_context_manage" })
-    @Path("/mac/organization/show/{organization_id}/tenant/show/{tenant_id}/uuid/{uuid}")
+    @Path("/organization/show/{organization_id}/tenant/show/{tenant_id}/uuid/{uuid}")
     public Response updateMac(@Context SecurityContext sc,
                               @Valid UpdateMacAddressContextRequest req,
                               @PathParam("organization_id") UUID organizationId,
@@ -228,12 +232,17 @@ public class AssetContextResource extends UserAuthenticatedResource {
         // Invalidate caches.
         invalidateContextCachesClusterWide();
 
+        // Wait for caches to invalidate. TODO: Make this a blocking operation instead. This is whacky.
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {}
+
         return Response.ok().build();
     }
 
     @DELETE
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "mac_context_manage" })
-    @Path("/mac/organization/show/{organization_id}/tenant/show/{tenant_id}/uuid/{uuid}")
+    @Path("/organization/show/{organization_id}/tenant/show/{tenant_id}/uuid/{uuid}")
     public Response deleteMac(@Context SecurityContext sc,
                               @PathParam("organization_id") UUID organizationId,
                               @PathParam("tenant_id") UUID tenantId,
@@ -247,12 +256,17 @@ public class AssetContextResource extends UserAuthenticatedResource {
         // Invalidate caches.
         invalidateContextCachesClusterWide();
 
+        // Wait for caches to invalidate. TODO: Make this a blocking operation instead. This is whacky.
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {}
+
         return Response.status(Response.Status.OK).build();
     }
 
     @PUT
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "mac_context_manage" })
-    @Path("/mac/organization/show/{organization_id}/tenant/show/{tenant_id}/mac/{mac}/name")
+    @Path("/organization/show/{organization_id}/tenant/show/{tenant_id}/mac/{mac}/name")
     public Response updateMacName(@Context SecurityContext sc,
                                   @Valid UpdateMacAddressContextNameRequest req,
                                   @PathParam("organization_id") UUID organizationId,

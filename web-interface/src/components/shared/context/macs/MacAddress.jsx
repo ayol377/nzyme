@@ -47,7 +47,7 @@ function MacAddress(props) {
 
   const assetNameElement = () => {
     if (withAssetName && context && context.name) {
-      return <span className="context-name fi-hide-narrow" style={{marginLeft: 5}}>{context.name}</span>;
+      return <span className="context-name context-name-asset fi-hide-narrow" style={{marginLeft: 5}}>{context.name}</span>;
     }
 
     return null;

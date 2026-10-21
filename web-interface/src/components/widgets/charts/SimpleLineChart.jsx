@@ -2,8 +2,34 @@ import React from 'react'
 import Plot from './LazyPlot'
 import { FiChart, fiAxis } from '../../../ds-ext'
 import { Absolute } from "../../shared/timerange/TimeRange";
+import { useApplyTimeRange } from "../../shared/timerange/TimeRangeUrl";
 
-class SimpleLineChart extends React.Component {
+const inferBucketSize = (times) => {
+  const counts = new Map()
+  let total = 0
+
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i].getTime() - times[i - 1].getTime()
+    if (gap <= 0) continue
+    counts.set(gap, (counts.get(gap) || 0) + 1)
+    total++
+  }
+
+  if (total < 2) return undefined
+
+  let best
+  let bestCount = 0
+  for (const [gap, count] of counts) {
+    if (count > bestCount) {
+      best = gap
+      bestCount = count
+    }
+  }
+
+  return bestCount / total >= 0.5 ? best : undefined
+}
+
+class SimpleLineChartBase extends React.Component {
   constructor (props) {
     super(props)
 
@@ -24,32 +50,100 @@ class SimpleLineChart extends React.Component {
 
     let finalData = this.props.finalData
     if (!finalData) {
-      Object.keys(data).forEach(function (key) {
-        x.push(new Date(key))
-        y.push(data[key])
-      })
+      const sortedKeys = Object.keys(data).sort(
+        (a, b) => new Date(a).getTime() - new Date(b).getTime()
+      )
+      const times = sortedKeys.map(k => new Date(k))
+
+      const mode = this.props.scattermode ? this.props.scattermode : 'lines'
+      const drawsLines = mode.includes('lines')
+
+      let bucketSize = drawsLines ? this.props.bucketSize : undefined
+      if (drawsLines && !bucketSize && times.length > 1) {
+        bucketSize = inferBucketSize(times)
+      }
+
+      for (let i = 0; i < sortedKeys.length; i++) {
+        const t = times[i]
+
+        if (bucketSize && i > 0) {
+          const prev = times[i - 1].getTime()
+          if (t.getTime() - prev > bucketSize * 1.5) {
+            x.push(new Date(prev + bucketSize))
+            y.push(null)
+          }
+        }
+
+        x.push(t)
+        y.push(data[sortedKeys[i]])
+      }
+
+      const lineColor = FiChart.series[0]
+
+      const hoverValue = this.props.tickformat ? `%{y:${this.props.tickformat}}` : '%{y}'
+      const hoverTemplate = `${hoverValue}${this.props.ticksuffix ? this.props.ticksuffix : ''}<extra></extra>`
 
       finalData = [
         {
           x: x,
           y: y,
           type: 'scatter',
-          mode: this.props.scattermode ? this.props.scattermode : 'lines',
+          mode: mode,
+          connectgaps: false,
           marker: { size: 3 },
+          hovertemplate: hoverTemplate,
           line: {
             width: this.props.lineWidth ? this.props.lineWidth : 2,
             shape: 'linear',
-            color: FiChart.series[0]
+            color: lineColor
           }
         }
       ]
+
+      if (drawsLines && !mode.includes('markers')) {
+        const isoX = []
+        const isoY = []
+        for (let i = 0; i < y.length; i++) {
+          if (y[i] == null) continue
+          const prevOk = i > 0 && y[i - 1] != null
+          const nextOk = i < y.length - 1 && y[i + 1] != null
+          if (!prevOk && !nextOk) {
+            isoX.push(x[i])
+            isoY.push(y[i])
+          }
+        }
+
+        if (isoX.length > 0) {
+          finalData.push({
+            x: isoX,
+            y: isoY,
+            type: 'scatter',
+            mode: 'markers',
+            hoverinfo: 'skip',
+            marker: {
+              size: (this.props.lineWidth ? this.props.lineWidth : 2) + 3,
+              color: lineColor
+            }
+          })
+        }
+      }
     }
 
     let xRange = undefined
-    if (x.length > 1) {
-      const min = new Date(Math.min(...x.map(d => d.getTime())))
-      const max = new Date(Math.max(...x.map(d => d.getTime())))
-      xRange = [min, max]
+    const timeRange = this.props.timeRange
+
+    if (timeRange && timeRange.type === 'relative') {
+      const now = new Date()
+      xRange = [new Date(now.getTime() - timeRange.minutes * 60 * 1000), now]
+    } else if (timeRange && timeRange.type === 'absolute') {
+      xRange = [new Date(timeRange.from), new Date(timeRange.to)]
+    } else {
+      const realTimes = x.filter((_, idx) => y[idx] != null)
+      if (realTimes.length > 1) {
+        const min = new Date(Math.min(...realTimes.map(d => d.getTime())))
+        const max = new Date(Math.max(...realTimes.map(d => d.getTime())))
+        xRange = [min, max]
+      }
     }
 
     const marginLeft = this.props.customMarginLeft ? this.props.customMarginLeft : 25
@@ -61,8 +155,8 @@ class SimpleLineChart extends React.Component {
     const interactive = Boolean(this.props.setTimeRange)
 
     const hovermode = this.props.disableHover
-        ? false
-        : (this.props.hovermode ?? (interactive ? "x" : "closest"))
+      ? false
+      : (this.props.hovermode ?? (interactive ? "x" : "closest"))
 
     const horizontalLineShapes = (this.props.horizontalLines ?? [])
       .filter(l => l && typeof l.y === 'number' && Number.isFinite(l.y))
@@ -82,7 +176,6 @@ class SimpleLineChart extends React.Component {
         opacity: l.opacity ?? 1
       }))
 
-    // Merge all shapes.
     const shapes = [
       ...(this.props.shapes ?? []),
       ...horizontalLineShapes
@@ -136,12 +229,30 @@ class SimpleLineChart extends React.Component {
                 const x1 = event['xaxis.range[1]']
                 if (x0 != null && x1 != null) {
                   this.props.setTimeRange(Absolute(new Date(x0), new Date(x1)))
-                }
-              }}
             }
-        />
+          }}
+        }
+      />
     )
   }
+}
+
+function SyncingLineChart (props) {
+  const applyTimeRange = useApplyTimeRange(
+    props.setTimeRange,
+    props.urlKey || "timerange",
+    props.doNotPersistTimeRange || false
+  )
+
+  return <SimpleLineChartBase {...props} setTimeRange={applyTimeRange} />
+}
+
+function SimpleLineChart (props) {
+  if (props.setTimeRange) {
+    return <SyncingLineChart {...props} />
+  }
+
+  return <SimpleLineChartBase {...props} />
 }
 
 export default SimpleLineChart
