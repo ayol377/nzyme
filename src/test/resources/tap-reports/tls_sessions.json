@@ -1,0 +1,98 @@
+{
+  "certificates": {
+    "60e588b0f2805d5a80f41a738035765dcc14f669afd0c6b705f955387f1e5dcb": "MIICOTCCAd6gAwIBAgIUJ5+LRSuSraZT/Xl0Xlq9EOM0VF4wCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCVVMxEzARBgNVBAoMCm56eW1lIHRlc3QxFjAUBgNVBAMMDW56eW1lIHRlc3QgQ0EwIBcNMjYxMDE2MjMyNjU1WhgPMjEyNjA5MjIyMzI2NTVaMEExCzAJBgNVBAYTAlVTMRMwEQYDVQQKDApuenltZSB0ZXN0MR0wGwYDVQQDDBR0bHMtdGVzdC5uenltZS5sb2NhbDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABAbcTQV5jdaxug0mg1X3TR3vAybEh2kB1NRpvM6J2bjZZGpIL5z/w0tLSmabqF1J2QkIC+0ejekWi9wRyrFYwAGjgbgwgbUwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCB4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMDYGA1UdEQQvMC2CFHRscy10ZXN0Lm56eW1lLmxvY2Fsgg9hbHQubnp5bWUubG9jYWyHBAoAAAEwHQYDVR0OBBYEFNZvKifj6RziKLc8cJtEwKn70bNiMB8GA1UdIwQYMBaAFF6J2erXcnSPubVsuXIJNx+CY8t8MAoGCCqGSM49BAMCA0kAMEYCIQCd6g4HkkJyD1Uuh57pt3rAvO4R6eTn7kLttPrHTvlr2QIhAMxFNwCPdmHIUXvIcXsMSk8wA6lvLg7Y7LJYbbbuVZTC",
+    "cdf99a4bd3a5626bc9c1cd447ce2fea8ac8fd5da764e5f25fbf0cc9faa737f47": "MIIB2jCCAYGgAwIBAgIULJe28tSRnaCTn8F8MCULf5pnNd4wCgYIKoZIzj0EAwIwOjELMAkGA1UEBhMCVVMxEzARBgNVBAoMCm56eW1lIHRlc3QxFjAUBgNVBAMMDW56eW1lIHRlc3QgQ0EwIBcNMjYxMDE2MjMyNjU1WhgPMjEyNjA5MjIyMzI2NTVaMDoxCzAJBgNVBAYTAlVTMRMwEQYDVQQKDApuenltZSB0ZXN0MRYwFAYDVQQDDA1uenltZSB0ZXN0IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE35koVWPRB/lzy7h/e5XaglR9t5NKPW9AdAyTShMtMk5z9ec5SQepB9Gq6adecCm4MrmBWa197r6RjzORfmD3g6NjMGEwHQYDVR0OBBYEFF6J2erXcnSPubVsuXIJNx+CY8t8MB8GA1UdIwQYMBaAFF6J2erXcnSPubVsuXIJNx+CY8t8MA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0cAMEQCIEA1oIhHphZerYKJsr9MyWPqsl6bRnCQyblVN21MPkvaAiARYsxKVdkwGpM5TioxvbP2uMwg1kN0kO0lXzHwQQ4lhA=="
+  },
+  "sessions": [
+    {
+      "alerts": [
+        {
+          "description": 0,
+          "description_name": "close_notify",
+          "encrypted": false,
+          "direction": "ServerToClient",
+          "level": 1
+        }
+      ],
+      "bytes_count": 5500,
+      "client_application_data_bytes": 420,
+      "client_application_data_records": 3,
+      "client_certificate_requested": false,
+      "client_chain_sha256": [],
+      "client_change_cipher_spec": true,
+      "client_hello": {
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "cipher_suites": [
+          4865,
+          4866,
+          4867
+        ],
+        "ec_point_formats": [
+          0
+        ],
+        "encrypted_client_hello": false,
+        "extensions": [
+          0,
+          10,
+          13,
+          16,
+          43
+        ],
+        "legacy_version": "TLSv1.2",
+        "offers_pre_shared_key": false,
+        "offers_session_ticket": false,
+        "record_version": "TLSv1.0",
+        "server_name": "example.com",
+        "session_id_present": true,
+        "signature_algorithms": [
+          1027,
+          2052
+        ],
+        "supported_groups": [
+          29,
+          23
+        ],
+        "supported_versions": [
+          "TLSv1.3",
+          "TLSv1.2"
+        ]
+      },
+      "connection_status": "Inactive",
+      "destination_address": "93.184.216.34",
+      "destination_mac": "aa:bb:cc:dd:ee:02",
+      "destination_port": 443,
+      "established_at": "2026-10-16T12:00:00Z",
+      "hello_retry_request": false,
+      "most_recent_segment_time": "2026-10-16T12:00:05Z",
+      "server_application_data_bytes": 3900,
+      "server_application_data_records": 5,
+      "server_chain_sha256": [
+        "60e588b0f2805d5a80f41a738035765dcc14f669afd0c6b705f955387f1e5dcb",
+        "cdf99a4bd3a5626bc9c1cd447ce2fea8ac8fd5da764e5f25fbf0cc9faa737f47"
+      ],
+      "server_change_cipher_spec": true,
+      "server_hello": {
+        "alpn": "h2",
+        "cipher_suite": 49199,
+        "compression_method": 0,
+        "extensions": [
+          0,
+          11,
+          16,
+          23
+        ],
+        "legacy_version": "TLSv1.2",
+        "record_version": "TLSv1.2",
+        "session_resumed": false,
+        "version": "TLSv1.2"
+      },
+      "source_address": "10.0.0.10",
+      "source_mac": "aa:bb:cc:dd:ee:01",
+      "source_port": 51000,
+      "terminated_at": "2026-10-16T12:00:05Z"
+    }
+  ]
+}

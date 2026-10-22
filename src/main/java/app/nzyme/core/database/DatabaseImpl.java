@@ -45,6 +45,11 @@ import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportHopEntryM
 import app.nzyme.core.ethernet.rtsp.db.RTSPStreamEntryMapper;
 import app.nzyme.core.ethernet.socks.db.SocksTunnelEntryMapper;
 import app.nzyme.core.ethernet.ssh.db.SSHSessionEntryMapper;
+import app.nzyme.core.ethernet.tls.db.TLSCertificateEntryMapper;
+import app.nzyme.core.ethernet.tls.db.TLSSessionEntryMapper;
+import app.nzyme.core.ethernet.tls.db.TLSSessionTapEntryMapper;
+import app.nzyme.core.ethernet.tls.db.TLSChainCertificateEntryMapper;
+import app.nzyme.core.ethernet.tls.db.TLSCertificateDetailsEntryMapper;
 import app.nzyme.core.ethernet.l4.tcp.db.TcpSessionEntryMapper;
 import app.nzyme.core.ethernet.l4.udp.db.UdpConversationEntryMapper;
 import app.nzyme.core.ethernet.time.ntp.db.NTPTransactionEntryMapper;
@@ -74,7 +79,10 @@ import app.nzyme.core.uav.db.UavVectorEntryMapper;
 import app.nzyme.plugin.Database;
 import app.nzyme.core.crypto.database.PGPKeyFingerprintMapper;
 import app.nzyme.core.taps.db.*;
+import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.Lists;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import liquibase.*;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
@@ -84,6 +92,7 @@ import liquibase.ui.LoggerUIService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jdbi.v3.core.ConnectionException;
+import org.jdbi.v3.core.Handle;
 import org.jdbi.v3.core.HandleCallback;
 import org.jdbi.v3.core.HandleConsumer;
 import org.jdbi.v3.core.Jdbi;
@@ -102,8 +111,12 @@ public class DatabaseImpl implements Database {
 
     private static final Logger LOG = LogManager.getLogger(DatabaseImpl.class);
 
+    public static final int DEFAULT_POOL_SIZE = 20;
+    public static final String POOL_NAME = "nzyme-db";
+
     private final NodeConfiguration configuration;
 
+    private HikariDataSource dataSource;
     private Jdbi jdbi;
 
     public DatabaseImpl(NodeConfiguration configuration) {
@@ -111,8 +124,35 @@ public class DatabaseImpl implements Database {
     }
 
     public void initialize() throws LiquibaseException {
+        Jdbi probe = Jdbi.create("jdbc:" + configuration.databasePath());
+        while (true) {
+            try (Handle ignored = probe.open()) {
+                break;
+            } catch (ConnectionException e) {
+                LOG.warn("Could not connect to PostgreSQL. Retrying.", e);
+
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException ex) {
+                    throw new RuntimeException(ex);
+                }
+            }
+        }
+
+        HikariConfig poolConfig = new HikariConfig();
+        poolConfig.setJdbcUrl("jdbc:" + configuration.databasePath());
+        poolConfig.setPoolName(POOL_NAME);
+        poolConfig.setMaximumPoolSize(configuration.performance().databasePoolSize());
+        poolConfig.setConnectionTimeout(5_000);
+        poolConfig.setValidationTimeout(3_000);
+
+        LOG.info("Initializing database connection pool with <{}> maximum connections.",
+                configuration.performance().databasePoolSize());
+
+        this.dataSource = new HikariDataSource(poolConfig);
+
         // TODO use reflection here at some point.
-        this.jdbi = Jdbi.create("jdbc:" + configuration.databasePath())
+        this.jdbi = Jdbi.create(dataSource)
                 .installPlugin(new PostgresPlugin())
                 .installPlugin(new JodaTimePlugin())
                 .registerRowMapper(new TapMapper())
@@ -188,6 +228,11 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new DNSLogEntryMapper())
                 .registerRowMapper(new SocksTunnelEntryMapper())
                 .registerRowMapper(new SSHSessionEntryMapper())
+                .registerRowMapper(new TLSSessionEntryMapper())
+                .registerRowMapper(new TLSCertificateEntryMapper())
+                .registerRowMapper(new TLSSessionTapEntryMapper())
+                .registerRowMapper(new TLSChainCertificateEntryMapper())
+                .registerRowMapper(new TLSCertificateDetailsEntryMapper())
                 .registerRowMapper(new DateTimeNumberAggregationResultMapper())
                 .registerRowMapper(new TimerEntryMapper())
                 .registerRowMapper(new BluetoothDeviceEntryMapper())
@@ -241,7 +286,8 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new WebRTCSessionEntryMapper())
                 .registerRowMapper(new AssetPairNumberAggregationResultMapper())
                 .registerRowMapper(new L4AddressPairNumberAggregationResultMapper())
-                .registerRowMapper(new NetworkContextEntryMapper());
+                .registerRowMapper(new NetworkContextEntryMapper())
+                .registerRowMapper(new ApiKeyEntryMapper());
 
         if (configuration.slowQueryLogThreshold().isPresent()) {
             LOG.info("Slow query log enabled with threshold <{}ms>.", configuration.slowQueryLogThreshold().get());
@@ -257,22 +303,7 @@ public class DatabaseImpl implements Database {
             });
         }
 
-        // Try to establish connection, retry if connection fails.
-        JdbcConnection connection;
-        while (true) {
-            try {
-                connection = new JdbcConnection(jdbi.open().getConnection());
-                break;
-            } catch (ConnectionException e) {
-                LOG.warn("Could not connect to PostgreSQL. Retrying.", e);
-
-                try {
-                    Thread.sleep(5000);
-                } catch (InterruptedException ex) {
-                    throw new RuntimeException(ex);
-                }
-            }
-        }
+        JdbcConnection connection = new JdbcConnection(jdbi.open().getConnection());
 
         Liquibase liquibase = null;
         try {
@@ -476,6 +507,11 @@ public class DatabaseImpl implements Database {
                         "SELECT COUNT(*) FROM webrtc_conversations WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM webrtc_conversations WHERE last_activity < :since AND tap_uuid IN (<taps>)"
                 ));
+                tables.add(new DataTableInformation(
+                        "tls_sessions",
+                        "SELECT COUNT(*) FROM tls_sessions WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM tls_sessions WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
+                ));
             }
             case ETHERNET_DNS -> {
                 tables.add(new DataTableInformation(
@@ -500,6 +536,39 @@ public class DatabaseImpl implements Database {
                         "dns_statistics",
                         "SELECT COUNT(*) FROM dns_statistics WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM dns_statistics WHERE created_at < :since AND tap_uuid IN (<taps>)"
+                ));
+            }
+            case PORTAL_INTEGRITY -> {
+                tables.add(new DataTableInformation(
+                        "portal_integrity_reports",
+                        "SELECT COUNT(*) FROM portal_integrity_reports WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM portal_integrity_reports WHERE probed_at < :since AND tap_uuid IN (<taps>)"
+                ));
+            }
+            case TLS_CERTIFICATES -> {
+                /*
+                 * Certificates are shared across taps and tenants, keyed by fingerprint. A tenant's row count is
+                 * the number of distinct certificates its taps have referenced. Purging drops certificates that
+                 * have not been seen for the retention time, but never one that a stored TLS session or portal
+                 * integrity report still references, so no details page loses its chain.
+                 */
+                tables.add(new DataTableInformation(
+                        "certificates",
+                        "SELECT COUNT(DISTINCT sha256) FROM (" +
+                                "SELECT h.sha256 FROM tls_sessions AS s " +
+                                "CROSS JOIN LATERAL unnest(COALESCE(s.server_chain_sha256, '{}') || COALESCE(s.client_chain_sha256, '{}')) AS h(sha256) " +
+                                "WHERE s.tap_uuid IN (<taps>) " +
+                                "UNION ALL " +
+                                "SELECT decode(j.hex, 'hex') AS sha256 FROM portal_integrity_hops AS hop " +
+                                "JOIN portal_integrity_reports AS r ON r.uuid = hop.report_uuid " +
+                                "CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(hop.tls->'chain_sha256', '[]'::jsonb)) AS j(hex) " +
+                                "WHERE r.tap_uuid IN (<taps>)" +
+                                ") AS refs",
+                        "DELETE FROM certificates AS c WHERE c.last_seen < :since " +
+                                "AND NOT EXISTS (SELECT 1 FROM tls_sessions AS s " +
+                                "WHERE s.server_chain_sha256 @> ARRAY[c.sha256] OR s.client_chain_sha256 @> ARRAY[c.sha256]) " +
+                                "AND NOT EXISTS (SELECT 1 FROM portal_integrity_hops AS hop " +
+                                "WHERE hop.tls->'chain_sha256' ?? encode(c.sha256, 'hex'))"
                 ));
             }
             case UAV -> {
@@ -530,6 +599,18 @@ public class DatabaseImpl implements Database {
         );
 
         return new DateTime(now);
+    }
+
+    public void registerMetrics(MetricRegistry registry) {
+        dataSource.setMetricsTrackerFactory((poolName, poolStats) ->
+                new PoolMetricsTracker(poolName, poolStats, registry));
+    }
+
+    public void shutdown() {
+        if (dataSource != null && !dataSource.isClosed()) {
+            LOG.info("Closing database connection pool.");
+            dataSource.close();
+        }
     }
 
     public <R, X extends Exception> R withHandle(HandleCallback<R, X> callback) throws X {

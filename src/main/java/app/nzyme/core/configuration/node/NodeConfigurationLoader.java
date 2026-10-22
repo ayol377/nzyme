@@ -17,6 +17,8 @@
 
 package app.nzyme.core.configuration.node;
 
+import app.nzyme.core.database.DatabaseImpl;
+
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigException;
 import com.typesafe.config.ConfigFactory;
@@ -43,11 +45,14 @@ public class NodeConfigurationLoader {
     @Nullable
     private final Config misc;
 
+    private final File configFile;
+
     public NodeConfigurationLoader(File configFile, boolean skipValidation) throws InvalidConfigurationException, IncompleteConfigurationException, FileNotFoundException {
         if (!Files.isReadable(configFile.toPath())) {
             throw new FileNotFoundException("File at [" + configFile.getPath() + "] does not exist or is not readable. Check path and permissions.");
         }
 
+        this.configFile = configFile;
         this.root = ConfigFactory.parseFile(configFile).resolve();
 
         try {
@@ -81,7 +86,8 @@ public class NodeConfigurationLoader {
                 parseConnectUri(),
                 parseConnectSkip(),
                 parsePerformance(),
-                parseMisc()
+                parseMisc(),
+                Optional.of(configFile.getAbsolutePath())
         );
     }
 
@@ -178,7 +184,14 @@ public class NodeConfigurationLoader {
     }
 
     private PerformanceConfiguration parsePerformance() {
-        return PerformanceConfiguration.create(performance.getInt(ConfigurationKeys.REPORT_PROCESSOR_POOL_SIZE));
+        int databasePoolSize = performance.hasPath(ConfigurationKeys.DATABASE_POOL_SIZE)
+                ? performance.getInt(ConfigurationKeys.DATABASE_POOL_SIZE)
+                : DatabaseImpl.DEFAULT_POOL_SIZE;
+
+        return PerformanceConfiguration.create(
+                performance.getInt(ConfigurationKeys.REPORT_PROCESSOR_POOL_SIZE),
+                databasePoolSize
+        );
     }
 
     private MiscConfiguration parseMisc() {

@@ -46,7 +46,7 @@ export default function OrganizationAdministratorsPage() {
         </div>
 
         <div className="fi-row fi-mt-3">
-          <div className="fi-col-12 fi-col-6">
+          <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
                 <CardTitleWithControls title="Organization Administrators" slim={true} />

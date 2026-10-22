@@ -73,9 +73,16 @@ export default function L4AddressContextOverlay({address}) {
     const asset = ctx.assets[0]
     const more = ctx.assets.length-1;
 
+    let name;
+    if (asset.name && asset.name.trim().length > 0) {
+      name = asset.name;
+    } else {
+      name = asset.uuid.substr(0, 6)
+    }
+
     return (
       <span>
-        <a href={ApiRoutes.ETHERNET.ASSETS.DETAILS(asset.uuid)} className="machine-data">{asset.name}</a>{' '}
+        <a href={ApiRoutes.ETHERNET.ASSETS.DETAILS(asset.uuid)} className="machine-data">{name}</a>{' '}
         {more > 0 ? <span className="fi-italic fi-text-muted">[+{more} more]</span> : null}
       </span>
     )
@@ -121,7 +128,7 @@ export default function L4AddressContextOverlay({address}) {
 
   const description = () => {
     if (!ctx || ctx.context.length === 0) {
-      return false;
+      return <span className="fi-text-muted">No Description</span>;
     }
 
     for (const c of ctx.context) {

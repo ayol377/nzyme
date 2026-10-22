@@ -107,6 +107,13 @@ public enum SystemEventType {
                     "attempts have been intentionally delayed and slowed down until a successful login is achieved."
     ),
 
+    AUTHENTICATION_USER_API_KEY_CREATED(
+            SystemEventCategory.AUTHENTICATION,
+            SystemEventScope.SYSTEM,
+            "An API for a user was created",
+            "A user created an API key that is valid for their scope of access."
+    ),
+
     HEALTH_INDICATOR_CRYPTO_SYNC_TOGGLED(
             SystemEventCategory.HEALTH_INDICATOR,
             SystemEventScope.SYSTEM,
@@ -182,6 +189,20 @@ public enum SystemEventType {
             SystemEventScope.SYSTEM,
             "\"Tap Error\" Health Indicator was toggled",
             "The state of the \"Tap Error\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_NODE_FILE_PERMISSIONS_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Node File Permissions\" Health Indicator was toggled",
+            "The state of the \"Node File Permissions\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_TAP_FILE_PERMISSIONS_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Tap File Permissions\" Health Indicator was toggled",
+            "The state of the \"Tap File Permissions\" system health indicator has changed from a previously different state."
     ),
 
     HEALTH_INDICATOR_TASK_STUCK_TOGGLED(

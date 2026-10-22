@@ -17,6 +17,13 @@ import app.nzyme.core.util.Tools;
 import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
 import com.google.common.collect.Lists;
+import io.swagger.v3.oas.annotations.ExternalDocumentation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -44,20 +51,35 @@ import java.util.UUID;
 @Path("/api/dot11/monitoring/clients")
 @Produces(MediaType.APPLICATION_JSON)
 @RESTSecured(PermissionLevel.ANY)
+@Tag(name = "Monitoring", description = "A monitored network describes the expected state of one of your own WiFi "
+        + "networks so that Nzyme can alert on any deviation. This group also covers SSID monitoring, probe request "
+        + "monitoring and the known clients of a monitored network.",
+        externalDocs = @ExternalDocumentation(description = "Network monitoring in the Nzyme documentation",
+                url = "https://go.nzyme.org/wifi-network-monitoring"))
 public class Dot11MonitoredClientsResource extends TapDataHandlingResource {
 
     @Inject
     private NzymeNode nzyme;
 
     @GET
-    public Response clients(@Context SecurityContext sc,
-                            @QueryParam("organization_id") @NotNull UUID organizationId,
-                            @QueryParam("tenant_id") @NotNull UUID tenantId,
-                            @QueryParam("time_range") @Valid String timeRangeParameter,
-                            @QueryParam("taps") String tapIds,
-                            @QueryParam("limit") int limit,
-                            @QueryParam("offset") int offset,
-                            @QueryParam("network_id") @Nullable UUID networkId) {
+    @Operation(operationId = "findMonitoredNetworkClients", summary = "List clients of monitored networks",
+            description = "Returns, for every monitored network, how many clients were connected in the time range and "
+                    + "how many of them were connected to a BSSID that is not on the expected BSSID list of the "
+                    + "network, with the same two counts for BSSIDs. Also returns a paginated list of the clients "
+                    + "with their BSSID, expected BSSID flag, hostname, IP address, average signal strength and last "
+                    + "seen time. The network_id parameter only filters the client list. The per-network totals always "
+                    + "cover every monitored network.")
+    @ApiResponse(responseCode = "200", description = "Clients found.",
+            content = @Content(schema = @Schema(implementation = MonitoredNetworkClientsResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
+    public Response clients(@Parameter(hidden = true) @Context SecurityContext sc,
+                            @Parameter(description = "Organization UUID.") @QueryParam("organization_id") @NotNull UUID organizationId,
+                            @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") @NotNull UUID tenantId,
+                            @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
+                            @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String tapIds,
+                            @Parameter(description = "Page size. Defaults to 50.") @QueryParam("limit") int limit,
+                            @Parameter(description = "Page offset.") @QueryParam("offset") int offset,
+                            @Parameter(description = "Monitored network UUID to limit the client list to.") @QueryParam("network_id") @Nullable UUID networkId) {
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }

@@ -11,6 +11,12 @@ import app.nzyme.core.rest.responses.publicdashboards.PublicDashboardResponse;
 import app.nzyme.core.util.TimeRange;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PathParam;
@@ -39,6 +45,10 @@ import java.util.UUID;
  */
 @Path("/api/public/dashboards")
 @Produces(MediaType.APPLICATION_JSON)
+@Tag(name = "Public Dashboards", description = "A public dashboard share publishes a read-only board, for example "
+        + "for a wall display, under an unguessable token. Anyone with the link can view the board without logging "
+        + "in, so creating and managing shares requires organization administrator permissions and an interactive "
+        + "session; API keys are rejected.")
 public class PublicDashboardResource {
 
     /** Windows are fixed per board. A viewer has no controls, by design. */
@@ -53,7 +63,16 @@ public class PublicDashboardResource {
 
     @GET
     @Path("/{token}")
-    public Response dashboard(@PathParam("token") String token) {
+    @Operation(operationId = "findPublicDashboard", summary = "Get a public dashboard",
+            description = "Returns the board that the share token points to. Requires no authentication: the token is "
+                    + "the only credential. Disabled, expired, deleted and unknown tokens all return 404. Each board "
+                    + "type covers a fixed window, 15 minutes for WIFI and 24 hours for TRAFFIC_MAP, and contains no "
+                    + "identifiers that could be used against the rest of the API. WIFI boards list individual "
+                    + "clients only if the share was created with include_identities. Responses are not cacheable.")
+    @ApiResponse(responseCode = "200", description = "Dashboard found.",
+            content = @Content(schema = @Schema(implementation = PublicDashboardResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Token unknown, or share disabled, expired or deleted.", content = @Content)
+    public Response dashboard(@Parameter(description = "Share token from the dashboard link.") @PathParam("token") String token) {
         Optional<PublicDashboardShare> result = nzyme.getPublicDashboards().findByToken(token);
 
         if (result.isEmpty()) {

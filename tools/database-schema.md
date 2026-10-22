@@ -13,7 +13,7 @@ regenerate it, rather than reading the migrations by eye.
 - changeSet '22': tables from db/quartz.sql are not resolved here
 - changeSet 'do_not_allow_ip4_mapped_context': raw SQL contains DDL the parser did not consume
 
-## Tables (89)
+## Tables (91)
 
 ### arp_packets
 
@@ -203,6 +203,18 @@ regenerate it, rather than reading the migrations by eye.
 | `mfa_disabled` | boolean | no |
 | `unit_system` | text | no |
 
+### auth_users_api_keys
+
+| Column | Type | Null |
+| ------ | ---- | ---- |
+| `uuid` | uuid | no |
+| `user_id` | uuid | no |
+| `name` | text | no |
+| `key` | text | no |
+| `last_activity` | timestamp with time zone | yes |
+| `expires_at` | timestamp with time zone | yes |
+| `created_at` | timestamp with time zone | no |
+
 ### auth_users_taps
 
 | Column | Type | Null |
@@ -265,6 +277,26 @@ regenerate it, rather than reading the migrations by eye.
 | `first_seen` | timestamp with time zone | no |
 | `last_seen` | timestamp with time zone | no |
 | `created_at` | timestamp with time zone | no |
+| `sha1` | bytea | yes |
+| `parsed_at` | timestamp with time zone | yes |
+| `parse_error` | text | yes |
+| `version` | smallint | yes |
+| `serial` | text | yes |
+| `subject` | text | yes |
+| `issuer` | text | yes |
+| `common_name` | text | yes |
+| `subject_alternative_names` | text[] | yes |
+| `san_text` | text | yes |
+| `not_before` | timestamp with time zone | yes |
+| `not_after` | timestamp with time zone | yes |
+| `is_ca` | boolean | yes |
+| `self_signed` | boolean | yes |
+| `public_key_algorithm` | text | yes |
+| `public_key_bits` | integer | yes |
+| `signature_algorithm` | text | yes |
+| `extended_key_usage` | text[] | yes |
+| `subject_key_identifier` | bytea | yes |
+| `authority_key_identifier` | bytea | yes |
 
 ### context_mac_addresses
 
@@ -947,6 +979,7 @@ regenerate it, rather than reading the migrations by eye.
 | `lookback` | integer | no |
 | `status` | text | no |
 | `last_run` | timestamp with time zone | yes |
+| `status_changed_at` | timestamp with time zone | yes |
 
 ### nat_stun_negotiation_flows
 
@@ -1129,8 +1162,6 @@ regenerate it, rather than reading the migrations by eye.
 | `probe_interface` | text | no |
 | `probe_mac` | text | no |
 | `probe_name` | text | no |
-| `verdict` | text | no |
-| `verdict_reasons` | text[] | no |
 
 ### public_dashboard_shares
 
@@ -1362,6 +1393,57 @@ regenerate it, rather than reading the migrations by eye.
 | `last_acked_at` | timestamp with time zone | yes |
 | `processed_by` | uuid | yes |
 | `acked_by` | uuid | yes |
+
+### tls_sessions
+
+| Column | Type | Null |
+| ------ | ---- | ---- |
+| `id` | bigint | no |
+| `uuid` | uuid | no |
+| `tap_uuid` | uuid | no |
+| `tcp_session_key` | varchar(64) | no |
+| `source_mac` | varchar(17) | yes |
+| `destination_mac` | varchar(17) | yes |
+| `source_address` | inet | no |
+| `source_port` | integer | no |
+| `destination_address` | inet | no |
+| `destination_port` | integer | no |
+| `connection_status` | varchar(24) | no |
+| `bytes_count` | bigint | no |
+| `server_name` | text | yes |
+| `version` | varchar(16) | yes |
+| `client_max_version` | varchar(16) | yes |
+| `cipher_suite` | integer | yes |
+| `alpn_selected` | text | yes |
+| `session_resumed` | boolean | no |
+| `hello_retry_request` | boolean | no |
+| `encrypted_client_hello` | boolean | no |
+| `client_certificate_requested` | boolean | no |
+| `client_change_cipher_spec` | boolean | no |
+| `server_change_cipher_spec` | boolean | no |
+| `client_app_data_records` | bigint | no |
+| `client_app_data_bytes` | bigint | no |
+| `server_app_data_records` | bigint | no |
+| `server_app_data_bytes` | bigint | no |
+| `client_hello` | jsonb | yes |
+| `server_hello` | jsonb | yes |
+| `alerts` | jsonb | yes |
+| `server_leaf_sha256` | bytea | yes |
+| `server_chain_sha256` | bytea[] | yes |
+| `client_leaf_sha256` | bytea | yes |
+| `client_chain_sha256` | bytea[] | yes |
+| `server_leaf_self_signed` | boolean | yes |
+| `server_chain_length` | smallint | yes |
+| `sni_matches_certificate` | boolean | yes |
+| `leaf_valid_at_handshake` | boolean | yes |
+| `chain_trusted` | boolean | yes |
+| `chain_trust_error` | text | yes |
+| `established_at` | timestamp with time zone | no |
+| `terminated_at` | timestamp with time zone | yes |
+| `most_recent_segment_time` | timestamp with time zone | no |
+| `updated_at` | timestamp with time zone | no |
+| `created_at` | timestamp with time zone | no |
+| `ja4` | varchar(36) | yes |
 
 ### uavs
 

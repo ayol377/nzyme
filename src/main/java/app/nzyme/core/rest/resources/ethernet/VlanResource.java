@@ -9,6 +9,12 @@ import app.nzyme.core.util.TimeRange;
 import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
 import com.google.common.collect.Lists;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.GET;
@@ -26,17 +32,27 @@ import java.util.UUID;
 @Path("/api/ethernet/vlans")
 @Produces(MediaType.APPLICATION_JSON)
 @RESTSecured(PermissionLevel.ANY)
+@Tag(name = "VLANs", description = "802.1Q VLAN tags that taps recorded on Ethernet traffic. L4 sessions and ARP "
+        + "packets carry the VLAN they were seen on, so traffic can be broken down by VLAN.")
 public class VlanResource extends TapDataHandlingResource {
 
     @Inject
     private NzymeNode nzyme;
 
     @GET
-    public Response vlans(@Context SecurityContext sc,
-                          @QueryParam("organization_id") UUID organizationId,
-                          @QueryParam("tenant_id") UUID tenantId,
-                          @QueryParam("time_range") @Valid String timeRangeParameter,
-                          @QueryParam("taps") String tapIds) {
+    @Operation(operationId = "findVlans", summary = "List observed VLANs",
+            description = "Returns one entry per VLAN ID seen on L4 sessions in the time range, with the session "
+                    + "count, total bytes, number of distinct internal source addresses, number of distinct external "
+                    + "destinations, and the first and last time it was seen. Untagged traffic is reported as an "
+                    + "entry without a VLAN ID. The response also states whether any tagged traffic was seen at all.")
+    @ApiResponse(responseCode = "200", description = "VLANs found.",
+            content = @Content(schema = @Schema(implementation = VlanListResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
+    public Response vlans(@Parameter(hidden = true) @Context SecurityContext sc,
+                          @Parameter(description = "Organization UUID.") @QueryParam("organization_id") UUID organizationId,
+                          @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") UUID tenantId,
+                          @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
+                          @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String tapIds) {
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }

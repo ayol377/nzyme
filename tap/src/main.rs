@@ -3,6 +3,7 @@ mod messagebus;
 mod link;
 mod configuration;
 mod exit_code;
+mod file_permissions;
 mod metrics;
 mod system_state;
 mod logging;
@@ -19,6 +20,7 @@ mod rpi;
 mod peripherals;
 mod usb;
 mod android;
+mod telemetry;
 
 use std::{process::exit, sync::{Arc, Mutex}, thread::{self, sleep}, time, time::Duration};
 use std::collections::HashMap;
@@ -47,6 +49,7 @@ use crate::log_monitor::LogMonitor;
 use crate::peripherals::limina::limina::Limina;
 use crate::processor_controller::ProcessorController;
 use crate::state::state::State;
+use crate::telemetry::{EventLog, TelemetryServer};
 use crate::wired::portalintegrity;
 use crate::wireless::dot11::engagement::engagement_control::EngagementControl;
 use crate::wireless::dot11::sona;
@@ -146,7 +149,20 @@ fn main() {
     info!("Starting nzyme tap version [{}].", env!("CARGO_PKG_VERSION"));
 
     // Load configuration.
-    let configuration: Configuration = match configuration::load(args.configuration_file.unwrap()) { // can unwrap here due to clap requirement
+    let configuration_file_path = args.configuration_file.unwrap(); // can unwrap here due to clap requirement
+
+    // Refuse to run with a configuration file (it holds the leader secret) that other users can read.
+    let permission_issues = file_permissions::check(&[&configuration_file_path]);
+    if !permission_issues.is_empty() {
+        for issue in &permission_issues {
+            error!("Fatal error: Insecure file permissions. {}", issue.describe());
+            error!("{}", issue.fix_note());
+        }
+        error!("Refusing to start with files that other users on this system can read.");
+        exit(exit_code::EX_NOPERM);
+    }
+
+    let configuration: Configuration = match configuration::load(configuration_file_path.clone()) {
         Ok(configuration) => {
             info!("Parsed and loaded configuration.");
             configuration
@@ -177,6 +193,7 @@ fn main() {
         .unwrap_or("/var/log/nzyme-tap-panic.log".to_string()));
 
     let metrics = Arc::new(Mutex::new(metrics::Metrics::new(log_monitor)));
+    let telemetry_events = Arc::new(EventLog::new());
 
     // TODO: Unify into single Bus struct? We may be over-allocating channels here.
     let ethernet_bus = Arc::new(Bus::new(metrics.clone(), "ethernet_data".to_string(), configuration.clone()));
@@ -190,7 +207,8 @@ fn main() {
         ethernet_bus.clone(),
         dot11_bus.clone(),
         bluetooth_bus.clone(),
-        generic_bus.clone()
+        generic_bus.clone(),
+        telemetry_events.clone()
     ) {
         Ok(leaderlink) => Arc::new(Mutex::new(leaderlink)),
         Err(e) => {
@@ -218,7 +236,8 @@ fn main() {
         leaderlink.clone(),
         ethernet_bus.clone(),
         engagement_control,
-        &configuration
+        &configuration,
+        telemetry_events.clone()
     ));
     let state = Arc::new(State::new(metrics.clone()));
     state.initialize();
@@ -251,6 +270,22 @@ fn main() {
             listener.listen();
         });
     });
+
+    // Telemetry feed for `nzyme-util tap top`.
+    if configuration.telemetry.as_ref().map(|t| t.enabled).unwrap_or(false) {
+        let server = Arc::new(TelemetryServer::new(
+            configuration.clone(),
+            metrics.clone(),
+            log_buffer.clone(),
+            telemetry_events.clone(),
+            process_started_at
+        ));
+
+        if let Err(e) = server.start() {
+            error!("Fatal error: Could not start telemetry feed. {}", e);
+            exit(exit_code::EX_CONFIG);
+        }
+    }
 
     // Ethernet handler.
     let ethernet_handlerbus = ethernet_bus.clone();
@@ -450,7 +485,7 @@ fn main() {
     let covered_wifi_spectrum;
     let wifi_device_cycle_times;
     if let Some(wifi_interfaces) = configuration.clone().wifi_interfaces {
-        let hopper = match ChannelHopper::new(wifi_interfaces, sona_command_router_sender) {
+        let hopper = match ChannelHopper::new(wifi_interfaces, sona_command_router_sender, telemetry_events.clone()) {
             Ok(ch) => ch,
             Err(e) => {
                 error!("Could not initialize ChannelHopper: {}", e);
@@ -561,10 +596,32 @@ fn main() {
     });
 
     let leaderlink_runner = leaderlink.clone();
+    let runner_metrics = metrics.clone();
     thread::spawn(move || { // TODO capsule into struct
+        let mut previous_permission_issues: usize = 0;
+
         loop {
+            // Takes a second. Sampled before taking the lock so table reports don't wait on it.
+            let cpu_load = Leaderlink::sample_cpu_load();
+
+            /*
+             * Re-check file permissions. They were fine at startup, but may have been loosened since. Reported as a
+             * gauge in the status report so the node can raise a health indicator.
+             */
+            let permission_issues = file_permissions::check(&[&configuration_file_path]);
+            if permission_issues.len() != previous_permission_issues {
+                for issue in &permission_issues {
+                    warn!("Insecure file permissions. {} {}", issue.describe(), issue.fix_note());
+                }
+                previous_permission_issues = permission_issues.len();
+            }
+            match runner_metrics.lock() {
+                Ok(mut metrics) => metrics.set_gauge(file_permissions::GAUGE_NAME, permission_issues.len() as i128),
+                Err(e) => error!("Could not acquire metrics mutex to report file permission state: {}", e)
+            }
+
             match leaderlink_runner.lock() {
-                Ok(mut link) => link.run(),
+                Ok(mut link) => link.run(cpu_load),
                 Err(e) => error!("Could not acquire Leaderlink mutex to run background jobs: {}", e)
             }
 

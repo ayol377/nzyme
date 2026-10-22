@@ -73,6 +73,7 @@
 .fi-p-4, .fi-p-lg-5 { padding: var(--fi-space-5); }
 .fi-pe-0 { padding-right: 0 !important; }
 .fi-ps-0 { padding-left: 0 !important; }
+.fi-ps-3 { padding-left: var(--fi-space-4); }
 .fi-m-0 { margin: 0 !important; }
 
 /* ── Flex helpers ───────────────────────────────────────────── */
@@ -89,6 +90,8 @@
 .fi-float-end { float: right; }
 .fi-float-start { float: left; }
 .fi-w-full { width: 100%; }
+.fi-w-auto { width: auto; }
+.fi-mono { font-family: var(--fi-font-mono); }
 .fi-h-full { height: 100%; }
 .fi-vh-full { min-height: 100vh; }
 .fi-block { display: block; }

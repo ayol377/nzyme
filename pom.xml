@@ -11,7 +11,7 @@
 
     <groupId>app.nzyme.core</groupId>
     <artifactId>nzyme</artifactId>
-    <version>2.0.0-alpha.20+7</version>
+    <version>2.0.0-alpha.21+1</version>
 
     <properties>
         <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
@@ -22,39 +22,40 @@
         <!-- Default to x64. -->
         <jre.arch>x64</jre.arch>
 
-        <log4j.version>2.25.4</log4j.version>
+        <log4j.version>2.26.1</log4j.version>
         <guava.version>33.5.0-jre</guava.version>
         <jcommander.version>1.81</jcommander.version>
         <testng.version>7.12.0</testng.version>
         <okhttp.version>5.3.2</okhttp.version>
-        <jackson.version>3.1.1</jackson.version>
+        <jackson.version>3.2.3</jackson.version>
         <jackson-jsr310.version>3.0.0-rc2</jackson-jsr310.version>
         <jodatime.version>2.10.10</jodatime.version>
         <semver.version>0.9.0</semver.version>
         <autovalue.version>1.11.1</autovalue.version>
         <metrics.version>4.2.7</metrics.version>
-        <jersey.version>4.0.2</jersey.version>
+        <jersey.version>4.0.3</jersey.version>
+        <swagger.version>2.2.31</swagger.version>
         <typesafeconfig.version>1.4.3</typesafeconfig.version>
         <jdbi.version>3.39.1</jdbi.version>
-        <liquibase.version>4.29.2</liquibase.version>
+        <liquibase.version>5.0.4</liquibase.version>
         <liquibase-slf4j.version>5.0.0</liquibase-slf4j.version>
         <sqlitejdbc.version>3.28.0</sqlitejdbc.version>
         <jmte.version>6.0.0</jmte.version>
-        <postgresql.version>42.7.10</postgresql.version>
+        <postgresql.version>42.7.14</postgresql.version>
+        <hikaricp.version>6.3.0</hikaricp.version>
         <reflections.version>0.9.12</reflections.version>
         <jssc.version>2.8.0</jssc.version>
         <protobuf.version>4.34.1</protobuf.version>
         <jaxb.version>2.3.1</jaxb.version>
-        <tink.version>1.8.0</tink.version>
+        <tink.version>1.23.0</tink.version>
         <lanterna.version>3.1.1</lanterna.version>
         <simplejavamail.version>6.7.5</simplejavamail.version>
-        <freemarker.version>2.3.31</freemarker.version>
+        <freemarker.version>2.3.35</freemarker.version>
         <opencsv.version>5.12.0</opencsv.version>
-        <quartz.version>2.5.2</quartz.version>
         <cronutils.version>9.2.1</cronutils.version>
-        <httpcomponents.version>4.5.13</httpcomponents.version>
+        <httpcomponents.version>4.5.14</httpcomponents.version>
         <nzymeplugin.version>2.0.34</nzymeplugin.version>
-        <bouncycastle.version>1.83</bouncycastle.version>
+        <bouncycastle.version>1.86</bouncycastle.version>
         <oshi.version>6.11.0</oshi.version>
         <commonsnet.version>3.9.0</commonsnet.version>
         <commonsvalidator.version>1.10.1</commonsvalidator.version>
@@ -62,7 +63,7 @@
         <maxmindmmdb.version>3.0.0</maxmindmmdb.version>
         <stringsimilarity.version>2.0.0</stringsimilarity.version>
         <trilateration.version>1.0.2</trilateration.version>
-        <timeshape.version>2025b.28</timeshape.version>
+        <timeshape.version>2026b.29</timeshape.version>
 
         <nodejs.version>v25.8.1</nodejs.version>
         <npm.version>11.11.1</npm.version>
@@ -223,6 +224,11 @@
             <version>${postgresql.version}</version>
         </dependency>
         <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>${hikaricp.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.jdbi</groupId>
             <artifactId>jdbi3-jodatime2</artifactId>
             <version>${jdbi.version}</version>
@@ -306,11 +312,6 @@
             <version>${opencsv.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.quartz-scheduler</groupId>
-            <artifactId>quartz</artifactId>
-            <version>${quartz.version}</version>
-        </dependency>
-        <dependency>
             <groupId>com.cronutils</groupId>
             <artifactId>cron-utils</artifactId>
             <version>${cronutils.version}</version>
@@ -386,6 +387,11 @@
             <artifactId>timeshape</artifactId>
             <version>${timeshape.version}</version>
         </dependency>
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
+            <version>${swagger.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -451,6 +457,30 @@
                 </configuration>
             </plugin>
 
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>clean-generated-annotation-sources</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration combine.self="override">
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}/generated-sources/annotations</directory>
+                                    <includes>
+                                        <include>**/*</include>
+                                    </includes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -715,12 +745,24 @@
                                     <type>template</type>
                                     <paths>
                                         <path>/var/log/nzyme</path>
-                                        <path>/usr/share/nzyme/crypto</path>
                                         <path>/usr/share/nzyme/lib</path>
                                         <path>/usr/share/nzyme/plugins</path>
                                     </paths>
                                     <mapper>
                                         <type>perm</type>
+                                    </mapper>
+                                </data>
+                                <data>
+                                    <!-- Holds the cluster PGP private key. Owner only. -->
+                                    <type>template</type>
+                                    <paths>
+                                        <path>/usr/share/nzyme/crypto</path>
+                                    </paths>
+                                    <mapper>
+                                        <type>perm</type>
+                                        <dirmode>700</dirmode>
+                                        <user>root</user>
+                                        <group>root</group>
                                     </mapper>
                                 </data>
                             </dataSet>
@@ -746,7 +788,7 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.7</version>
+                <version>0.8.15</version>
                 <executions>
                     <execution>
                         <goals>
@@ -763,6 +805,43 @@
                 </executions>
             </plugin>
 
+            <plugin>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-maven-plugin-jakarta</artifactId>
+                <version>${swagger.version}</version>
+                <executions>
+                    <execution>
+                        <id>openapi-packaged</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>resolve</goal>
+                        </goals>
+                        <configuration>
+                            <outputPath>${project.build.outputDirectory}/openapi</outputPath>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>openapi-committed</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>resolve</goal>
+                        </goals>
+                        <configuration>
+                            <outputPath>${project.basedir}/openapi</outputPath>
+                        </configuration>
+                    </execution>
+                </executions>
+                <configuration>
+                    <outputFileName>openapi</outputFileName>
+                    <outputFormat>JSON</outputFormat>
+                    <prettyPrint>true</prettyPrint>
+                    <sortOutput>true</sortOutput>
+                    <openapiFilePath>${project.basedir}/openapi/base.yaml</openapiFilePath>
+                    <resourcePackages>
+                        <package>app.nzyme.core.rest.resources</package>
+                    </resourcePackages>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 

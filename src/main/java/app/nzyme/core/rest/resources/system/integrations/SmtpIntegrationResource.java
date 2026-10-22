@@ -1,16 +1,24 @@
 package app.nzyme.core.rest.resources.system.integrations;
 
+import java.util.Optional;
+import java.util.List;
+import app.nzyme.core.registry.RegistryChangeValidator;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.integrations.smtp.SMTPConfigurationRegistryKeys;
 import app.nzyme.core.rest.requests.SmtpIntegrationConfigurationUpdateRequest;
 import app.nzyme.core.rest.responses.system.configuration.SmtpConfigurationResponse;
 import app.nzyme.plugin.RegistryCryptoException;
-import app.nzyme.plugin.rest.configuration.ConfigurationEntryConstraintValidator;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryResponse;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryValueType;
 import app.nzyme.plugin.rest.configuration.EncryptedConfigurationEntryResponse;
 import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.ws.rs.PUT;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,6 +35,9 @@ import java.util.Map;
 @Path("/api/system/integrations/smtp")
 @RESTSecured(PermissionLevel.SUPERADMINISTRATOR)
 @Produces(MediaType.APPLICATION_JSON)
+@Tag(name = "Integrations", description = "Configuration of the services Nzyme talks to, for example the SMTP server "
+        + "it uses to send system and alert emails. Integrations are configured for the whole cluster and not per "
+        + "tenant.")
 public class SmtpIntegrationResource {
 
     private static final Logger LOG = LogManager.getLogger(SmtpIntegrationResource.class);
@@ -36,6 +47,14 @@ public class SmtpIntegrationResource {
 
     @GET
     @Path("/configuration")
+    @Operation(operationId = "findSmtpConfiguration", summary = "Get SMTP configuration",
+            description = "Returns the SMTP settings Nzyme uses to send emails, including the current value, the "
+                    + "default value and the validation constraints of every setting. The password is never returned. "
+                    + "The response only tells you whether a password is stored. Requires super administrator "
+                    + "permissions.")
+    @ApiResponse(responseCode = "200", description = "Configuration found.",
+            content = @Content(schema = @Schema(implementation = SmtpConfigurationResponse.class)))
+    @ApiResponse(responseCode = "500", description = "The stored password could not be decrypted.", content = @Content)
     public Response getSmtpConfiguration() {
         String transportStrategy = nzyme.getDatabaseCoreRegistry()
                 .getValueOrNull(SMTPConfigurationRegistryKeys.TRANSPORT_STRATEGY.key());
@@ -129,7 +148,7 @@ public class SmtpIntegrationResource {
                 ),
                 ConfigurationEntryResponse.create(
                         SMTPConfigurationRegistryKeys.WEB_INTERFACE_URL.key(),
-                        "URL of nzyme Web Interface",
+                        "URL of Nzyme Web Interface",
                         webInterfaceUrl,
                         ConfigurationEntryValueType.STRING,
                         SMTPConfigurationRegistryKeys.WEB_INTERFACE_URL.defaultValue().orElse(null),
@@ -144,61 +163,42 @@ public class SmtpIntegrationResource {
 
     @PUT
     @Path("/configuration")
-    public Response updateSmtpConfiguration(SmtpIntegrationConfigurationUpdateRequest ur) {
+    @Operation(operationId = "updateSmtpConfiguration", summary = "Update SMTP configuration",
+            description = "Each submitted value is validated against the constraints of its configuration key before "
+                    + "it is stored. The password is stored encrypted. Requires super administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Configuration updated.", content = @Content)
+    @ApiResponse(responseCode = "422", description = "No changes were submitted, or a value failed validation.", content = @Content)
+    @ApiResponse(responseCode = "500", description = "The password could not be encrypted.", content = @Content)
+    public Response updateSmtpConfiguration(@RequestBody(description = "Configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json"))
+                                            SmtpIntegrationConfigurationUpdateRequest ur) {
         if (ur.change().isEmpty()) {
             LOG.info("Empty configuration parameters.");
             return Response.status(422).build();
         }
 
-        for (Map.Entry<String, Object> c : ur.change().entrySet()) {
-            boolean encrypted = false;
-            switch (c.getKey()) {
-                case "smtp_transport_strategy":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.TRANSPORT_STRATEGY, c)) {
-                        return Response.status(422).build();
-                    }
-                    break;
-                case "smtp_host":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.HOST, c)) {
-                        return Response.status(422).build();
-                    }
-                    break;
-                case "smtp_port":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.PORT, c)) {
-                        return Response.status(422).build();
-                    }
-                    break;
-                case "smtp_username":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.USERNAME, c)) {
-                        return Response.status(422).build();
-                    }
-                    break;
-                case "smtp_password":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.PASSWORD, c)) {
-                        return Response.status(422).build();
-                    }
-                    encrypted = true;
-                    break;
-                case "smtp_from_address":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.FROM_ADDRESS, c)) {
-                        return Response.status(422).build();
-                    }
-                    break;
-                case "smtp_web_interface_url":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(SMTPConfigurationRegistryKeys.WEB_INTERFACE_URL, c)) {
-                        return Response.status(422).build();
-                    }
-                    break;
-            }
+        Optional<List<RegistryChangeValidator.Change>> changes = RegistryChangeValidator
+                .allowing(SMTPConfigurationRegistryKeys.TRANSPORT_STRATEGY,
+                        SMTPConfigurationRegistryKeys.HOST,
+                        SMTPConfigurationRegistryKeys.PORT,
+                        SMTPConfigurationRegistryKeys.USERNAME,
+                        SMTPConfigurationRegistryKeys.FROM_ADDRESS,
+                        SMTPConfigurationRegistryKeys.WEB_INTERFACE_URL)
+                .allowingEncrypted(SMTPConfigurationRegistryKeys.PASSWORD)
+                .validate(ur.change());
 
-            if (encrypted) {
+        if (changes.isEmpty()) {
+            return Response.status(422).build();
+        }
+
+        for (RegistryChangeValidator.Change c : changes.get()) {
+            if (c.encrypted()) {
                 try {
-                    nzyme.getDatabaseCoreRegistry().setEncryptedValue(c.getKey(), c.getValue().toString());
+                    nzyme.getDatabaseCoreRegistry().setEncryptedValue(c.key(), c.value());
                 } catch (RegistryCryptoException e) {
                     return Response.serverError().build();
                 }
             } else {
-                nzyme.getDatabaseCoreRegistry().setValue(c.getKey(), c.getValue().toString());
+                nzyme.getDatabaseCoreRegistry().setValue(c.key(), c.value());
             }
         }
 

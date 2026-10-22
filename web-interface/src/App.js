@@ -122,6 +122,10 @@ import LookAndFeelPage from "./components/system/lookandfeel/LookAndFeelPage";
 import IPAddressDetailsPage from "./components/ethernet/l4/ip/IPAddressDetailsPage";
 import SOCKSTunnelsPage from "./components/ethernet/tunnels/socks/SOCKSTunnelsPage";
 import SSHSessionsPage from "./components/ethernet/remote/ssh/SSHSessionsPage";
+import TLSSessionsPage from "./components/ethernet/tls/TLSSessionsPage";
+import TLSCertificatesPage from "./components/ethernet/tls/TLSCertificatesPage";
+import TLSSessionDetailsPage from "./components/ethernet/tls/TLSSessionDetailsPage";
+import EthernetTLSCertificateDetailsPage from "./components/ethernet/tls/TLSCertificateDetailsPage";
 import DNSTransactionLogsPage from "./components/ethernet/dns/logs/DNSTransactionLogsPage";
 import ConnectPage from "./components/system/connect/ConnectPage";
 import BluetoothDevicesPage from "./components/bluetooth/devices/BluetoothDevicesPage";
@@ -158,6 +162,7 @@ import CreateCustomTypePage from "./components/uav/types/CreateCustomTypePage";
 import TenantIntegrationsPage from "./components/system/authentication/management/tenants/integrations/TenantIntegrationsPage";
 import OrganizationQuotasPage from "./components/system/authentication/management/organizations/OrganizationQuotasPage";
 import TenantQuotasPage from "./components/system/authentication/management/tenants/TenantQuotasPage";
+import TenantMonitorPerformancePage from "./components/system/authentication/management/tenants/TenantMonitorPerformancePage";
 import DisconnectedClientsPage from "./components/dot11/clients/DisconnectedClientsPage";
 import EditCustomTypePage from "./components/uav/types/EditCustomTypePage";
 import EthernetAssetsPage from "./components/ethernet/assets/EthernetAssetsPage";
@@ -192,6 +197,7 @@ import PortalIntegrityPage from "./components/ethernet/portalintegrity/PortalInt
 import PortalIntegrityReportDetailsPage from "./components/ethernet/portalintegrity/PortalIntegrityReportDetailsPage";
 import RTSPStreamDetailsPage from "./components/ethernet/streams/rtsp/RTSPStreamDetailsPage";
 import BluetoothMonitorsPage from "./components/bluetooth/monitoring/BluetoothMonitorsPage";
+import EthernetMonitorsPage from "./components/ethernet/monitoring/EthernetMonitorsPage";
 import WebRTCSessionsPage from "./components/ethernet/streams/webrtc/WebRTCSessionsPage";
 import WebRTCSessionDetailsPage from "./components/ethernet/streams/webrtc/WebRTCSessionDetailsPage";
 import NetworksContextPage from "./components/context/networks/NetworkContextPage";
@@ -507,6 +513,7 @@ function App() {
                               <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DATABASE_PAGE(':organizationId', ':tenantId')} element={<TenantDatabasePage />}/>
                               <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.QUOTAS_PAGE(':organizationId', ':tenantId')} element={<TenantQuotasPage />}/>
                               <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.SUBSYSTEMS_PAGE(':organizationId', ':tenantId')} element={<TenantSubsystemsPage />}/>
+                              <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.MONITOR_PERFORMANCE_PAGE(':organizationId', ':tenantId')} element={<TenantMonitorPerformancePage />}/>
                               <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.CREATE(':organizationId')} element={<CreateTenantPage />}/>
                               <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.EDIT(':organizationId', ':tenantId')} element={<EditTenantPage />}/>
                               <Route path={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.CREATE(':organizationId', ':tenantId')} element={<CreateLocationPage />}/>
@@ -600,6 +607,12 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.REMOTE.SSH.INDEX} element={<SSHSessionsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.REMOTE.SSH.SESSION_DETAILS(':sessionId')} element={<SSHSessionDetailsPage />}/>
 
+                                { /* Ethernet/TLS. */}
+                                <Route path={ApiRoutes.ETHERNET.TLS.SESSIONS.INDEX} element={<TLSSessionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.TLS.SESSIONS.DETAILS(':sessionKey')} element={<TLSSessionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.TLS.CERTIFICATES.INDEX} element={<TLSCertificatesPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.TLS.CERTIFICATES.DETAILS(':sha256')} element={<EthernetTLSCertificateDetailsPage />}/>
+
                                 { /* Ethernet/Tunnels. */}
                                 <Route path={ApiRoutes.ETHERNET.TUNNELS.SOCKS.INDEX} element={<SOCKSTunnelsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.TUNNELS.SOCKS.TUNNEL_DETAILS(':sessionId')} element={<SOCKSTunnelDetailsPage />}/>
@@ -628,6 +641,9 @@ function App() {
                                 { /* Ethernet/Portal Integrity */ }
                                 <Route path={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX} element={<PortalIntegrityPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.REPORT_DETAILS(':uuid')} element={<PortalIntegrityReportDetailsPage />}/>
+
+                                { /* Ethernet Monitoring. */}
+                                <Route path={ApiRoutes.ETHERNET.MONITORING.MONITORS.INDEX} element={<EthernetMonitorsPage />}/>
                               </Route>
 
                               { /* 802.11. */ }

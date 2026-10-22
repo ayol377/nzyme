@@ -30,6 +30,28 @@ import {
   ALLOWED_L4_CONNECTION_TYPE_VALUES,
   L4_CONNECTION_TYPE_SELECT_OPTIONS
 } from "./validators/L4ConnectionTypeValidator";
+import {
+  ALLOWED_CONNECTION_STATUS_VALUES,
+  CONNECTION_STATUS_SELECT_OPTIONS
+} from "./validators/ConnectionStatusValidator";
+import {ALLOWED_TLS_VERSION_VALUES, TLS_VERSION_SELECT_OPTIONS} from "./validators/TLSVersionValidator";
+import {
+  ALLOWED_PUBLIC_KEY_ALGORITHM_VALUES,
+  PUBLIC_KEY_ALGORITHM_SELECT_OPTIONS
+} from "./validators/PublicKeyAlgorithmValidator";
+import {
+  ALLOWED_SIGNATURE_ALGORITHM_VALUES,
+  SIGNATURE_ALGORITHM_SELECT_OPTIONS
+} from "./validators/SignatureAlgorithmValidator";
+import {
+  ALLOWED_CERTIFICATE_SOURCE_VALUES,
+  CERTIFICATE_SOURCE_SELECT_OPTIONS
+} from "./validators/CertificateSourceValidator";
+import {ALLOWED_TLS_ALERT_VALUES, TLS_ALERT_SELECT_OPTIONS} from "./validators/TLSAlertValidator";
+import {
+  ALLOWED_ETHERNET_MONITOR_TYPE_VALUES,
+  ETHERNET_MONITOR_TYPE_SELECT_OPTIONS
+} from "./validators/EthernetMonitorTypeValidator";
 
 export const FILTER_TYPE = {
   STRING: {
@@ -114,6 +136,55 @@ export const FILTER_TYPE = {
       (value) => validateEnum(ALLOWED_L4_CONNECTION_TYPE_VALUES, value, true)
     ],
     placeholder: "UDP"
+  },
+  CONNECTION_STATUS: {
+    name: "connection_status",
+    validators: [
+      (value) => validateEnum(ALLOWED_CONNECTION_STATUS_VALUES, value)
+    ],
+    placeholder: "Active"
+  },
+  TLS_VERSION: {
+    name: "tls_version",
+    validators: [
+      (value) => validateEnum(ALLOWED_TLS_VERSION_VALUES, value)
+    ],
+    placeholder: "TLSv1.3"
+  },
+  PUBLIC_KEY_ALGORITHM: {
+    name: "public_key_algorithm",
+    validators: [
+      (value) => validateEnum(ALLOWED_PUBLIC_KEY_ALGORITHM_VALUES, value)
+    ],
+    placeholder: "RSA"
+  },
+  SIGNATURE_ALGORITHM: {
+    name: "signature_algorithm",
+    validators: [
+      (value) => validateEnum(ALLOWED_SIGNATURE_ALGORITHM_VALUES, value)
+    ],
+    placeholder: "SHA256withRSA"
+  },
+  CERTIFICATE_SOURCE: {
+    name: "certificate_source",
+    validators: [
+      (value) => validateEnum(ALLOWED_CERTIFICATE_SOURCE_VALUES, value)
+    ],
+    placeholder: "TLS"
+  },
+  TLS_ALERT: {
+    name: "tls_alert",
+    validators: [
+      (value) => validateEnum(ALLOWED_TLS_ALERT_VALUES, String(value))
+    ],
+    placeholder: "handshake_failure"
+  },
+  ETHERNET_MONITOR_TYPE: {
+    name: "ethernet_monitor_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_ETHERNET_MONITOR_TYPE_VALUES, value)
+    ],
+    placeholder: "ETHERNET_L4_SESSION"
   }
 }
 
@@ -250,7 +321,7 @@ export const OPERATORS = {
   },
   IN_CIDR: {
     name: "in_cidr",
-    sign: "IN CIDR:",
+    sign: "IN CIDR",
     placeholder: "172.16.0.0/24",
     no_value: false,
     validators: [validateCIDRValid],
@@ -258,7 +329,7 @@ export const OPERATORS = {
   },
   NOT_IN_CIDR: {
     name: "not_in_cidr",
-    sign: "NOT IN CIDR:",
+    sign: "NOT IN CIDR",
     placeholder: "172.16.0.0/24",
     no_value: false,
     validators: [validateCIDRValid],
@@ -376,6 +447,132 @@ export const OPERATORS = {
     no_value: false,
     validators: [],
     options: L4_CONNECTION_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  CONNECTION_STATUS_EQUALS: {
+    name: "connection_status_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: CONNECTION_STATUS_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  CONNECTION_STATUS_NOT_EQUALS: {
+    name: "connection_status_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: CONNECTION_STATUS_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  ETHERNET_MONITOR_TYPE_EQUALS: {
+    name: "ethernet_monitor_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: ETHERNET_MONITOR_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  ETHERNET_MONITOR_TYPE_NOT_EQUALS: {
+    name: "ethernet_monitor_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: ETHERNET_MONITOR_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  TLS_VERSION_EQUALS: {
+    name: "tls_version_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: TLS_VERSION_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  TLS_VERSION_NOT_EQUALS: {
+    name: "tls_version_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: TLS_VERSION_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  PUBLIC_KEY_ALGORITHM_EQUALS: {
+    name: "public_key_algorithm_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: PUBLIC_KEY_ALGORITHM_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  PUBLIC_KEY_ALGORITHM_NOT_EQUALS: {
+    name: "public_key_algorithm_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: PUBLIC_KEY_ALGORITHM_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  SIGNATURE_ALGORITHM_EQUALS: {
+    name: "signature_algorithm_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: SIGNATURE_ALGORITHM_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  SIGNATURE_ALGORITHM_NOT_EQUALS: {
+    name: "signature_algorithm_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: SIGNATURE_ALGORITHM_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  CERTIFICATE_SOURCE_EQUALS: {
+    name: "certificate_source_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: CERTIFICATE_SOURCE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  CERTIFICATE_SOURCE_NOT_EQUALS: {
+    name: "certificate_source_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: CERTIFICATE_SOURCE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  TLS_ALERT_CONTAINS: {
+    name: "tls_alert_contains",
+    sign: "Contains",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: TLS_ALERT_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  TLS_ALERT_NOT_CONTAINS: {
+    name: "tls_alert_not_contains",
+    sign: "Does not contain",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: TLS_ALERT_SELECT_OPTIONS,
     field_type: FIELD_TYPE.SELECT
   }
 }
@@ -553,6 +750,60 @@ export default function Filters(props) {
             OPERATORS.L4_CONNECTION_TYPE_NOT_EQUALS,
             OPERATORS.IS_NULL,
             OPERATORS.IS_NOT_NULL
+          ])
+          break;
+        case FILTER_TYPE.CONNECTION_STATUS:
+          setAllowedOperators([
+            OPERATORS.CONNECTION_STATUS_EQUALS,
+            OPERATORS.CONNECTION_STATUS_NOT_EQUALS,
+            OPERATORS.IS_NULL,
+            OPERATORS.IS_NOT_NULL
+          ])
+          break;
+        case FILTER_TYPE.TLS_VERSION:
+          setAllowedOperators([
+            OPERATORS.TLS_VERSION_EQUALS,
+            OPERATORS.TLS_VERSION_NOT_EQUALS,
+            OPERATORS.IS_NULL,
+            OPERATORS.IS_NOT_NULL
+          ])
+          break;
+        case FILTER_TYPE.PUBLIC_KEY_ALGORITHM:
+          setAllowedOperators([
+            OPERATORS.PUBLIC_KEY_ALGORITHM_EQUALS,
+            OPERATORS.PUBLIC_KEY_ALGORITHM_NOT_EQUALS,
+            OPERATORS.IS_NULL,
+            OPERATORS.IS_NOT_NULL
+          ])
+          break;
+        case FILTER_TYPE.SIGNATURE_ALGORITHM:
+          setAllowedOperators([
+            OPERATORS.SIGNATURE_ALGORITHM_EQUALS,
+            OPERATORS.SIGNATURE_ALGORITHM_NOT_EQUALS,
+            OPERATORS.IS_NULL,
+            OPERATORS.IS_NOT_NULL
+          ])
+          break;
+        case FILTER_TYPE.CERTIFICATE_SOURCE:
+          setAllowedOperators([
+            OPERATORS.CERTIFICATE_SOURCE_EQUALS,
+            OPERATORS.CERTIFICATE_SOURCE_NOT_EQUALS,
+            OPERATORS.IS_NULL,
+            OPERATORS.IS_NOT_NULL
+          ])
+          break;
+        case FILTER_TYPE.TLS_ALERT:
+          setAllowedOperators([
+            OPERATORS.TLS_ALERT_CONTAINS,
+            OPERATORS.TLS_ALERT_NOT_CONTAINS,
+            OPERATORS.IS_EMPTY,
+            OPERATORS.IS_NOT_EMPTY
+          ])
+          break;
+        case FILTER_TYPE.ETHERNET_MONITOR_TYPE:
+          setAllowedOperators([
+            OPERATORS.ETHERNET_MONITOR_TYPE_EQUALS,
+            OPERATORS.ETHERNET_MONITOR_TYPE_NOT_EQUALS
           ])
           break;
       }

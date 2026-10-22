@@ -21,6 +21,8 @@ import app.nzyme.core.bluetooth.sig.BluetoothSigService;
 import app.nzyme.core.context.ContextService;
 import app.nzyme.core.crypto.Crypto;
 import app.nzyme.core.database.DatabaseImpl;
+import app.nzyme.core.database.PoolMetricsTracker;
+import app.nzyme.core.security.NodeFilePermissions;
 import app.nzyme.core.integrations.geoip.GeoIpService;
 import app.nzyme.core.monitors.MonitorExecutionTaskHandler;
 import app.nzyme.core.ouis.OuiService;
@@ -42,6 +44,15 @@ public class MetricNames {
     public static final String BTSIG_CID_LOOKUP_TIMING = name(BluetoothSigService.class, "company-id-lookup-timing");
     public static final String BTSIG_SUUID_LOOKUP_TIMING = name(BluetoothSigService.class, "service-uuid-lookup-timing");
     public static final String DATABASE_SIZE = name(DatabaseImpl.class, "size");
+    public static final String FILE_PERMISSION_ISSUES = name(NodeFilePermissions.class, "issues");
+    public static final String DATABASE_POOL_IDLE_CONNECTIONS = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.IDLE_CONNECTIONS);
+    public static final String DATABASE_POOL_TOTAL_CONNECTIONS = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.TOTAL_CONNECTIONS);
+    public static final String DATABASE_POOL_MAX_CONNECTIONS = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.MAX_CONNECTIONS);
+    public static final String DATABASE_POOL_PEAK_ACTIVE_CONNECTIONS = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.PEAK_ACTIVE_CONNECTIONS);
+    public static final String DATABASE_POOL_PEAK_PENDING_CONNECTIONS = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.PEAK_PENDING_CONNECTIONS);
+    public static final String DATABASE_POOL_CONNECTION_TIMEOUT_RATE = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.CONNECTION_TIMEOUT_RATE);
+    public static final String DATABASE_POOL_WAIT_TIMER = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.WAIT);
+    public static final String DATABASE_POOL_USAGE_HISTOGRAM = PoolMetricsTracker.metricName(DatabaseImpl.POOL_NAME, PoolMetricsTracker.USAGE);
     public static final String GEOIP_CACHE_SIZE = name(GeoIpService.class, "cache-size");
     public static final String GEOIP_LOOKUP_TIMING_UNCACHED = name(GeoIpService.class, "lookup-timing-uncached");
     public static final String PGP_ENCRYPTION_TIMING = name(Crypto.class, "encryption-timing");
@@ -82,6 +93,7 @@ public class MetricNames {
 
     public static final String SOCKS_TOTAL_REPORT_PROCESSING_TIMER = name(SOCKSTable.class, "total-report-processing-timing");
     public static final String SSH_TOTAL_REPORT_PROCESSING_TIMER = name(SSHTable.class, "total-report-processing-timing");
+    public static final String TLS_TOTAL_REPORT_PROCESSING_TIMER = name(TLSTable.class, "total-report-processing-timing");
     public static final String DHCP_TOTAL_REPORT_PROCESSING_TIMER = name(DHCPTable.class, "total-report-processing-timing");
     public static final String DHCP_TRANSACTIONS_FOUR_REPORT_PROCESSING_TIMER = name(DHCPTable.class, "txs-four-report-processing-timing");
     public static final String DHCP_ASSET_REGISTRATION_PROCESSING_TIMER = name(DHCPTable.class, "asset-registration-processing-timing");
@@ -99,6 +111,8 @@ public class MetricNames {
     public static final String UAV_CONNECT_TYPE_LOOKUP_TIMING = name(Uav.class, "connect-type-lookup-timing");
 
     public static final String MONITOR_EXECUTION_TIMER_BASE = name(MonitorExecutionTaskHandler.class, "execution-timer-");
+    // Prefix of the per-monitor execution timers as written to the node metrics tables. Followed by the monitor UUID.
+    public static final String MONITOR_EXECUTION_TIMER_DATABASE_PREFIX = "monitor_execution_";
 
     public static final String TIMELINES_BSSIDS_TOTAL_CALCULATION_TIMER = name(Dot11BSSIDTimelineCalculationTaskHandler.class, "total-calculation-timing");
     public static final String TIMELINES_BSSIDS_INDIVIDUAL_CALCULATION_TIMER = name(Dot11BSSIDTimelineCalculationTaskHandler.class, "individual-calculation-timing");

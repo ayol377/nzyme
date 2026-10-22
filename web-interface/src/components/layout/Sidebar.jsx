@@ -79,6 +79,11 @@ function Sidebar(props) {
                 title="Remote Access"
                 icon={<i className="fa-solid fa-plug"/>}/>
             <NavigationLink
+                href={ApiRoutes.ETHERNET.TLS.SESSIONS.INDEX}
+                pathMatch="/ethernet/tls/"
+                title="TLS"
+                icon={<i className="fa-solid fa-lock"/>}/>
+            <NavigationLink
                 href={ApiRoutes.ETHERNET.TUNNELS.SOCKS.INDEX}
                 title="Tunnels"
                 icon={<i className="fa-solid fa-car-tunnel"/>}/>
@@ -100,6 +105,12 @@ function Sidebar(props) {
               href={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX}
               title="Portal Integrity"
               icon={<i className="fa-solid fa-archway"/>}/>
+            <NavigationLink
+              href={ApiRoutes.ETHERNET.MONITORING.MONITORS.INDEX}
+              pathMatch="/ethernet/monitoring/"
+              title="Monitoring"
+              icon={<i className="fa-solid fa-eye"/>}
+              show={userHasPermission(user, "ethernet_monitoring_manage")}/>
             {/*
             <NavigationLink
               href={ApiRoutes.ETHERNET.RECON.INDEX}

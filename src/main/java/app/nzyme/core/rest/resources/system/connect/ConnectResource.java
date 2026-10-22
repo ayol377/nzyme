@@ -1,17 +1,23 @@
 package app.nzyme.core.rest.resources.system.connect;
 
+import app.nzyme.core.registry.RegistryChangeValidator;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.connect.ConnectRegistryKeys;
 import app.nzyme.core.rest.requests.ConnectConfigurationUpdateRequest;
 import app.nzyme.core.rest.responses.connect.ConnectConfigurationResponse;
 import app.nzyme.core.rest.responses.connect.ConnectStatusResponse;
 import app.nzyme.plugin.RegistryCryptoException;
-import app.nzyme.plugin.rest.configuration.ConfigurationEntryConstraintValidator;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryResponse;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryValueType;
 import app.nzyme.plugin.rest.configuration.EncryptedConfigurationEntryResponse;
 import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -30,6 +36,9 @@ import java.util.*;
 
 @Produces(MediaType.APPLICATION_JSON)
 @Path("/api/system/connect")
+@Tag(name = "Nzyme Connect", description = "Nzyme Connect is an optional cloud service that your cluster reports to. "
+        + "In return it provides curated operational data, for example GeoIP, ASN, UAV and MAC address vendor "
+        + "information. All it needs is an API key.")
 public class ConnectResource {
 
     private static final Logger LOG = LogManager.getLogger(ConnectResource.class);
@@ -40,6 +49,13 @@ public class ConnectResource {
     @GET
     @RESTSecured(PermissionLevel.SUPERADMINISTRATOR)
     @Path("/status")
+    @Operation(operationId = "findConnectStatus", summary = "Get Nzyme Connect status",
+            description = "The connection summary is disabled when Connect is turned off, never_connected when no "
+                    + "report has ever been accepted, fail when the last accepted report is older than two minutes, "
+                    + "and ok otherwise. The response also lists the services Connect currently provides to this "
+                    + "cluster. Requires super administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Status found.",
+            content = @Content(schema = @Schema(implementation = ConnectStatusResponse.class)))
     public Response status() {
         Optional<String> lastReport = nzyme.getDatabaseCoreRegistry()
                 .getValue(ConnectRegistryKeys.LAST_SUCCESSFUL_REPORT_SUBMISSION.key());
@@ -94,6 +110,12 @@ public class ConnectResource {
     @GET
     @RESTSecured(PermissionLevel.SUPERADMINISTRATOR)
     @Path("/configuration")
+    @Operation(operationId = "findConnectConfiguration", summary = "Get Nzyme Connect configuration",
+            description = "The API key is never returned. The response only tells you whether a key is stored. "
+                    + "Requires super administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Configuration found.",
+            content = @Content(schema = @Schema(implementation = ConnectConfigurationResponse.class)))
+    @ApiResponse(responseCode = "500", description = "The stored API key could not be decrypted.", content = @Content)
     public Response configuration() {
         boolean connectEnabled = nzyme.getDatabaseCoreRegistry()
                 .getValue(ConnectRegistryKeys.CONNECT_ENABLED.key())
@@ -137,40 +159,38 @@ public class ConnectResource {
     @PUT
     @RESTSecured(PermissionLevel.SUPERADMINISTRATOR)
     @Path("/configuration")
-    public Response update(ConnectConfigurationUpdateRequest ur) {
+    @Operation(operationId = "updateConnectConfiguration", summary = "Update Nzyme Connect configuration",
+            description = "Each submitted value is validated against the constraints of its configuration key before "
+                    + "it is stored. The API key is stored encrypted. Requires super administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Configuration updated.", content = @Content)
+    @ApiResponse(responseCode = "422", description = "No changes were submitted, a value failed validation, or an "
+            + "unknown configuration key was submitted.", content = @Content)
+    @ApiResponse(responseCode = "500", description = "The API key could not be encrypted.", content = @Content)
+    public Response update(@RequestBody(description = "Configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json"))
+                           ConnectConfigurationUpdateRequest ur) {
         if (ur.change().isEmpty()) {
             LOG.info("Empty configuration parameters.");
             return Response.status(422).build();
         }
 
-        for (Map.Entry<String, Object> c : ur.change().entrySet()) {
-            boolean encrypted;
-            switch (c.getKey()) {
-                case "connect_enabled":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(ConnectRegistryKeys.CONNECT_ENABLED, c)) {
-                        return Response.status(422).build();
-                    }
-                    encrypted = false;
-                    break;
-                case "connect_api_key":
-                    if (!ConfigurationEntryConstraintValidator.checkConstraints(ConnectRegistryKeys.CONNECT_API_KEY, c)) {
-                        return Response.status(422).build();
-                    }
-                    encrypted = true;
-                    break;
-                default:
-                    LOG.info("Unknown configuration parameter [{}].", c.getKey());
-                    return Response.status(422).build();
-            }
+        Optional<List<RegistryChangeValidator.Change>> changes = RegistryChangeValidator
+                .allowing(ConnectRegistryKeys.CONNECT_ENABLED)
+                .allowingEncrypted(ConnectRegistryKeys.CONNECT_API_KEY)
+                .validate(ur.change());
 
-            if (encrypted) {
+        if (changes.isEmpty()) {
+            return Response.status(422).build();
+        }
+
+        for (RegistryChangeValidator.Change c : changes.get()) {
+            if (c.encrypted()) {
                 try {
-                    nzyme.getDatabaseCoreRegistry().setEncryptedValue(c.getKey(), c.getValue().toString());
+                    nzyme.getDatabaseCoreRegistry().setEncryptedValue(c.key(), c.value());
                 } catch (RegistryCryptoException e) {
                     return Response.serverError().build();
                 }
             } else {
-                nzyme.getDatabaseCoreRegistry().setValue(c.getKey(), c.getValue().toString());
+                nzyme.getDatabaseCoreRegistry().setValue(c.key(), c.value());
             }
         }
 

@@ -54,11 +54,25 @@ public class Permissions {
                         "potentially trigger alerts based on data from all taps of tenant the user belongs to.",
                 false
         ));
+        put("ethernet_monitoring_manage", Permission.create(
+                "ethernet_monitoring_manage",
+                "Manage Ethernet Monitoring",
+                "Allows user to create, edit and delete configurations of Ethernet monitoring. This can " +
+                        "potentially trigger alerts based on data from all taps of tenant the user belongs to.",
+                false
+        ));
         put("ethernet_assets_manage", Permission.create(
                 "ethernet_assets_manage",
                 "Manage Ethernet Assets",
                 "Allows user to create, edit and delete configurations related to Ethernet asset management.",
                 false
+        ));
+        put("api_keys_manage_own", Permission.create(
+                "api_keys_manage_own",
+                "Manage own API Keys",
+                "Allows user to manage their own API keys. Note that removing this permission does not " +
+                        "delete existing API keys. You can review API keys of a user on the user details page.",
+                true
         ));
     }};
 

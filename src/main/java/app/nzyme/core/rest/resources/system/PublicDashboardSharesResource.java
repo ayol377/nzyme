@@ -3,6 +3,7 @@ package app.nzyme.core.rest.resources.system;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.publicdashboards.PublicDashboardType;
 import app.nzyme.core.publicdashboards.db.PublicDashboardShare;
+import app.nzyme.core.rest.authentication.SessionOnly;
 import app.nzyme.core.rest.TapDataHandlingResource;
 import app.nzyme.core.rest.requests.CreatePublicDashboardShareRequest;
 import app.nzyme.core.rest.responses.publicdashboards.PublicDashboardShareDetailsResponse;
@@ -10,6 +11,13 @@ import app.nzyme.core.rest.responses.publicdashboards.PublicDashboardSharesListR
 import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
 import com.google.common.collect.Lists;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -29,20 +37,33 @@ import java.util.UUID;
  *
  * Creating a share hands out an unauthenticated view of tenant data, so this
  * is ORGADMIN and above, and every call is scoped to a tenant the caller can
- * actually reach.
+ * actually reach. A share token is a credential, so like the other credential
+ * endpoints this rejects API keys: a leaked key must not be able to mint or
+ * read public links.
  */
 @Path("/api/system/public-dashboards")
 @Produces(MediaType.APPLICATION_JSON)
 @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+@SessionOnly
+@Tag(name = "Public Dashboards", description = "A public dashboard share publishes a read-only board, for example "
+        + "for a wall display, under an unguessable token. Anyone with the link can view the board without logging "
+        + "in, so creating and managing shares requires organization administrator permissions and an interactive "
+        + "session; API keys are rejected.")
 public class PublicDashboardSharesResource extends TapDataHandlingResource {
 
     @Inject
     private NzymeNode nzyme;
 
     @GET
-    public Response findAll(@Context SecurityContext sc,
-                            @QueryParam("organization_id") @NotNull UUID organizationId,
-                            @QueryParam("tenant_id") @NotNull UUID tenantId) {
+    @Operation(operationId = "findPublicDashboardShares", summary = "List public dashboard shares",
+            description = "Returns all shares of the tenant, newest first, including disabled and expired ones. Requires "
+                    + "organization administrator permissions and an interactive session; API keys are rejected.")
+    @ApiResponse(responseCode = "200", description = "Shares found.",
+            content = @Content(schema = @Schema(implementation = PublicDashboardSharesListResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
+    public Response findAll(@Parameter(hidden = true) @Context SecurityContext sc,
+                            @Parameter(description = "Organization UUID.") @QueryParam("organization_id") @NotNull UUID organizationId,
+                            @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") @NotNull UUID tenantId) {
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -58,7 +79,19 @@ public class PublicDashboardSharesResource extends TapDataHandlingResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response create(@Context SecurityContext sc, @Valid CreatePublicDashboardShareRequest req) {
+    @Operation(operationId = "createPublicDashboardShare", summary = "Create a public dashboard share",
+            description = "Creates a share of a dashboard type, OVERVIEW, WIFI or TRAFFIC_MAP, and returns it including "
+                    + "its token. A share can be limited to taps, which must all be accessible by the calling user. "
+                    + "Client identities such as MAC addresses only appear on the board if include_identities is set. "
+                    + "A share without an expiry stays valid until it is disabled or deleted. Requires organization "
+                    + "administrator permissions and an interactive session; API keys are rejected.")
+    @ApiResponse(responseCode = "201", description = "Share created.",
+            content = @Content(schema = @Schema(implementation = PublicDashboardShareDetailsResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Invalid organization or tenant UUID, or unknown dashboard type.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
+    public Response create(@Parameter(hidden = true) @Context SecurityContext sc,
+                           @RequestBody(description = "Organization, tenant, dashboard type, title, subtitle, optional taps, whether to include client identities, and optional expiry in days.", required = true, content = @Content(mediaType = "application/json"))
+                           @Valid CreatePublicDashboardShareRequest req) {
         UUID organizationId;
         UUID tenantId;
         try {
@@ -106,11 +139,16 @@ public class PublicDashboardSharesResource extends TapDataHandlingResource {
 
     @PUT
     @Path("/show/{uuid}/enabled/{enabled}")
-    public Response setEnabled(@Context SecurityContext sc,
-                               @PathParam("uuid") UUID uuid,
-                               @PathParam("enabled") boolean enabled,
-                               @QueryParam("organization_id") @NotNull UUID organizationId,
-                               @QueryParam("tenant_id") @NotNull UUID tenantId) {
+    @Operation(operationId = "setPublicDashboardShareEnabled", summary = "Enable or disable a public dashboard share",
+            description = "The token of a disabled share answers exactly like a token that never existed. Requires "
+                    + "organization administrator permissions and an interactive session; API keys are rejected.")
+    @ApiResponse(responseCode = "200", description = "Share updated.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not accessible by the calling user, or share not found.", content = @Content)
+    public Response setEnabled(@Parameter(hidden = true) @Context SecurityContext sc,
+                               @Parameter(description = "Share UUID.") @PathParam("uuid") UUID uuid,
+                               @Parameter(description = "true to enable the share, false to disable it.") @PathParam("enabled") boolean enabled,
+                               @Parameter(description = "Organization UUID.") @QueryParam("organization_id") @NotNull UUID organizationId,
+                               @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") @NotNull UUID tenantId) {
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -129,10 +167,15 @@ public class PublicDashboardSharesResource extends TapDataHandlingResource {
 
     @DELETE
     @Path("/show/{uuid}")
-    public Response delete(@Context SecurityContext sc,
-                           @PathParam("uuid") UUID uuid,
-                           @QueryParam("organization_id") @NotNull UUID organizationId,
-                           @QueryParam("tenant_id") @NotNull UUID tenantId) {
+    @Operation(operationId = "deletePublicDashboardShare", summary = "Delete a public dashboard share",
+            description = "Deletes the share. Its token stops working immediately. Requires organization administrator "
+                    + "permissions and an interactive session; API keys are rejected.")
+    @ApiResponse(responseCode = "200", description = "Share deleted.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not accessible by the calling user, or share not found.", content = @Content)
+    public Response delete(@Parameter(hidden = true) @Context SecurityContext sc,
+                           @Parameter(description = "Share UUID.") @PathParam("uuid") UUID uuid,
+                           @Parameter(description = "Organization UUID.") @QueryParam("organization_id") @NotNull UUID organizationId,
+                           @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") @NotNull UUID tenantId) {
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }

@@ -149,6 +149,15 @@ accept a tap-scoped query extend **`TapDataHandlingResource`** — its `parseAnd
 authorization is enforced (a caller may pass `*` or a CSV of tap UUIDs; anything they cannot see is rejected). Any
 new data-reading endpoint must go through it rather than trusting caller-supplied tap IDs.
 
+The `@RESTSecured` bearer token is either a session ID or an API key (prefix `nzk_`, see `ApiKeys`). API keys carry
+the creating user's permissions. Anything that manages credentials (passwords, MFA, API keys, sessions, public
+dashboard shares) is marked `@SessionOnly` and rejects API keys.
+
+Every operation carries OpenAPI annotations (`@Tag` on the class; `@Operation`, `@ApiResponse` and `@Parameter` on the
+method, with `@Parameter(hidden = true)` on the `SecurityContext`). `swagger-maven-plugin` regenerates the committed
+`openapi/openapi.json` at `process-classes`, merged over the hand-written `openapi/base.yaml`, so commit the
+regenerated spec together with resource changes.
+
 Multi-tenancy is organization → tenant → tap, with per-user permissions; see `security/authentication/`.
 
 ### Web interface
@@ -208,10 +217,12 @@ the flag still renders motion-free but does not delay the capture.
 ### Public dashboards
 
 `/public/d/:token` renders a read-only, unauthenticated board — the token in the URL is the whole credential. The
-route short-circuits in `App.js` ahead of every auth and tenant gate, and the payload is aggregates only: no MAC
-addresses, client identities or per-device rows. **This is currently frontend-only** and served from demo fixtures;
-there is no Java resource, no share table and no `@PublicDashboardSecured` filter yet, so it does nothing against a
-real node. `System → Public Dashboards` manages shares.
+route short-circuits in `App.js` ahead of every auth and tenant gate. On the node, `PublicDashboardResource`
+(`/api/public/dashboards/{token}`) deliberately carries no authentication annotation, so no filter applies to it;
+it accepts nothing from the caller but the token and answers 404 alike for unknown, disabled, expired and
+deleted shares. Boards are aggregates over a fixed window; WiFi client rows (MAC addresses) are included only when
+the share was created with `include_identities`. Shares live in `public_dashboard_shares` and are managed by
+`PublicDashboardSharesResource` (`System → Public Dashboards`), which is org-admin and `@SessionOnly`.
 
 ### Code generation
 

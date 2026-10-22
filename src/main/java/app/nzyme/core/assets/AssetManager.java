@@ -16,6 +16,7 @@ import app.nzyme.plugin.Subsystem;
 import com.google.common.collect.Maps;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jdbi.v3.core.Handle;
 import org.joda.time.DateTime;
 
 import java.net.InetAddress;
@@ -250,13 +251,14 @@ public class AssetManager {
         );
     }
 
-    public long countAssetsOfIpAddress(InetAddress ip, UUID organizationId, UUID tenantId) {
+    public long countAssetsOfIpAddress(InetAddress ip, UUID organizationId, DateTime ipActivityCutoff, UUID tenantId) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT COUNT(DISTINCT a.id) FROM assets AS a " +
                                 "INNER JOIN assets_ip_addresses AS i ON i.asset_id = a.id " +
-                                "WHERE i.address = :ip AND a.organization_id = :organization_id " +
-                                "AND a.tenant_id = :tenant_id")
+                                "WHERE i.address = :ip AND i.last_seen > :ip_activity_cutoff " +
+                                "AND a.organization_id = :organization_id AND a.tenant_id = :tenant_id")
                         .bind("ip", ip)
+                        .bind("ip_activity_cutoff", ipActivityCutoff)
                         .bind("organization_id", organizationId)
                         .bind("tenant_id", tenantId)
                         .mapTo(Long.class)
@@ -267,15 +269,18 @@ public class AssetManager {
     public List<AssetEntry> findAssetsByIpAddress(InetAddress ip,
                                                   UUID organizationId,
                                                   UUID tenantId,
+                                                  DateTime ipActivityCutoff,
                                                   int limit,
                                                   int offset) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT " + ASSET_COLUMNS + ASSET_JOINS +
-                                "WHERE a.id IN (SELECT asset_id FROM assets_ip_addresses WHERE address = :ip) " +
+                                "WHERE a.id IN (SELECT asset_id FROM assets_ip_addresses WHERE address = :ip " +
+                                "  AND last_seen > :ip_activity_cutoff) " +
                                 "AND a.organization_id = :organization_id " +
                                 "AND a.tenant_id = :tenant_id " +
                                 "GROUP BY a.id ORDER BY a.last_seen DESC LIMIT :limit OFFSET :offset")
                         .bind("ip", ip)
+                        .bind("ip_activity_cutoff", ipActivityCutoff)
                         .bind("organization_id", organizationId)
                         .bind("tenant_id", tenantId)
                         .bind("limit", limit)
@@ -309,60 +314,72 @@ public class AssetManager {
         );
     }
 
-    public void attachTransparentContextHostname(String macAddress,
+    /*
+     * Cheap lookup for callers that only need the asset ID and not the aggregated hostnames/IP addresses
+     * that findAssetByMac() builds.
+     */
+    public Optional<Long> findAssetIdByMac(Handle handle, String mac, UUID organizationId, UUID tenantId) {
+        return handle.createQuery("SELECT id FROM assets WHERE mac = :mac AND organization_id = :organization_id " +
+                        "AND tenant_id = :tenant_id")
+                .bind("mac", mac)
+                .bind("organization_id", organizationId)
+                .bind("tenant_id", tenantId)
+                .mapTo(Long.class)
+                .findOne();
+    }
+
+    public void attachTransparentContextHostname(Handle handle,
+                                                 String macAddress,
                                                  UUID organizationId,
                                                  UUID tenantId,
                                                  String hostname,
                                                  String source,
                                                  DateTime lastSeen) {
-        Optional<AssetEntry> asset = findAssetByMac(macAddress, organizationId, tenantId);
+        Optional<Long> assetId = findAssetIdByMac(handle, macAddress, organizationId, tenantId);
 
-        if (asset.isEmpty()) {
+        if (assetId.isEmpty()) {
             LOG.debug("MAC address [{}] of transparent context not found in assets. Skipping.", macAddress);
             return;
         }
 
-        nzyme.getDatabase().useHandle(handle ->
-                handle.createUpdate("INSERT INTO assets_hostnames(asset_id, uuid, hostname, source, first_seen, " +
-                                "last_seen) VALUES(:asset_id, :uuid, :hostname, :source, :first_seen, :last_seen) " +
-                                "ON CONFLICT (asset_id, hostname, source) DO UPDATE " +
-                                "SET last_seen = GREATEST(assets_hostnames.last_seen, EXCLUDED.last_seen)")
-                        .bind("asset_id", asset.get().id())
-                        .bind("uuid", UUID.randomUUID())
-                        .bind("hostname", hostname)
-                        .bind("source", source)
-                        .bind("first_seen", lastSeen) // Same for INSERT, ignored in UPDATE.
-                        .bind("last_seen", lastSeen)
-                        .execute()
-        );
+        handle.createUpdate("INSERT INTO assets_hostnames(asset_id, uuid, hostname, source, first_seen, " +
+                        "last_seen) VALUES(:asset_id, :uuid, :hostname, :source, :first_seen, :last_seen) " +
+                        "ON CONFLICT (asset_id, hostname, source) DO UPDATE " +
+                        "SET last_seen = GREATEST(assets_hostnames.last_seen, EXCLUDED.last_seen)")
+                .bind("asset_id", assetId.get())
+                .bind("uuid", UUID.randomUUID())
+                .bind("hostname", hostname)
+                .bind("source", source)
+                .bind("first_seen", lastSeen)
+                .bind("last_seen", lastSeen)
+                .execute();
     }
 
-    public void attachTransparentContextIpAddress(String macAddress,
+    public void attachTransparentContextIpAddress(Handle handle,
+                                                  String macAddress,
                                                   UUID organizationId,
                                                   UUID tenantId,
                                                   InetAddress address,
                                                   String source,
                                                   DateTime lastSeen) {
-        Optional<AssetEntry> asset = findAssetByMac(macAddress, organizationId, tenantId);
+        Optional<Long> assetId = findAssetIdByMac(handle, macAddress, organizationId, tenantId);
 
-        if (asset.isEmpty()) {
+        if (assetId.isEmpty()) {
             LOG.debug("MAC address [{}] of transparent context not found in assets. Skipping.", macAddress);
             return;
         }
 
-        nzyme.getDatabase().useHandle(handle ->
-                handle.createUpdate("INSERT INTO assets_ip_addresses(asset_id, uuid, address, source, first_seen, " +
-                                "last_seen) VALUES(:asset_id, :uuid, :address, :source, :first_seen, :last_seen) " +
-                                "ON CONFLICT (asset_id, address, source) DO UPDATE " +
-                                "SET last_seen = GREATEST(assets_ip_addresses.last_seen, EXCLUDED.last_seen)")
-                        .bind("asset_id", asset.get().id())
-                        .bind("uuid", UUID.randomUUID())
-                        .bind("address", address)
-                        .bind("source", source)
-                        .bind("first_seen", lastSeen) // Same for INSERT, ignored in UPDATE.
-                        .bind("last_seen", lastSeen)
-                        .execute()
-        );
+        handle.createUpdate("INSERT INTO assets_ip_addresses(asset_id, uuid, address, source, first_seen, " +
+                        "last_seen) VALUES(:asset_id, :uuid, :address, :source, :first_seen, :last_seen) " +
+                        "ON CONFLICT (asset_id, address, source) DO UPDATE " +
+                        "SET last_seen = GREATEST(assets_ip_addresses.last_seen, EXCLUDED.last_seen)")
+                .bind("asset_id", assetId.get())
+                .bind("uuid", UUID.randomUUID())
+                .bind("address", address)
+                .bind("source", source)
+                .bind("first_seen", lastSeen)
+                .bind("last_seen", lastSeen)
+                .execute();
     }
 
     public long countHostnamesOfAsset(long assetId, TimeRange timeRange) {

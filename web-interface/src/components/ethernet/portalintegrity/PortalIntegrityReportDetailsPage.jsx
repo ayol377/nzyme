@@ -11,11 +11,8 @@ import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import moment from "moment";
 import numeral from "numeral";
-import PortalIntegrityVerdict from "./PortalIntegrityVerdict";
 import {truncate} from "../../../util/Tools";
 import L4Address from "../shared/L4Address";
-import FilterValueIcon from "../../shared/filtering/FilterValueIcon";
-import {STUN_CONNECTIONS_FILTER_FIELDS} from "../nat/traversal/stun_connections/STUNConnectionsFilterFields";
 
 const portalIntegrityService = new PortalIntegrityService();
 
@@ -96,8 +93,8 @@ export default function PortalIntegrityReportDetailsPage() {
             <tr key={i}>
               <td>{numeral(h.hop_index).format("0,0")}</td>
               <td title={h.url}>{truncate(h.url, 50, false)}</td>
-              <td className="machine-data">{h.status}</td>
-              <td><L4Address address={h.resolved_address} hidePort={true} /></td>
+              <td><span className="machine-data">{h.status}</span></td>
+              <td><L4Address address={h.resolved_address} hidePort withAssetName /></td>
               <td title={h.followed_to ? h.followed_to : null}>{h.followed_to ? truncate(h.followed_to, 50, false) : <span className="fi-text-muted">n/a</span>}</td>
               <td>{h.completeness}</td>
               <td>{h.tls ? <i className="fi-text-ok fa fa-solid fa-check-square" title="Valid TLS" /> : <i className="fi-text-danger fa fa-solid fa-warning" title="No TLS" />}</td>
@@ -155,8 +152,6 @@ export default function PortalIntegrityReportDetailsPage() {
                 <dd title={moment(report.probed_at).fromNow()}>
                   {moment(report.probed_at).format()}
                 </dd>
-                <dt>Verdict</dt>
-                <dd><PortalIntegrityVerdict verdict={report.verdict} /></dd>
               </dl>
             </div>
           </div>
@@ -206,13 +201,12 @@ export default function PortalIntegrityReportDetailsPage() {
             <div className="fi-card-body">
               <CardTitleWithControls title="Presented Portal" />
 
-              <dl>
-                <dt>URL</dt>
-                <dd>{lastHopUrl()}</dd>
-              </dl>
+              <h4>URL</h4>
+              {lastHopUrl()}
+
+              <hr />
 
               <h4>Content</h4>
-
               {lastHopRaw()}
             </div>
           </div>
