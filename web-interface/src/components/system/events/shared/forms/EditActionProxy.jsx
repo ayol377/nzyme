@@ -3,6 +3,7 @@ import EditEmailAction from "./email/EditEmailAction";
 import EditWebhookAction from "./webhook/EditWebhookAction";
 import EditSyslogAction from "./syslog/EditSyslogAction";
 import EditTelegramAction from "./telegram/EditTelegramAction";
+import EditSentinelOneAction from "./sentinelone/EditSentinelOneAction";
 
 function EditActionProxy(props) {
 
@@ -19,6 +20,8 @@ function EditActionProxy(props) {
       return <EditSyslogAction action={action} setComplete={setComplete} />
     case "TELEGRAM":
       return <EditTelegramAction action={action} setComplete={setComplete} />
+    case "SENTINELONE":
+      return <EditSentinelOneAction action={action} setComplete={setComplete} />
     default:
       return <span>Form not implemented.</span>
   }

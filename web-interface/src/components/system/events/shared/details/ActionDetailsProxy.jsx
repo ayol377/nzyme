@@ -3,6 +3,7 @@ import EmailActionDetails from "./email/EmailActionDetails";
 import WebhookActionDetails from "./webhook/WebhookActionDetails";
 import SyslogActionDetails from "./syslog/SyslogActionDetails";
 import TelegramActionDetails from "./telegram/TelegramActionDetails";
+import SentinelOneActionDetails from "./sentinelone/SentinelOneActionDetails";
 
 function ActionDetailsProxy(props) {
 
@@ -17,6 +18,8 @@ function ActionDetailsProxy(props) {
       return <SyslogActionDetails action={action} />
     case "TELEGRAM":
       return <TelegramActionDetails action={action} />
+    case "SENTINELONE":
+      return <SentinelOneActionDetails action={action} />
     default:
       return <span>Not supported: {action.action_type}</span>;
   }

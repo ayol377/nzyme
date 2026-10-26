@@ -146,6 +146,25 @@ class EventActionsService {
     }, successCallback);
   }
 
+  createSentinelOneAction(organizationId, name, description, ingestUrl, writeKey, successCallback) {
+    RESTClient.post("/system/events/actions/sentinelone", {
+      "organization_id": organizationId,
+      "name": name,
+      "description": description,
+      "ingest_url": ingestUrl,
+      "write_key": writeKey
+    }, successCallback);
+  }
+
+  updateSentinelOneAction(actionId, name, description, ingestUrl, writeKey, successCallback) {
+    RESTClient.put("/system/events/actions/sentinelone/" + actionId, {
+      "name": name,
+      "description": description,
+      "ingest_url": ingestUrl,
+      "write_key": writeKey
+    }, successCallback);
+  }
+
   createSyslogAction(organizationId, name, description, protocol, syslogHostname, host, port, successCallback) {
     RESTClient.post("/system/events/actions/syslog", {
       "organization_id": organizationId,

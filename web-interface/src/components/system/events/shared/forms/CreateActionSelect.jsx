@@ -16,6 +16,7 @@ function CreateActionSelect(props) {
           <option value="webhook">Call Webhook</option>
           <option value="syslog">Send Syslog Message</option>
           <option value="telegram">Send Telegram Message</option>
+          <option value="sentinelone">Send to SentinelOne Data Lake</option>
         </select>
       </React.Fragment>
   )

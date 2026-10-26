@@ -19791,6 +19791,112 @@
         "tags" : [ "Event Actions" ]
       }
     },
+    "/api/system/events/actions/sentinelone" : {
+      "post" : {
+        "description" : "Creates an action that sends one event per nzyme event to SentinelOne Singularity Data Lake through the addEvents API, using a Log Access write key. Detections arrive as OCSF Detection Findings (class 2004), so a Custom Detection Rule on them raises alerts in Unified Alert Management. The ingest URL must be an HTTPS SentinelOne host such as https://xdr.ap1.sentinelone.net. The key is encrypted with the cluster key before it is stored. Organization administrators can only create actions in their own organization. Requires organization administrator permissions.",
+        "operationId" : "createSentinelOneEventAction",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSentinelOneEventActionRequest"
+              }
+            }
+          },
+          "description" : "Name, description, Data Lake ingest URL, Log Access write key and owning organization of the action.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Event action created."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The ingest URL is not an HTTPS SentinelOne host."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The requested organization is not administered by the calling user."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The write key could not be encrypted or the action configuration could not be serialized."
+          }
+        },
+        "summary" : "Create a SentinelOne Data Lake event action",
+        "tags" : [ "Event Actions" ]
+      }
+    },
+    "/api/system/events/actions/sentinelone/{actionId}" : {
+      "put" : {
+        "description" : "Replaces the name, description and configuration of the action. The write key must be sent again and is re-encrypted. The owning organization cannot be changed. Requires organization administrator permissions.",
+        "operationId" : "updateSentinelOneEventAction",
+        "parameters" : [ {
+          "description" : "Event action UUID.",
+          "in" : "path",
+          "name" : "actionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateSentinelOneEventActionRequest"
+              }
+            }
+          },
+          "description" : "New name, description, Data Lake ingest URL and Log Access write key of the action.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Event action updated."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The ingest URL is not an HTTPS SentinelOne host."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The event action belongs to another organization."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Event action not found."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The write key could not be encrypted or the action configuration could not be serialized."
+          }
+        },
+        "summary" : "Update a SentinelOne Data Lake event action",
+        "tags" : [ "Event Actions" ]
+      }
+    },
     "/api/system/events/actions/show/{actionId}" : {
       "delete" : {
         "description" : "An action that is still subscribed to an event type cannot be deleted. Remove all of its subscriptions first. Requires organization administrator permissions.",
@@ -23951,6 +24057,32 @@
           }
         },
         "required" : [ "dashboard_type", "organization_id", "tenant_id", "title" ]
+      },
+      "CreateSentinelOneEventActionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "ingest_url" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "name" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "organization_id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "writeOnly" : true
+          },
+          "write_key" : {
+            "type" : "string",
+            "writeOnly" : true
+          }
+        }
       },
       "CreateSessionRequest" : {
         "type" : "object",
@@ -31063,6 +31195,27 @@
           }
         },
         "required" : [ "password" ]
+      },
+      "UpdateSentinelOneEventActionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "ingest_url" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "name" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "write_key" : {
+            "type" : "string",
+            "writeOnly" : true
+          }
+        }
       },
       "UpdateSidebarTitleRequest" : {
         "type" : "object",

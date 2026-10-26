@@ -7,6 +7,7 @@ import app.nzyme.core.events.EventEngineImpl;
 import app.nzyme.core.events.actions.EventActionUtilities;
 import app.nzyme.core.events.actions.email.EmailActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogActionConfiguration;
+import app.nzyme.core.events.actions.sentinelone.SentinelOneActionConfiguration;
 import app.nzyme.core.events.actions.telegram.TelegramActionConfiguration;
 import app.nzyme.core.events.actions.webhook.WebhookActionConfiguration;
 import app.nzyme.core.events.db.EventActionEntry;
@@ -579,6 +580,122 @@ public class EventActionsResource extends UserAuthenticatedResource {
         );
 
         return Response.ok().build();
+    }
+
+    @POST
+    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+    @Path("/sentinelone")
+    @Operation(operationId = "createSentinelOneEventAction", summary = "Create a SentinelOne Data Lake event action",
+            description = "Creates an action that sends one event per nzyme event to SentinelOne Singularity Data "
+                    + "Lake through the addEvents API, using a Log Access write key. Detections arrive as OCSF Detection "
+                    + "Findings (class 2004), so a Custom Detection Rule on them raises alerts in Unified Alert "
+                    + "Management. The ingest URL must be an HTTPS SentinelOne host such as "
+                    + "https://xdr.ap1.sentinelone.net. The key is encrypted with the cluster key before it is stored. "
+                    + "Organization administrators can only create actions in their own organization. Requires "
+                    + "organization administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Event action created.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "The ingest URL is not an HTTPS SentinelOne host.", content = @Content)
+    @ApiResponse(responseCode = "403", description = "The requested organization is not administered by the calling user.", content = @Content)
+    @ApiResponse(responseCode = "500", description = "The write key could not be encrypted or the action configuration could not be serialized.", content = @Content)
+    public Response createSentinelOneAction(@Parameter(hidden = true) @Context SecurityContext sc,
+                                            @RequestBody(description = "Name, description, Data Lake ingest URL, Log Access write key and owning organization of the action.", required = true, content = @Content(mediaType = "application/json"))
+                                            @Valid CreateSentinelOneEventActionRequest req) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        // Check permissions.
+        if (!authenticatedUser.isSuperAdministrator()) {
+            if (req.organizationId() == null || !req.organizationId().equals(authenticatedUser.getOrganizationId())) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        }
+
+        Optional<String> ingestUrl = SentinelOneActionConfiguration.normalizeIngestUrl(req.ingestUrl());
+        if (ingestUrl.isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Optional<String> config = sentinelOneConfiguration(ingestUrl.get(), req.writeKey());
+        if (config.isEmpty()) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        ((EventEngineImpl) nzyme.getEventEngine()).createEventAction(
+                req.organizationId(),
+                EventActionType.SENTINELONE,
+                req.name(),
+                req.description(),
+                config.get()
+        );
+
+        return Response.ok().build();
+    }
+
+    @PUT
+    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+    @Path("/sentinelone/{actionId}")
+    @Operation(operationId = "updateSentinelOneEventAction", summary = "Update a SentinelOne Data Lake event action",
+            description = "Replaces the name, description and configuration of the action. The write key must be "
+                    + "sent again and is re-encrypted. The owning organization cannot be changed. Requires "
+                    + "organization administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Event action updated.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "The ingest URL is not an HTTPS SentinelOne host.", content = @Content)
+    @ApiResponse(responseCode = "403", description = "The event action belongs to another organization.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Event action not found.", content = @Content)
+    @ApiResponse(responseCode = "500", description = "The write key could not be encrypted or the action configuration could not be serialized.", content = @Content)
+    public Response updateSentinelOneAction(@Parameter(hidden = true) @Context SecurityContext sc,
+                                            @RequestBody(description = "New name, description, Data Lake ingest URL and Log Access write key of the action.", required = true, content = @Content(mediaType = "application/json"))
+                                            @Valid UpdateSentinelOneEventActionRequest req,
+                                            @Parameter(description = "Event action UUID.") @PathParam("actionId") UUID actionId) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        // Find action.
+        Optional<EventActionEntry> action = ((EventEngineImpl) nzyme.getEventEngine()).findEventAction(actionId);
+
+        if (action.isEmpty()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        // Check permissions.
+        if (!authenticatedUser.isSuperAdministrator()) {
+            if (!action.get().organizationId().equals(authenticatedUser.getOrganizationId())) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        }
+
+        Optional<String> ingestUrl = SentinelOneActionConfiguration.normalizeIngestUrl(req.ingestUrl());
+        if (ingestUrl.isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Optional<String> config = sentinelOneConfiguration(ingestUrl.get(), req.writeKey());
+        if (config.isEmpty()) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        ((EventEngineImpl) nzyme.getEventEngine()).updateAction(
+                action.get().uuid(),
+                req.name(),
+                req.description(),
+                config.get()
+        );
+
+        return Response.ok().build();
+    }
+
+    /** Serialized configuration with the write key encrypted, or empty if encryption or serialization failed. */
+    private Optional<String> sentinelOneConfiguration(String ingestUrl, String writeKey) {
+        try {
+            String encryptedKey = BaseEncoding.base64()
+                    .encode(nzyme.getCrypto().encryptWithClusterKey(writeKey.trim().getBytes()));
+
+            return Optional.of(om.writeValueAsString(SentinelOneActionConfiguration.create(ingestUrl, encryptedKey)));
+        } catch (Crypto.CryptoOperationException e) {
+            LOG.error("Could not encrypt SentinelOne write key.", e);
+            return Optional.empty();
+        } catch (JacksonException e) {
+            LOG.error("Could not create action configuration.", e);
+            return Optional.empty();
+        }
     }
 
 }

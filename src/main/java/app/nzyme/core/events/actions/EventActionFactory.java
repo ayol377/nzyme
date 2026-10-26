@@ -4,6 +4,8 @@ import app.nzyme.core.NzymeNode;
 import app.nzyme.core.events.actions.email.EmailAction;
 import app.nzyme.core.events.actions.email.EmailActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogAction;
+import app.nzyme.core.events.actions.sentinelone.SentinelOneAction;
+import app.nzyme.core.events.actions.sentinelone.SentinelOneActionConfiguration;
 import app.nzyme.core.events.actions.telegram.TelegramAction;
 import app.nzyme.core.events.actions.telegram.TelegramActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogActionConfiguration;
@@ -15,7 +17,6 @@ import tools.jackson.databind.ObjectMapper;
 
 public class EventActionFactory {
 
-    @SuppressWarnings("SwitchStatementWithTooFewBranches")
     public static Action build(NzymeNode nzyme, EventActionEntry ea) throws NoSuchActionTypeException, JacksonException {
         ObjectMapper om = new ObjectMapper();
 
@@ -28,6 +29,8 @@ public class EventActionFactory {
                 return new SyslogAction(om.readValue(ea.configuration(), SyslogActionConfiguration.class));
             case "TELEGRAM":
                 return new TelegramAction(nzyme, om.readValue(ea.configuration(), TelegramActionConfiguration.class));
+            case "SENTINELONE":
+                return new SentinelOneAction(nzyme, om.readValue(ea.configuration(), SentinelOneActionConfiguration.class));
             default:
                 throw new NoSuchActionTypeException();
         }
