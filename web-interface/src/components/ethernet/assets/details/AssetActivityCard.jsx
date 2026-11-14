@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useState} from "react";
-import Plot from "react-plotly.js";
+import Plot from "../../../widgets/charts/LazyPlot";
 import moment from "moment";
 import CardTitleWithControls from "../../../shared/CardTitleWithControls";
 import LoadingSpinner from "../../../misc/LoadingSpinner";

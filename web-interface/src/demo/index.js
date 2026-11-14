@@ -7,7 +7,7 @@
  * demo HTML template sets — the production bundle never turns this on.
  */
 
-import axiosEsm from 'axios'
+import axios from 'axios'
 import Store from '../util/Store'
 import { demoAdapter } from './adapter'
 import { ORGANIZATION, TENANT } from './world'
@@ -16,41 +16,15 @@ export function isDemoMode () {
   return Boolean(window.appConfig && window.appConfig.demoMode)
 }
 
-/*
- * The app reaches axios two ways — `import axios from 'axios'` in most
- * services and `require('axios')` in PingService — and webpack resolves
- * those to the ESM and CJS builds respectively. Those are separate module
- * instances with separate `defaults`, so patching one leaves the other
- * talking to the network. Patch every instance we can reach.
- */
-function axiosInstances () {
-  const found = new Set()
-
-  const add = (candidate) => {
-    if (!candidate) return
-    const instance = candidate.default && candidate.default.defaults ? candidate.default : candidate
-    if (instance && instance.defaults) found.add(instance)
-  }
-
-  add(axiosEsm)
-
-  try {
-    // eslint-disable-next-line
-    add(require('axios'))
-  } catch (e) {
-    // Only one build is bundled — nothing more to patch.
-  }
-
-  return [...found]
-}
-
 export function installDemoMode () {
   if (!isDemoMode()) {
     return false
   }
 
-  const instances = axiosInstances()
-  instances.forEach((instance) => { instance.defaults.adapter = demoAdapter })
+  // Every service imports the one ES build of axios, and instances made with
+  // axios.create() copy the default adapter when they are created, so this
+  // must run before any of them exist.
+  axios.defaults.adapter = demoAdapter
 
   // Walk in already signed in and scoped to the demo tenant, so the demo
   // opens on the console itself rather than on the login and tenant gates.
@@ -64,7 +38,7 @@ export function installDemoMode () {
   Store.set('selected_organization', ORGANIZATION.id)
   Store.set('selected_tenant', TENANT.id)
 
-  console.info(`[nzyme] Demo mode: serving a fictional dataset from ${instances.length} axios instance(s). No backend calls are made.`)
+  console.info(`[nzyme] Demo mode: serving a fictional dataset. No backend calls are made.`)
 
   return true
 }

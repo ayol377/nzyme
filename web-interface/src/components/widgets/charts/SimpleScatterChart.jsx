@@ -1,5 +1,5 @@
 import React from 'react'
-import Plot from 'react-plotly.js'
+import Plot from './LazyPlot'
 import Store from '../../../util/Store'
 import { Absolute } from "../../shared/timerange/TimeRange";
 import { useApplyTimeRange } from "../../shared/timerange/TimeRangeUrl";

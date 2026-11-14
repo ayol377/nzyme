@@ -1,9 +1,10 @@
 import React, {useEffect, useState} from 'react';
 
 import 'leaflet/dist/leaflet.css';
+// Leaflet first: the vendored plugins below extend the global L it defines.
+import * as L from 'leaflet';
 import '../../../lib/Control.FullScreen';
 import '../../../lib/Control.FullScreen.css';
-import * as L from 'leaflet';
 import {latLng} from "leaflet/src/geo";
 
 export default function LatLonMap(props) {

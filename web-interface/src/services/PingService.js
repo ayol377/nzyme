@@ -1,6 +1,6 @@
 import RESTClient from "../util/RESTClient";
 
-const axios = require('axios')
+import axios from 'axios'
 
 class PingService {
 

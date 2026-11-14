@@ -1,5 +1,5 @@
 import React from "react";
-import Plot from "react-plotly.js";
+import Plot from "../widgets/charts/LazyPlot";
 import Store from "../../util/Store";
 import moment from "moment";
 import {formatValue, windowStartLabel} from "./briefingFormat";

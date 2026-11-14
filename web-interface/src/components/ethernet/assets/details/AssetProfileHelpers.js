@@ -1,7 +1,8 @@
 import numeral from "numeral";
 
-const countries = require("i18n-iso-countries");
-countries.registerLocale(require("i18n-iso-countries/langs/en.json"));
+import countries from "i18n-iso-countries";
+import countriesEn from "i18n-iso-countries/langs/en.json";
+countries.registerLocale(countriesEn);
 
 export function countryName(code) {
   if (!code) {

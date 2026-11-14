@@ -12,7 +12,9 @@ import { Spinner } from '../../../ds-ext'
  *
  * Chart components use this exactly as they used `Plot` before.
  */
-const Plot = React.lazy(() => import('react-plotly.js'))
+// react-plotly.js is CommonJS; depending on the bundler's interop the
+// component arrives as the namespace's default or as default.default.
+const Plot = React.lazy(() => import('react-plotly.js').then((m) => ({ default: m.default.default || m.default })))
 
 /** Holds the chart's space while the chunk arrives, so layout does not jump. */
 function PlotFallback ({ style }) {
