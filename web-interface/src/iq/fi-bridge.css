@@ -274,3 +274,23 @@ a:hover { color: var(--link); }
 header.\@container h1,
 [data-slot] :is(h1, h2, h3, h4, h5, h6, p, dl, dd) { margin: 0; }
 [data-slot] a { color: inherit; }
+
+/* ── Filter bar (components/shared/filtering/Filters.jsx) ─────────
+   The full width of its card. Field, operator, value and the actions sit
+   on one row where there is room, as separate controls with a gap, and
+   stack below 720px. */
+div.filters { max-width: none; }
+div.filters > .fi-inputgroup { gap: 0.5rem; align-items: center; }
+div.filters > .fi-inputgroup > * { border-radius: var(--radius); margin-left: 0; }
+div.filters > .fi-inputgroup > .fi-select:first-child { flex: 2 1 12rem; width: auto; }
+div.filters > .fi-inputgroup > :nth-child(2) { flex: 0 0 6rem; width: auto; }
+div.filters > .fi-inputgroup > :nth-child(3) { flex: 3 1 14rem; width: auto; min-width: 0; }
+div.filters > .fi-inputgroup > :nth-child(n + 4) { flex: none; }
+@media (max-width: 720px) {
+  div.filters > .fi-inputgroup > * { flex: 1 1 100%; }
+}
+/* "No filters defined." is a quiet line, not a box. */
+.applied-filters-empty { background: none; border: 0; padding: 0.5rem 0 0; }
+.applied-filters-empty-text { font-size: 13px; color: var(--muted-foreground); }
+.applied-filters { background: var(--muted); border: 0; }
+
