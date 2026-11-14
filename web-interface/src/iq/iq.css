@@ -10,7 +10,8 @@
    Layer order, lowest first:
      theme, base   Tailwind's tokens and preflight (from the IQ theme)
      legacy        the fi-* design system and its application layers
-     nzyme         fi-bridge.css: fi-* restated in IQ tokens
+     nzyme         fi-bridge.css: fi-* restated in IQ tokens; wall.css: the
+                   public wall boards
      components,   Tailwind's component classes and utilities, which the IQ
      utilities     library is written in, so IQ parts win over every fi-* rule
      shell         shell.css: nzyme's density for the Shell's left bar
@@ -29,6 +30,7 @@
 @import "../ds-ext/fi-vendor.css" layer(legacy);
 
 @import "./fi-bridge.css" layer(nzyme);
+@import "./wall.css" layer(nzyme);
 @import "./shell.css" layer(shell);
 
 /* The IQ theme scans the library for Tailwind classes; nzyme's own IQ code

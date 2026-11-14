@@ -30,33 +30,28 @@ export default function WifiDisplay ({ data }) {
 
   return (
     <div className="fi-wall-body">
-      <div className="fi-wall-lede">
-        <div className="fi-wall-hero-figure fi-wall-glass">
-          <span className="fi-wall-hero-value">
-            {numeral(data.total_clients).format('0,0')}
-          </span>
-          <span className="fi-wall-hero-label">Clients connected</span>
+      {/* Four figures of one size, read from across the room. The unexpected
+          count takes the danger colour only when it is above zero: it is
+          data, not decoration. */}
+      <div className="fi-wall-kpis">
+        <div className="fi-wall-kpi fi-wall-glass">
+          <span className="fi-wall-kpi-value">{numeral(data.total_clients).format('0,0')}</span>
+          <span className="fi-wall-kpi-label">Clients connected</span>
         </div>
 
-        <div className="fi-wall-rail fi-wall-glass">
-          <div className={'fi-wall-rail-item' + (hasUnexpected ? ' danger' : '')}>
-            <span className="fi-wall-rail-value">
-              {numeral(data.total_unexpected_clients).format('0,0')}
-            </span>
-            <span className="fi-wall-rail-label">On unexpected access points</span>
-          </div>
+        <div className={'fi-wall-kpi fi-wall-glass' + (hasUnexpected ? ' danger' : '')}>
+          <span className="fi-wall-kpi-value">{numeral(data.total_unexpected_clients).format('0,0')}</span>
+          <span className="fi-wall-kpi-label">On unexpected access points</span>
+        </div>
 
-          <div className="fi-wall-rail-item">
-            <span className="fi-wall-rail-value">{networks.length}</span>
-            <span className="fi-wall-rail-label">Networks monitored</span>
-          </div>
+        <div className="fi-wall-kpi fi-wall-glass">
+          <span className="fi-wall-kpi-value">{networks.length}</span>
+          <span className="fi-wall-kpi-label">Networks monitored</span>
+        </div>
 
-          <div className="fi-wall-rail-item">
-            <span className="fi-wall-rail-value">
-              {numeral(accessPoints).format('0,0')}
-            </span>
-            <span className="fi-wall-rail-label">Access points seen</span>
-          </div>
+        <div className="fi-wall-kpi fi-wall-glass">
+          <span className="fi-wall-kpi-value">{numeral(accessPoints).format('0,0')}</span>
+          <span className="fi-wall-kpi-label">Access points seen</span>
         </div>
       </div>
 
@@ -82,7 +77,7 @@ export default function WifiDisplay ({ data }) {
         )}
       </div>
 
-      <div className="fi-wall-split">
+      <div className={'fi-wall-split' + (clients.length > 0 ? '' : ' single')}>
         <section className="fi-wall-panel fi-wall-glass">
           <h2 className="fi-wall-panel-title">Networks</h2>
 
@@ -109,11 +104,10 @@ export default function WifiDisplay ({ data }) {
           </div>
         </section>
 
-        <section className="fi-wall-panel fi-wall-glass">
-          <h2 className="fi-wall-panel-title">Connected clients</h2>
+        {clients.length > 0 && (
+          <section className="fi-wall-panel fi-wall-glass">
+            <h2 className="fi-wall-panel-title">Connected clients</h2>
 
-          {clients.length > 0
-            ? (
               <div className="fi-wall-table-wrap">
               <table className="fi-wall-table">
                 <thead>
@@ -167,14 +161,8 @@ export default function WifiDisplay ({ data }) {
                 </tbody>
               </table>
               </div>
-              )
-            : (
-              <p className="fi-wall-empty">
-                This board shows counts only. Client identities are withheld unless the share was
-                created to include them.
-              </p>
-              )}
-        </section>
+          </section>
+        )}
       </div>
     </div>
   )
