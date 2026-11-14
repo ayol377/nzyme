@@ -195,22 +195,26 @@ the one primary action. Read it before building new UI.
 | ---- | ---------- |
 | `src/iq/iq.css` | The one stylesheet entry. Imports the IQ theme and the legacy layers, in cascade layers. |
 | `src/iq/fi-bridge.css` | The legacy fi-* vocabulary restated in IQ tokens, so unconverted screens take IQ's look. |
+| `src/iq/shell.css` | A denser left bar for the Shell (28px rows), in a layer above Tailwind's utilities. |
 | `src/iq/IqShell.jsx` | nzyme's frame: IQ's `Shell` with nzyme's navigation, scope, tools and person menu. |
 | `src/ds/` | The vendored LS · Future Industry design system the screens were written in. Read-only. |
 | `src/ds-ext/` | Wrappers and CSS layers over `src/ds/` (forms, tables, overlays, `Modal`, `Dropdown`, `FiChart`). |
 
 **Theme layering.** `src/iq/iq.css` declares the cascade layers `theme, base, legacy, nzyme, components,
-utilities`. The IQ theme (`@/theme.css`) supplies Tailwind's `theme` and `base` (preflight) and is the token source,
+utilities, shell`. The IQ theme (`@/theme.css`) supplies Tailwind's `theme` and `base` (preflight) and is the token source,
 dark by default. The seven legacy stylesheets (`ds/tokens/tokens.css`, then `ds-ext/fi-ext.css`, `fi-layout.css`,
 `fi-components.css`, `fi-app.css`, `fi-shell.css`, `fi-vendor.css`, in that order) load into `legacy`.
 `fi-bridge.css` loads into `nzyme`: it points the `--fi-*` tokens at IQ tokens and restates the most used classes
 (cards, buttons, fields, notes, tables, breadcrumbs, tabs, text colours). Tailwind's utilities come last, so IQ parts
-win over every fi-* rule. Tailwind scans the library and `src/iq/` only, never the legacy screens, so a stray word in
+win over every fi-* rule; `shell.css` comes after them only to tighten the Shell's left bar. Tailwind scans the library and `src/iq/` only, never the legacy screens, so a stray word in
 a screen never becomes a utility.
 
 **Shell.** `IqShell` wraps the library's `Shell` without forking it. The left bar is built from nzyme's areas,
 gated by `userHasSubsystem` and `userHasPermission` as the old sidebar was; the top bar's scope holds the tap and
-tenant selectors, its tools the health console, alerts, width and help. The library writes plain `<a href>` links and
+tenant selectors, its tools the health console, alerts, width and help. Sections fold from their headers (the Shell's own behaviour,
+remembered per browser; a folded section still shows the current screen). The corner shows nzyme's N mark and
+wordmark (`public/static/nzyme-mark.png`, `nzyme-wordmark.png`, cut from `navlogo_hover.png`), or the configured
+`branding.sidebar_title_text` in place of the wordmark when it is not "nzyme". The library writes plain `<a href>` links and
 has its own path-only router (palette, `g` keys): `IqShell` hands in-app link clicks to react-router and brings
 react-router along when the library's router changes the address. The other IQ apps appear in the app switcher only
 when the build sets their address (`VITE_APP_<ID>_URL`).

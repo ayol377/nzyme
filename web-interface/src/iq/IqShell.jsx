@@ -22,7 +22,7 @@ import {
   Activity, Bell, Binoculars, Boxes, Cable, Clock, Contact, Database, Earth,
   Eye, Fingerprint, Globe, Grid2x2, HeartPulse, Info, KeyRound, Landmark, Layers, LifeBuoy, List,
   Lock, Maximize2, Minimize2, Navigation, Network, Newspaper, Paintbrush, Plane, Plug, PlugZap,
-  Puzzle, Radar, RadioTower, Route, SatelliteDish, ScanSearch, Server, Share2, ShieldHalf,
+  Puzzle, RadioTower, Route, SatelliteDish, ScanSearch, Server, Share2, ShieldHalf,
   Signpost, Smartphone, Stethoscope, Tag, Trophy, Unlink, UserCog, Users, VenetianMask, Waves,
   Wifi, Workflow, Zap
 } from 'lucide-react'
@@ -38,7 +38,25 @@ import { AlertContext, UserContext } from '../App'
 import TapSelector from '../components/misc/TapSelector'
 import GlobalTenantSelectorButton from '../components/system/tenantselector/GlobalTenantSelectorButton'
 
-const NZYME_APP = { id: 'nzyme', name: 'nzyme', purpose: 'Network defense and monitoring', href: '/', icon: Radar }
+// nzyme's logo, cut from public/static/navlogo_hover.png: the red N mark on
+// its own (the app's icon in the left bar's corner, the narrow rail and the
+// app switcher) and the wordmark. The wordmark is a mask filled with the text
+// colour, so it reads in either IQ theme.
+const asset = (file) => window.appConfig.assetsUri + 'static/' + file
+
+function NzymeMark ({ className }) {
+  return <img src={asset('nzyme-mark.png')} alt="" className={className} />
+}
+
+function NzymeWordmark () {
+  const mask = `url("${asset('nzyme-wordmark.png')}") left center / contain no-repeat`
+  return (
+    <span role="img" aria-label="Nzyme" className="block h-[0.9375rem] w-[3.3rem] bg-current"
+          style={{ mask, WebkitMask: mask }} />
+  )
+}
+
+const NZYME_APP = { id: 'nzyme', name: 'nzyme', purpose: 'Network defense and monitoring', href: '/', icon: NzymeMark }
 
 // The other IQ apps join the switcher only when the build gives their
 // address (VITE_APP_<ID>_URL, read by the library), so a nzyme build never
@@ -292,7 +310,9 @@ export default function IqShell ({ branding, narrowModeEnabled, setNarrowModeEna
     current: pathname.startsWith(ApiRoutes.USERPROFILE.PROFILE)
   }
 
-  const product = branding && branding.sidebar_title_text ? branding.sidebar_title_text : 'nzyme'
+  // A custom sidebar title replaces the wordmark, as it always has.
+  const custom = branding && branding.sidebar_title_text && branding.sidebar_title_text !== 'nzyme'
+  const product = custom ? branding.sidebar_title_text : <NzymeWordmark />
 
   return (
     // display: contents keeps the Shell's own full-window layout.
