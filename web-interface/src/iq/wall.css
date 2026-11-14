@@ -147,3 +147,26 @@
 .fi-signal[data-level='3'] > span.on { background: color-mix(in oklab, var(--success) 78%, var(--warning)); }
 .fi-signal[data-level='2'] > span.on { background: var(--warning); }
 .fi-signal[data-level='1'] > span.on { background: var(--destructive); }
+
+/* ── Traffic board ──────────────────────────────────────────────── */
+
+.fi-wall-overlay { padding: 2.4vh 1.8vw; gap: 1.6vh 1.2vw; }
+.fi-wall-mapscrim { opacity: 0.45; }
+
+.fi-wall-figures { padding: 2vh 1.4vw; gap: 2vh 1.4vw; }
+.fi-wall-figure-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.8rem, 2.8vw, 3.4rem);
+}
+.fi-wall-figure-label { color: var(--muted-foreground); font-size: clamp(0.8rem, 0.85vw, 1rem); }
+
+.fi-wall-rank li {
+  border-bottom: 1px solid var(--border);
+  padding: 0.6vh 0;
+  font-size: clamp(0.8rem, 0.85vw, 1rem);
+}
+.fi-wall-rank-out,
+.fi-wall-rank-in { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.fi-wall-rank-in.lead { color: var(--foreground); }
+.fi-wall-rank-out.lead { color: var(--destructive); }
