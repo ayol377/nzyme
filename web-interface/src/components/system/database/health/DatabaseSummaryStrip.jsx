@@ -6,8 +6,8 @@ const DATABASE_INDICATOR_IDS = ["db_configuration", "db_vacuum", "db_bloat", "db
 
 export default function DatabaseSummaryStrip({health, indicators}) {
 
-  const fact = (label, value, detail = null, last = false, explanation = null) => (
-    <div className={" " + (last ? "" : "fi-pe-4 fi-me-4 fi-border-end")}>
+  const fact = (label, value, detail = null, explanation = null) => (
+    <div>
       <div className="fi-small fi-text-muted">{label}</div>
       <div>
         {value}
@@ -22,7 +22,7 @@ export default function DatabaseSummaryStrip({health, indicators}) {
       <div className="fi-col-12">
         <div className="fi-card">
           <div className="fi-card-body fi-py-2">
-            <div className="fi-flex fi-flex-wrap fi-items-center">
+            <div className="fi-stat-strip">
               {facts}
             </div>
           </div>
@@ -40,7 +40,7 @@ export default function DatabaseSummaryStrip({health, indicators}) {
         {fact("Cache Hit Ratio", pending)}
         {fact("Dead Rows", pending)}
         {fact("Index Bloat", pending)}
-        {fact("Maintenance", pending, null, true)}
+        {fact("Maintenance", pending)}
       </React.Fragment>
     );
   }
@@ -121,7 +121,7 @@ export default function DatabaseSummaryStrip({health, indicators}) {
       {fact("Cache Hit Ratio", hitValue, hitDetail)}
       {fact("Dead Rows", deadValue, deadDetail)}
       {fact("Index Bloat", bloatValue, bloatDetail)}
-      {fact("Maintenance", maintenanceValue, maintenanceDetail, true)}
+      {fact("Maintenance", maintenanceValue, maintenanceDetail)}
     </React.Fragment>
   );
 

@@ -5,8 +5,8 @@ import {describeChange} from "./AssetProfileHelpers";
 
 export default function AssetProfileSummaryStrip({summary}) {
 
-  const fact = (label, value, detail = null, last = false, explanation = null) => (
-    <div className={" " + (last ? "" : "fi-pe-4 fi-me-4 fi-border-end")}>
+  const fact = (label, value, detail = null, explanation = null) => (
+    <div>
       <div className="fi-small fi-text-muted">{label}</div>
       <div>
         {value}
@@ -21,7 +21,7 @@ export default function AssetProfileSummaryStrip({summary}) {
       <div className="fi-col-12">
         <div className="fi-card">
           <div className="fi-card-body fi-py-2">
-            <div className="fi-flex fi-flex-wrap fi-items-center">
+            <div className="fi-stat-strip">
               {facts}
             </div>
           </div>
@@ -37,7 +37,7 @@ export default function AssetProfileSummaryStrip({summary}) {
         {fact("Status", pending)}
         {fact("Active Alerts", pending)}
         {fact("Exclusions", pending)}
-        {fact("Last Change", pending, null, true)}
+        {fact("Last Change", pending)}
       </React.Fragment>
     );
   }
@@ -68,7 +68,7 @@ export default function AssetProfileSummaryStrip({summary}) {
       {fact("Status", <AssetActiveIndicator active={summary.is_active} />, "last seen " + moment(summary.last_seen).fromNow())}
       {fact("Active Alerts", alerts, summary.total_alerts + " total")}
       {fact("Exclusions", exclusions, summary.exclusions > 0 ? "matching this asset" : null)}
-      {fact("Last Change", lastChange, lastChangeDetail, true, change ? change.explanation : null)}
+      {fact("Last Change", lastChange, lastChangeDetail, change ? change.explanation : null)}
     </React.Fragment>
   );
 

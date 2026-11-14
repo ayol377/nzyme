@@ -9,9 +9,9 @@ export default function TopologySummaryStrip({facts}) {
       <div className="fi-col-12">
         <div className="fi-card">
           <div className="fi-card-body fi-py-2">
-            <div className="fi-flex fi-flex-wrap fi-items-center">
-              {facts.map(([label, value], i) => (
-                <div key={label} className={" " + (i === facts.length - 1 ? "" : "fi-pe-4 fi-me-4 fi-border-end")}>
+            <div className="fi-stat-strip">
+              {facts.map(([label, value]) => (
+                <div key={label}>
                   <div className="fi-small fi-text-muted">{label}</div>
                   <div>{value === null ? pending : value}</div>
                 </div>

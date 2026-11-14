@@ -294,3 +294,13 @@ div.filters > .fi-inputgroup > :nth-child(n + 4) { flex: none; }
 .applied-filters-empty-text { font-size: 13px; color: var(--muted-foreground); }
 .applied-filters { background: var(--muted); border: 0; }
 
+/* ── Stat strips ──────────────────────────────────────────────────
+   A row of figures across a card (topology, asset, database summaries):
+   cells share the width evenly and wrap onto more rows when narrow. */
+.fi-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--fi-space-3) var(--fi-space-5);
+  align-items: start;
+}
+
