@@ -1,0 +1,149 @@
+/* The public wall boards (WiFi and Traffic Map) on the IQ theme.
+
+   fi-shell.css lays the boards out; this layer restates their material in
+   IQ's terms, as fi-bridge.css does for the console: flat panels one surface
+   step above the page, no border, shadow, gradient or blur, 4px corners,
+   IQ text colours, condensed numerals for the figures, and colour only on
+   data (an unexpected client, a destination that mostly receives uploads,
+   a weak signal), never on chrome. Sizes follow the window so a board reads
+   from across a room, and no text drops under 12px. */
+
+.fi-wall {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--fi-font);
+  gap: 1.6vh;
+  padding: 2.4vh 1.8vw;
+}
+
+/* Panels: flat, one step up. */
+.fi-wall-glass {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Title strip. */
+.fi-wall-head { border-bottom: 0; padding-bottom: 0; align-items: center; }
+.fi-wall-title { font-weight: 600; letter-spacing: 0; font-size: clamp(1.25rem, 1.6vw, 2rem); }
+.fi-wall-sub { color: var(--muted-foreground); font-size: clamp(0.8rem, 0.85vw, 1rem); }
+.fi-wall-stamp { color: var(--muted-foreground); font-size: clamp(0.85rem, 0.95vw, 1.15rem); }
+.fi-wall-window { color: var(--faint); }
+.fi-wall-beat { background: var(--success); }
+.fi-wall-beat.on { box-shadow: none; }
+
+/* Panel titles. */
+.fi-wall-panel { gap: 1.2vh; padding: 2vh 1.4vw; }
+.fi-wall-panel-title {
+  font-size: clamp(0.9rem, 1vw, 1.2rem);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.fi-wall-hint { color: var(--muted-foreground); font-size: clamp(0.75rem, 0.75vw, 0.9rem); }
+.fi-wall-empty { color: var(--muted-foreground); font-size: clamp(0.8rem, 0.85vw, 1rem); }
+
+/* ── WiFi board ─────────────────────────────────────────────────── */
+
+/* Four figures of one size across the top. */
+.fi-wall-kpis {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1vw;
+}
+.fi-wall-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+  padding: 2.2vh 1.4vw;
+  min-width: 0;
+}
+.fi-wall-kpi-value {
+  font-family: var(--fi-font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.4rem, 4.4vw, 5.2rem);
+  line-height: 1;
+}
+.fi-wall-kpi-label {
+  font-size: clamp(0.8rem, 0.95vw, 1.15rem);
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fi-wall-kpi.danger .fi-wall-kpi-value { color: var(--destructive); }
+
+/* The exception line: a quiet panel; the names in it are the data. */
+.fi-wall-exceptions,
+.fi-wall-exceptions.raised {
+  background: var(--card);
+  border: 0;
+  border-radius: var(--radius);
+  padding: 1.4vh 1.4vw;
+}
+.fi-wall-exceptions-label { color: var(--muted-foreground); font-size: clamp(0.8rem, 0.85vw, 1rem); }
+.fi-wall-exceptions.raised .fi-wall-exceptions-label { color: var(--destructive); }
+.fi-wall-exception {
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--muted);
+  padding: 0.4vh 0.7vw;
+  font-size: clamp(0.8rem, 0.85vw, 1rem);
+}
+.fi-wall-exception-who { color: var(--destructive); }
+.fi-wall-exception-who .fi-row-icon { color: var(--destructive); }
+.fi-wall-exception-where { color: var(--muted-foreground); }
+
+/* Networks beside the clients, or across the board when the share carries
+   no identities. */
+.fi-wall-split { gap: 1vw; }
+.fi-wall-split.single { grid-template-columns: minmax(0, 1fr); }
+.fi-wall-split.single .fi-wall-networks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  align-content: start;
+}
+.fi-wall-networks { gap: 0.8vh; }
+.fi-wall-network {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--muted);
+  padding: 1.6vh 1.2vw;
+}
+.fi-wall-network.danger { border: 0; }
+.fi-wall-network-ssid { font-size: clamp(0.95rem, 1.1vw, 1.35rem); font-weight: 600; }
+.fi-wall-network-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.8rem, 2.6vw, 3.2rem);
+}
+.fi-wall-network.danger .fi-wall-network-count { color: var(--destructive); }
+.fi-wall-network-meta { color: var(--muted-foreground); font-size: clamp(0.75rem, 0.8vw, 0.95rem); }
+
+/* Client table. */
+.fi-wall-table { font-size: clamp(0.8rem, 0.82vw, 1rem); }
+.fi-wall-table th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  padding: 0.6vh 0.5vw;
+}
+.fi-wall-table td { border-bottom: 1px solid var(--border); padding: 0.7vh 0.5vw; }
+.fi-wall-table td.num { font-variant-numeric: tabular-nums; }
+.fi-wall-table tr.danger .fi-wall-name,
+.fi-wall-table tr.danger .fi-row-icon { color: var(--destructive); }
+.fi-wall-sub-mac { color: var(--muted-foreground); font-family: var(--fi-font-mono); }
+.fi-row-icon { color: var(--faint); }
+
+/* Signal bars: the empty ticks are chrome, so they stay neutral; the lit
+   ones are data, green when the link is good, amber then red as it fades. */
+.fi-signal > span { background: var(--muted); }
+.fi-signal > span.on { background: var(--success); }
+.fi-signal[data-level='3'] > span.on { background: color-mix(in oklab, var(--success) 78%, var(--warning)); }
+.fi-signal[data-level='2'] > span.on { background: var(--warning); }
+.fi-signal[data-level='1'] > span.on { background: var(--destructive); }
