@@ -1,5 +1,5 @@
 import React from "react";
-import Store from "../../../util/Store";
+import {FiChart} from "../../../ds-ext";
 import SimpleBarChart from "../../widgets/charts/SimpleBarChart";
 
 export default function ArpSpoofingClaimTimeline({finding, timeline}) {
@@ -15,8 +15,8 @@ export default function ArpSpoofingClaimTimeline({finding, timeline}) {
 
   const buckets = timeline.map((b) => new Date(b.bucket));
 
-  const spooferColor = "#d9534f";
-  const ownerColor = Store.get("dark_mode") ? "#e6e6e6" : "#1d30d7";
+  const spooferColor = FiChart.danger;
+  const ownerColor = FiChart.series[0];
 
   const traces = [
     {

@@ -2,6 +2,7 @@ import React, {useEffect, useState} from "react";
 import Dot11Service from "../../../../services/Dot11Service";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import SimpleBarChart from "../../../widgets/charts/SimpleBarChart";
+import {FiChart} from "../../../../ds-ext";
 const dot11Service = new Dot11Service();
 
 function MonitoredNetworkDiscoChart(props) {
@@ -66,7 +67,7 @@ function MonitoredNetworkDiscoChart(props) {
             y0: 0,
             x1: timestamp.setMinutes(timestamp.getMinutes()+10),
             y1: 1,
-            fillcolor: '#EF233C',
+            fillcolor: FiChart.danger,
             opacity: 0.3,
             line: {
               width: 0

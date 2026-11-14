@@ -18,7 +18,7 @@ function SimpleRangeIndicator(props) {
       number: { suffix: suffix, font: { ...FiChart.numFont, size: 34 }, valueformat: valueformat },
       gauge: {
         axis: { range: props.range, ticksuffix: suffix, tickformat: tickformat,
-                tickfont: { size: 10, color: FiChart.faint }, tickcolor: FiChart.lines },
+                tickfont: { size: 12, color: FiChart.text }, tickcolor: FiChart.lines },
         bar: { color: FiChart.series[0], thickness: 0.7 },
         bgcolor: 'rgba(255, 255, 255, 0.05)',
         borderwidth: 0

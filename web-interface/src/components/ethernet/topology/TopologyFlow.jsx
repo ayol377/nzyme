@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from "react";
-import Store from "../../../util/Store";
+import {isDarkTheme} from "../../../ds-ext/charts";
 import {colorsForMode, FONT_FAMILY, GRID_SPACING, tooltipStyle} from "../../shared/viz/VizTheme";
 import {formatBytes, formatCount} from "../assets/details/AssetProfileHelpers";
 import {LINK_CLASS_TITLES, linkClassColor, nodeKind} from "./TopologyData";
@@ -94,7 +94,7 @@ export default function TopologyFlow({model, selection = null, onSelect, height 
   const [hovered, setHovered] = useState(null);
   const [pointer, setPointer] = useState(null);
 
-  const darkMode = Boolean(Store.get("dark_mode"));
+  const darkMode = isDarkTheme();
   const colors = colorsForMode(darkMode);
 
   const empty = model.columns[0].length === 0;

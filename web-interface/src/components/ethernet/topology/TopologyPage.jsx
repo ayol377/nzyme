@@ -1,7 +1,7 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from "react";
 import moment from "moment";
 import {toast} from "react-toastify";
-import Store from "../../../util/Store";
+import {isDarkTheme} from "../../../ds-ext/charts";
 import {TapContext} from "../../../App";
 import {disableTapSelector, enableTapSelector} from "../../misc/TapSelector";
 import usePageTitle from "../../../util/UsePageTitle";
@@ -491,7 +491,7 @@ export default function TopologyPage() {
   const nothingToExport = () => toast.info("There is nothing to export yet.");
 
   const exportImage = (format) => {
-    const colors = colorsForMode(Boolean(Store.get("dark_mode")));
+    const colors = colorsForMode(isDarkTheme());
     const name = "topology-" + view;
 
     if (view === "graph") {

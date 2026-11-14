@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {brushX, easeLinear, select} from "d3";
 import moment from "moment";
-import Store from "../../../util/Store";
+import {isDarkTheme} from "../../../ds-ext/charts";
 import {colorsForMode, FONT_FAMILY, tooltipStyle} from "../../shared/viz/VizTheme";
 import {formatBytes, formatCount} from "../assets/details/AssetProfileHelpers";
 import {formatWindowTime} from "./TopologyData";
@@ -40,7 +40,7 @@ export default function TopologyTimeScrubber({timeline, timeWindow, setTimeWindo
   const [repeat, setRepeat] = useState(true);
   const [hovered, setHovered] = useState(null);
 
-  const darkMode = Boolean(Store.get("dark_mode"));
+  const darkMode = isDarkTheme();
   const colors = colorsForMode(darkMode);
 
   const interval = parseInt(speed, 10);

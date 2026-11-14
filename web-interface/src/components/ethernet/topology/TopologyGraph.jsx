@@ -12,7 +12,7 @@ import {
   zoom,
   zoomIdentity
 } from "d3";
-import Store from "../../../util/Store";
+import {isDarkTheme} from "../../../ds-ext/charts";
 import ZoomHint, {useZoomHint, wheelZoomDelta, wheelZooms} from "../../shared/ZoomHint";
 import {colorsForMode, drawGrid, FONT_FAMILY, tooltipStyle} from "../../shared/viz/VizTheme";
 import {countryName, formatBytes, formatCount} from "../assets/details/AssetProfileHelpers";
@@ -278,7 +278,7 @@ export default function TopologyGraph({model, scale = null, dataKey, minBytes = 
 
   // A live graph stays up while nothing happens: taking it down would lose where its nodes were.
   const hasData = live || model.nodes.size > 0;
-  const darkMode = Boolean(Store.get("dark_mode"));
+  const darkMode = isDarkTheme();
   const colors = colorsForMode(darkMode);
 
   const scheduleDraw = useCallback(() => {

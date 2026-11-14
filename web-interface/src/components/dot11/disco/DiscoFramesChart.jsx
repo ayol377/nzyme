@@ -1,7 +1,7 @@
 import React from "react";
 import GenericWidgetLoadingSpinner from "../../widgets/GenericWidgetLoadingSpinner";
 import SimpleBarChart from "../../widgets/charts/SimpleBarChart";
-import Store from "../../../util/Store";
+import {FiChart} from "../../../ds-ext";
 
 export default function DiscoFramesChart({histogram, timeRange, setTimeRange, mode = "type", urlKey = undefined}) {
 
@@ -9,16 +9,15 @@ export default function DiscoFramesChart({histogram, timeRange, setTimeRange, mo
     return <GenericWidgetLoadingSpinner height={200} />
   }
 
-  const darkMode = Store.get("dark_mode");
 
   const series = mode === "broadcast"
       ? [
-        {name: "Broadcast", color: darkMode ? "#e6e6e6" : "#1d30d7", value: (b) => b.broadcast_count},
-        {name: "Unicast", color: darkMode ? "#8a8aa0" : "#8ea2ff", value: (b) => b.frame_count - b.broadcast_count}
+        {name: "Broadcast", color: FiChart.series[0], value: (b) => b.broadcast_count},
+        {name: "Unicast", color: FiChart.series[4], value: (b) => b.frame_count - b.broadcast_count}
       ]
       : [
-        {name: "Deauthentication", color: darkMode ? "#e6e6e6" : "#1d30d7", value: (b) => b.deauthentication_count},
-        {name: "Disassociation", color: darkMode ? "#8a8aa0" : "#8ea2ff", value: (b) => b.disassociation_count}
+        {name: "Deauthentication", color: FiChart.series[0], value: (b) => b.deauthentication_count},
+        {name: "Disassociation", color: FiChart.series[4], value: (b) => b.disassociation_count}
       ];
 
   const timestamps = Object.keys(histogram).sort();

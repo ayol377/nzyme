@@ -14,7 +14,7 @@ import {Presets} from "../../../shared/timerange/TimeRange";
 import AssetCommunicationGraph from "./AssetCommunicationGraph";
 import {countryName, externalPeerLabel, filteredLink, formatBytes, formatCount, isUnresolvedExternal, macFilter} from "./AssetProfileHelpers";
 import {countryCentroid} from "../../../shared/maps/CountryCentroids";
-import Store from "../../../../util/Store";
+import {isDarkTheme} from "../../../../ds-ext/charts";
 import VizDisplayMenu from "../../../shared/viz/VizDisplayMenu";
 import VizExportMenu from "../../../shared/viz/VizExportMenu";
 import VizSelectionActions from "../../../shared/viz/VizSelectionActions";
@@ -181,7 +181,7 @@ export default function AssetCommunicationCard({asset, organizationId, tenantId,
       "Nzyme, communication of " + (asset.name ? asset.name + " (" + mac + ")" : mac) + ".",
       timeRangeText(timeRange) + ". Exported " + moment().format("YYYY-MM-DD HH:mm") + ".",
       filtersActive ? "The filters of the view hide part of the communication." : "No filters."
-    ].concat(allEdges.length >= EDGE_LIMIT ? ["Limited to the " + EDGE_LIMIT + " edges with the most traffic."] : []), colorsForMode(Boolean(Store.get("dark_mode"))), "asset-communication");
+    ].concat(allEdges.length >= EDGE_LIMIT ? ["Limited to the " + EDGE_LIMIT + " edges with the most traffic."] : []), colorsForMode(isDarkTheme()), "asset-communication");
   }
 
   const exportData = () => {
@@ -349,8 +349,8 @@ export default function AssetCommunicationCard({asset, organizationId, tenantId,
     }
   }, [timeRange]);
 
-  const fact = (label, value, detail = null, last = false) => (
-    <div className={" " + (last ? "" : "fi-pe-4 fi-me-4 fi-border-end")}>
+  const fact = (label, value, detail = null) => (
+    <div>
       <div className="fi-small fi-text-muted">{label}</div>
       <div>
         {value}
@@ -365,7 +365,7 @@ export default function AssetCommunicationCard({asset, organizationId, tenantId,
     const exceedsRetention = hasRetention && selectedDays !== null && selectedDays > retention;
 
     return (
-      <div className="fi-flex fi-flex-wrap fi-items-center fi-mb-3">
+      <div className="fi-stat-strip fi-mb-3">
         {fact("Internal Peers", formatCount(peers.internalCount))}
         {fact("External Networks", formatCount(peers.externalCount), peers.hasUnresolvedExternal ? "plus unresolved traffic, no GeoIP data" : null)}
         {fact("Sessions", formatCount(peers.sessions))}

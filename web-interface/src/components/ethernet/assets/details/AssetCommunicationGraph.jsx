@@ -13,7 +13,7 @@ import {
   zoomIdentity
 } from "d3";
 import moment from "moment";
-import Store from "../../../../util/Store";
+import {isDarkTheme} from "../../../../ds-ext/charts";
 import ZoomHint, {useZoomHint, wheelZoomDelta, wheelZooms} from "../../../shared/ZoomHint";
 import {colorsForMode, FONT_FAMILY, GRID_SPACING} from "../../../shared/viz/VizTheme";
 import numeral from "numeral";
@@ -339,7 +339,7 @@ export default function AssetCommunicationGraph({rootMac, rootLabel, edges, minB
   const [zoomHint, showZoomHint] = useZoomHint();
 
   const hasEdges = Array.isArray(edges) && edges.length > 0;
-  const darkMode = Boolean(Store.get("dark_mode"));
+  const darkMode = isDarkTheme();
   const colors = colorsForMode(darkMode);
 
   const scheduleDraw = useCallback(() => {

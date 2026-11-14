@@ -2,7 +2,7 @@ import React from "react";
 import moment from "moment";
 import numeral from "numeral";
 import GenericWidgetLoadingSpinner from "../../widgets/GenericWidgetLoadingSpinner";
-import Store from "../../../util/Store";
+import {FiChart} from "../../../ds-ext";
 import SimpleBarChart from "../../widgets/charts/SimpleBarChart";
 
 export default function ReconScanTimeline({scan, summary}) {
@@ -52,9 +52,9 @@ export default function ReconScanTimeline({scan, summary}) {
     return sum + b.open + b.closed + b.unanswered;
   }, 0);
 
-  const answeredColor = Store.get("dark_mode") ? "#e6e6e6" : "#1d30d7";
-  const refusedColor = "#d99a00";
-  const unansweredColor = "#6c757d";
+  const answeredColor = FiChart.series[0];
+  const refusedColor = FiChart.warn;
+  const unansweredColor = FiChart.faint;
 
   const traces = [
     trace("Unanswered", "unanswered", unansweredColor),

@@ -1,15 +1,16 @@
 import React from "react";
 import Plot from "../widgets/charts/LazyPlot";
-import Store from "../../util/Store";
+import {FiChart} from "../../ds-ext";
 import moment from "moment";
 import {formatValue, windowStartLabel} from "./briefingFormat";
 
 export default function BriefingChart({data, window, unit, kind}) {
 
-  const dark = Store.get("dark_mode");
-  const colors = dark
-    ? { text: "#c4c4d4", grid: "#2a2a33", line: "#9baee5", fill: "rgba(123,147,219,0.14)", previous: "rgba(255,255,255,0.03)", label: "#1e1e26" }
-    : { text: "#111111", grid: "#e6e6e6", line: "#1d30d7", fill: "rgba(29,48,215,0.08)", previous: "rgba(0,0,0,0.025)", label: "#f1f1f1" };
+  const line = FiChart.series[0];
+  const colors = {
+    text: FiChart.text, grid: FiChart.grid, line: line, fill: FiChart.alpha(line, 0.16),
+    previous: FiChart.alpha(FiChart.ink, 0.03), label: FiChart.hoverlabel.bgcolor
+  };
 
   // Plotly ignores time zones: Date objects are read as local, strings as given. Local strings keep everything aligned.
   const local = (t) => moment(t).format("YYYY-MM-DD HH:mm:ss");
@@ -39,7 +40,7 @@ export default function BriefingChart({data, window, unit, kind}) {
     margin: { l: 36, r: 8, t: 8, b: 42 },
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
-    font: { family: "Geist, sans-serif", size: 11, color: colors.text },
+    font: FiChart.font,
     showlegend: false,
     hovermode: "x",
     xaxis: {
@@ -62,7 +63,7 @@ export default function BriefingChart({data, window, unit, kind}) {
     ],
     annotations: [
       { xref: "x", yref: "paper", x: split, y: 1, xshift: 3, yshift: -3, text: windowStartLabel(window), showarrow: false,
-        xanchor: "left", yanchor: "top", font: { size: 10, color: colors.text },
+        xanchor: "left", yanchor: "top", font: { size: 12, color: colors.text },
         bgcolor: colors.label, bordercolor: colors.grid, borderwidth: 1, borderpad: 3 }
     ]
   };

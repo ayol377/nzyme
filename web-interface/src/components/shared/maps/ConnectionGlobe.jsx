@@ -8,7 +8,7 @@ import countriesTopology from "world-atlas/countries-110m.json";
 import countries from "i18n-iso-countries";
 import {interpolateRgb, piecewise} from "d3";
 import numeral from "numeral";
-import Store from "../../../util/Store";
+import {isDarkTheme} from "../../../ds-ext/charts";
 import ZoomHint, {useZoomHint, wheelZooms} from "../ZoomHint";
 
 /*
@@ -260,7 +260,7 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
   // Counts up whenever a new globe is built, so the data effects run against it.
   const [generation, setGeneration] = useState(0);
 
-  const darkMode = Boolean(Store.get("dark_mode"));
+  const darkMode = isDarkTheme();
   const colors = useMemo(() => colorsForMode(darkMode), [darkMode]);
 
   const onSelectRef = useRef(onSelect);

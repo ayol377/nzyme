@@ -4,7 +4,7 @@ import moment from "moment";
 import CardTitleWithControls from "../../../shared/CardTitleWithControls";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import AssetsService from "../../../../services/ethernet/AssetsService";
-import Store from "../../../../util/Store";
+import {FiChart} from "../../../../ds-ext";
 import {Relative} from "../../../shared/timerange/TimeRange";
 import {formatBytes, formatCount} from "./AssetProfileHelpers";
 
@@ -55,17 +55,13 @@ const colorCeiling = (z) => {
   return values[Math.min(values.length - 1, Math.floor(values.length * 0.95))];
 }
 
+// A sequential ramp from the panel surface to IQ's leading blue.
 const chartColors = () => {
-  if (Store.get("dark_mode")) {
-    return {
-      background: "#1c1c22", text: "#c4c4d4", lines: "#33333d", grid: "#2a2a33",
-      scale: [[0, "#26262e"], [0.001, "#1e3a5f"], [0.35, "#1d4ed8"], [0.7, "#3b82f6"], [1, "#bfdbfe"]]
-    };
-  }
-
+  const blue = FiChart.series[0];
   return {
-    background: "#f9f9f9", text: "#111111", lines: "#373737", grid: "#e6e6e6",
-    scale: [[0, "#ececec"], [0.001, "#dbeafe"], [0.35, "#93c5fd"], [0.7, "#3b82f6"], [1, "#1e3a8a"]]
+    background: FiChart.background, text: FiChart.text, lines: FiChart.lines, grid: FiChart.grid,
+    scale: [[0, FiChart.alpha(FiChart.ink, 0.04)], [0.001, FiChart.alpha(blue, 0.25)], [0.35, FiChart.alpha(blue, 0.55)],
+      [0.7, blue], [1, FiChart.ink]]
   };
 }
 
@@ -159,10 +155,10 @@ export default function AssetActivityCard({asset, organizationId, tenantId, revi
   const layoutBase = (height, marginLeft) => ({
     height: height,
     margin: {l: marginLeft, r: 10, b: 30, t: 10, pad: 0},
-    font: {family: "'Nunito Sans', sans-serif", size: 11, color: colors.text},
+    font: FiChart.font,
     paper_bgcolor: colors.background,
     plot_bgcolor: colors.background,
-    hoverlabel: {font: {size: 11}, namelength: -1},
+    hoverlabel: FiChart.hoverlabel,
     xaxis: {fixedrange: true, linecolor: colors.lines, gridcolor: colors.grid, zeroline: false, showgrid: false},
     yaxis: {fixedrange: true, linecolor: colors.lines, gridcolor: colors.grid, zeroline: false, showgrid: false, autorange: "reversed"}
   });
@@ -185,8 +181,8 @@ export default function AssetActivityCard({asset, organizationId, tenantId, revi
     return <React.Fragment>{title}<LoadingSpinner /></React.Fragment>
   }
 
-  const fact = (label, value, detail = null, last = false) => (
-    <div className={" " + (last ? "" : "fi-pe-4 fi-me-4 fi-border-end")}>
+  const fact = (label, value, detail = null) => (
+    <div>
       <div className="fi-small fi-text-muted">{label}</div>
       <div>
         {value}
@@ -199,7 +195,7 @@ export default function AssetActivityCard({asset, organizationId, tenantId, revi
   const exceedsRetention = retention !== undefined && retention !== null && days > retention;
 
   const strip = (
-    <div className="fi-flex fi-flex-wrap fi-items-center">
+    <div className="fi-stat-strip">
       {fact("Active Days", formatCount(activity.active_days) + " of " + days)}
       {fact("Network Events", formatCount(activity.total_events))}
       {fact("Traffic", formatBytes(activity.total_bytes))}

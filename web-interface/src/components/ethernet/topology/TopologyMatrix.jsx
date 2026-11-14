@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from "react";
-import Store from "../../../util/Store";
+import {isDarkTheme} from "../../../ds-ext/charts";
 import {colorsForMode, FONT_FAMILY, GRID_SPACING, tooltipStyle, trafficRampForMode} from "../../shared/viz/VizTheme";
 import {formatBytes, formatCount} from "../assets/details/AssetProfileHelpers";
 import {pairIdOf} from "./TopologyData";
@@ -61,9 +61,9 @@ export default function TopologyMatrix({model, order = "traffic", selection = nu
   const [hovered, setHovered] = useState(null);
   const [pointer, setPointer] = useState(null);
 
-  const darkMode = Boolean(Store.get("dark_mode"));
+  const darkMode = isDarkTheme();
   const colors = colorsForMode(darkMode);
-  const ramp = useMemo(() => trafficRampForMode(darkMode), [darkMode]);
+  const ramp = trafficRampForMode(darkMode);
 
   const matrix = useMemo(() => buildMatrix(model, order, maxRows, maxColumns), [model, order, maxRows, maxColumns]);
   const empty = matrix.cells.length === 0;

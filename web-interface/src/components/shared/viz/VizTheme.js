@@ -1,18 +1,21 @@
 import {interpolateRgb, piecewise} from "d3";
+import {FiChart, themeColor} from "../../../ds-ext/charts";
 
-export const FONT_FAMILY = "'Nunito Sans', sans-serif";
+export const FONT_FAMILY = "'Atkinson Hyperlegible Next Variable', ui-sans-serif, sans-serif";
 
 export const GRID_SPACING = 24;
 
 // Green and red are avoided on purpose: they mean healthy and alerting elsewhere in the UI.
+// The surface and text colours are the IQ theme's (the panel the graph sits on); the callers pass
+// whether the IQ theme is dark (isDarkTheme in ds-ext/charts).
 export const colorsForMode = (darkMode) => {
   if (darkMode) {
     return {
-      background: "#1c1c22",
-      grid: "#2e2e38",
-      text: "#dbe3f0",
-      muted: "#8b95a7",
-      lines: "#2a3447",
+      background: themeColor("--card", "#1d1d20"),
+      grid: themeColor("--muted", "#27272b"),
+      text: themeColor("--foreground", "#f3f3f5"),
+      muted: themeColor("--muted-foreground", "#a8a8b0"),
+      lines: FiChart.lines,
       root: "#22d3ee",
       internal: "#e2e8f0",
       internalLink: "#5eead4",
