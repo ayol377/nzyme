@@ -15,6 +15,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -134,24 +135,93 @@ public class SentinelOneUamAction implements Action {
     }
 
     /**
+     * Which party of a detection UAM should attach the alert to, as {MAC attribute, IP attribute} pairs tried in
+     * order. UAM takes one asset per alert, so this is the one an analyst acts on: the host a scan or redirect is
+     * aimed at, the internal host that beacons or tunnels, and for spoofing the device doing it (it has many
+     * victims). The other parties stay in the description.
+     */
+    private static final Map<DetectionType, List<String[]>> SUBJECT = ImmutableMap.<DetectionType, List<String[]>>builder()
+            .put(DetectionType.RECON_SCAN_NEW, List.<String[]>of(new String[]{"target_mac", "target_address"}, new String[]{null, "target"}))
+            .put(DetectionType.RECON_FINGERPRINTING_NEW, List.<String[]>of(new String[]{"target_mac", "target_address"}, new String[]{null, "target"}))
+            .put(DetectionType.ICMP_REDIRECT, List.<String[]>of(new String[]{"target_mac", "target_address"}))
+            .put(DetectionType.ICMP_TUNNEL, List.<String[]>of(new String[]{"source_mac", "source_address"}))
+            .put(DetectionType.ICMP_TRACEROUTE, List.<String[]>of(new String[]{"source_mac", "source_address"}))
+            .put(DetectionType.BEACON_NEW, List.<String[]>of(new String[]{"source_mac", "source_address"}))
+            .put(DetectionType.BEACON_NEW_SOURCE, List.<String[]>of(new String[]{"source_mac", "source_address"}))
+            .put(DetectionType.BEACON_ACTIVITY_SUSPICIOUS, List.<String[]>of(new String[]{"source_mac", "source_address"}))
+            .put(DetectionType.BEACON_ACTIVITY_MALICIOUS, List.<String[]>of(new String[]{"source_mac", "source_address"}))
+            .put(DetectionType.DNS_TUNNEL, List.<String[]>of(new String[]{"client_mac", "client_address"}))
+            .put(DetectionType.SPOOFING_ARP_NEW, List.<String[]>of(new String[]{"spoofer_mac", null}))
+            .put(DetectionType.SPOOFING_DNS_NEW, List.<String[]>of(new String[]{"spoofer_mac", null}))
+            .put(DetectionType.SPOOFING_NAME_RESOLUTION_POISONING, List.<String[]>of(new String[]{"responder_mac", null}))
+            .put(DetectionType.SPOOFING_DHCP_ROGUE_SERVER, List.<String[]>of(new String[]{"server_mac", "server_address"}))
+            .put(DetectionType.SPOOFING_DHCP_PARAMETERS_CHANGED, List.<String[]>of(new String[]{"server_mac", "server_address"}))
+            .build();
+
+    // After the detection's own subject: the most specific party any detector names.
+    private static final List<String[]> FALLBACK_SUBJECTS = List.of(
+            new String[]{"target_mac", "target_address"},
+            new String[]{"client_mac", "client_address"},
+            new String[]{"mac", null},
+            new String[]{"bssid", null},
+            new String[]{"source_mac", "source_address"},
+            new String[]{"server_mac", "server_address"}
+    );
+
+    /**
      * The asset the alert is about. UAM creates an asset for a UID it does not know and rejects UIDs with spaces
-     * or other unusual characters, so a MAC address is reduced to its hex digits. Without a device the node that
-     * raised the alert stands in.
+     * or other unusual characters, so UIDs are reduced to letters, digits and hyphens. A MAC identifies a device
+     * better than an IP, so it is the UID whenever the detection names one. Without a device, an SSID, a UAV, the
+     * tap or finally the node that raised the alert stands in.
      */
     static Map<String, Object> resource(DetectionEvent event, String nodeName) {
         Map<String, String> source = event.attributes() == null ? Map.of() : event.attributes();
 
-        for (String key : new String[]{"client_mac", "mac", "bssid"}) {
-            String mac = source.get(key);
-            if (mac != null && !mac.isBlank()) {
-                String digits = mac.toLowerCase().replaceAll("[^0-9a-f]", "");
-                if (!digits.isEmpty()) {
-                    return Map.of("uid", "nzyme-mac-" + digits, "name", mac.trim(), "type", "network_device");
-                }
+        // The detection's own subject first, then any party it names, so a renamed attribute never falls to the node.
+        List<String[]> subjects = new java.util.ArrayList<>(SUBJECT.getOrDefault(event.detectionType(), List.of()));
+        subjects.addAll(FALLBACK_SUBJECTS);
+
+        for (String[] subject : subjects) {
+            Optional<Map<String, Object>> device = device(value(source, subject[0]), value(source, subject[1]));
+            if (device.isPresent()) {
+                return device.get();
             }
         }
 
+        if (value(source, "ssid") != null) {
+            return Map.of("uid", "nzyme-ssid-" + safeId(source.get("ssid")), "name", source.get("ssid").trim(), "type", "wifi_network");
+        }
+        if (value(source, "identifier") != null) {
+            return Map.of("uid", "nzyme-uav-" + safeId(source.get("identifier")), "name", source.get("identifier").trim(), "type", "uav");
+        }
+        if (value(source, "tap_name") != null) {
+            return Map.of("uid", "nzyme-tap-" + safeId(source.get("tap_name")), "name", source.get("tap_name").trim(), "type", "nzyme_tap");
+        }
+
         return Map.of("uid", "nzyme-node-" + safeId(nodeName), "name", nodeName, "type", "nzyme_node");
+    }
+
+    private static Optional<Map<String, Object>> device(String mac, String ip) {
+        String digits = mac == null ? "" : mac.toLowerCase().replaceAll("[^0-9a-f]", "");
+
+        if (!digits.isEmpty()) {
+            String name = ip == null ? mac.trim() : ip.trim() + " (" + mac.trim() + ")";
+            return Optional.of(Map.of("uid", "nzyme-mac-" + digits, "name", name, "type", "network_device"));
+        }
+
+        if (ip != null) {
+            return Optional.of(Map.of("uid", "nzyme-ip-" + safeId(ip), "name", ip.trim(), "type", "network_device"));
+        }
+
+        return Optional.empty();
+    }
+
+    private static String value(Map<String, String> source, String key) {
+        if (key == null) {
+            return null;
+        }
+        String value = source.get(key);
+        return value == null || value.isBlank() ? null : value;
     }
 
     /** The detector's sentence, then every attribute it carried, since UAM keeps no free-form fields. */

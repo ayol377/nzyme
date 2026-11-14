@@ -73,6 +73,39 @@ public class SentinelOneUamActionTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    public void testScanAttachesToItsTargetNotTheScanner() {
+        DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.RECON_FINGERPRINTING_NEW,
+                "OS Fingerprinting from [10.0.20.64] against [10.0.11.61] detected.",
+                Map.of("source", "10.0.20.64", "source_address", "10.0.20.64", "source_mac", "D0:AD:08:B6:9A:1D",
+                        "target", "10.0.11.61", "target_address", "10.0.11.61"), DateTime.now());
+
+        Map<String, Object> resource = SentinelOneUamAction.resource(event, "nzyme-node-01");
+
+        assertEquals(resource.get("uid"), "nzyme-ip-10-0-11-61");
+        assertEquals(resource.get("name"), "10.0.11.61");
+    }
+
+    @Test
+    public void testSpoofingAttachesToTheSpoofer() {
+        DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.SPOOFING_ARP_NEW,
+                "ARP poisoning.", Map.of("owner_mac", "00:11:22:33:44:55", "spoofer_mac", "66:77:88:99:AA:BB",
+                        "address", "10.0.11.1", "victim_count", "12"), DateTime.now());
+
+        assertEquals(SentinelOneUamAction.resource(event, "n").get("uid"), "nzyme-mac-66778899aabb");
+    }
+
+    @Test
+    public void testBeaconAttachesToTheInternalHostByMac() {
+        DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.BEACON_NEW,
+                "New beacon.", Map.of("source_address", "10.0.20.9", "source_mac", "AA:AA:AA:AA:AA:01"), DateTime.now());
+
+        Map<String, Object> resource = SentinelOneUamAction.resource(event, "n");
+        assertEquals(resource.get("uid"), "nzyme-mac-aaaaaaaaaa01");
+        assertEquals(resource.get("name"), "10.0.20.9 (AA:AA:AA:AA:AA:01)");
+    }
+
+    @Test
     public void testOnlyThrottlingAndServerErrorsAreRetried() {
         assertEquals(UamIngestShipper.classify(202), ACCEPTED);
         assertEquals(UamIngestShipper.classify(429), RETRY);
