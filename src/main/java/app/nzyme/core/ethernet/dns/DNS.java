@@ -219,7 +219,8 @@ public class DNS {
                 handle.createQuery("SELECT * FROM dns_log " +
                                 "WHERE dns_type = 'query' AND timestamp >= :tr_from AND timestamp <= :tr_to " +
                                 "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() +
-                                "GROUP BY id HAVING 1=1 " + filterFragment.havingSql() +
+                                // No GROUP BY id: dns_log lost its primary key (drop_unused_indexes_20261108), so
+                                // grouping by id while selecting * fails, and DNS filters only ever add WHERE terms.
                                 "ORDER BY timestamp DESC " +
                                 "LIMIT :limit OFFSET :offset")
                         .bindList("taps", taps)
