@@ -1,3 +1,4 @@
+/* global window */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import Globe from "globe.gl";
 import {AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Points, PointsMaterial, Vector2} from "three";
@@ -24,6 +25,10 @@ import ZoomHint, {useZoomHint, wheelZooms} from "../ZoomHint";
  *   onSelectOrigin:  called with an origin. Without it, origins cannot be selected and do not react to hovering.
  *   focus:           {id, at} to fly to a point or origin. A new "at" repeats the flight for the same id.
  *   height:          viewport height in pixels.
+ *   spin:            turn slowly on its own (a wall display). Pauses while the pointer is over the globe and
+ *                    while it is dragged; never with prefers-reduced-motion.
+ *   controls:        show the Reset view and Rotate buttons (default true).
+ *   flowLabels:      hover labels on flows (default true). Off where a flow's figures are not per flow.
  */
 
 const SINGLE_ORIGIN = "__origin";
@@ -31,55 +36,59 @@ const SINGLE_ORIGIN = "__origin";
 const MAX_ORIGIN_LABELS = 8;
 const MAX_ORIGIN_RINGS = 12;
 
-// The traffic ramp skips green on purpose: green means healthy elsewhere in the UI.
+// Calm and dark, on IQ's tokens: the sphere a step lighter than the panel (--card #1d1d20), land as faint
+// dots, a thin rim instead of a halo and no bloom. Traffic runs from neutral (--chart-5) through IQ's blue
+// (--chart-1) to a pale blue for the busiest flows; amber (--chart-3) marks what is selected. Green and red stay
+// out: they mean healthy and alerting elsewhere in the UI.
 const colorsForMode = (darkMode) => {
   if (darkMode) {
     return {
-      // Transparent so the card background shows through. A solid color is not an option here: the bloom composer
-      // encodes the clear color a second time on its way to the screen, which turns any dark grey much lighter.
       space: "rgba(0,0,0,0)",
-      globe: "#0d1424",
-      emissive: "#101a30",
-      // Kept below the bloom threshold in brightness, otherwise the rim glows too hard over the card background.
-      atmosphere: "#1f8fcf",
-      land: "rgba(148, 163, 184, 0.42)",
-      landActive: "rgba(203, 213, 225, 0.9)",
-      origin: "#22d3ee",
-      traffic: piecewise(interpolateRgb, ["#2563eb", "#38bdf8", "#e0f2fe", "#fde68a", "#fb923c"]),
-      pulse: "#ffffff",
-      selection: "#fb7185",
-      stars: "#b9c7dd",
-      starsBright: "#eef4ff",
-      bloom: true,
-      text: "#dbe3f0",
-      muted: "#8b95a7",
-      tooltipBackground: "rgba(28, 28, 34, 0.94)",
-      tooltipBorder: "#2a3447",
-      ringAlpha: 0.75
+      globe: "#26262b",
+      emissive: "#1d1d20",
+      atmosphere: "#5b8cff",
+      atmosphereAltitude: 0.08,
+      land: "rgba(148, 148, 157, 0.2)",
+      landActive: "rgba(91, 140, 255, 0.5)",
+      origin: "#f3f3f5",
+      traffic: piecewise(interpolateRgb, ["#6a6a74", "#5b8cff", "#b9cdff"]),
+      pulse: "#b9cdff",
+      selection: "#f2a33a",
+      stars: "#6a6a74",
+      starsBright: "#a8a8b0",
+      bloom: false,
+      text: "#f3f3f5",
+      muted: "#a8a8b0",
+      tooltipBackground: "rgba(35, 35, 39, 0.96)",
+      tooltipBorder: "#34343a",
+      ringAlpha: 0.5
     }
   }
 
   return {
     space: "rgba(0,0,0,0)",
-    globe: "#e2e8f0",
-    emissive: "#cbd5e1",
-    atmosphere: "#0ea5e9",
-    land: "rgba(100, 116, 139, 0.4)",
-    landActive: "#1e3a8a",
-    origin: "#0284c7",
-    traffic: piecewise(interpolateRgb, ["#1e40af", "#0284c7", "#7dd3fc", "#eab308", "#ea580c"]),
-    pulse: "#0f172a",
-    selection: "#e11d48",
+    globe: "#e4e4e8",
+    emissive: "#ececf0",
+    atmosphere: "#2459e8",
+    atmosphereAltitude: 0.1,
+    land: "rgba(80, 80, 90, 0.28)",
+    landActive: "rgba(36, 89, 232, 0.55)",
+    origin: "#141416",
+    traffic: piecewise(interpolateRgb, ["#94949d", "#2459e8", "#123a9e"]),
+    pulse: "#2459e8",
+    selection: "#96580a",
     stars: null,
     starsBright: null,
     bloom: false,
-    text: "#0f172a",
-    muted: "#64748b",
-    tooltipBackground: "rgba(249, 249, 249, 0.96)",
-    tooltipBorder: "#cbd5e1",
-    ringAlpha: 0.6
+    text: "#141416",
+    muted: "#50505a",
+    tooltipBackground: "rgba(255, 255, 255, 0.96)",
+    tooltipBorder: "#d6d6dc",
+    ringAlpha: 0.5
   }
 }
+
+const FONT = "'Atkinson Hyperlegible Next Variable', ui-sans-serif, sans-serif";
 
 const DEFAULT_ALTITUDE = 2.1;
 const FOCUS_ALTITUDE = 1.4;
@@ -146,7 +155,7 @@ const labelPlate = (d, colors) => {
   plate.style.padding = "2px 7px";
   plate.style.borderRadius = "4px";
   plate.style.whiteSpace = "nowrap";
-  plate.style.fontFamily = "'Nunito Sans', sans-serif";
+  plate.style.fontFamily = FONT;
   plate.style.fontSize = "12px";
   plate.style.fontWeight = "bold";
   plate.style.color = d.color;
@@ -233,9 +242,8 @@ const buildScenery = (colors) => {
   const group = new Group();
 
   if (colors.stars) {
-    group.add(buildStars(1800, 1600, 2600, 4, colors.stars, 0.45));
-    group.add(buildStars(60, 900, 1500, 7, colors.stars, 0.55));
-    group.add(buildStars(22, 900, 1600, 10, colors.starsBright, 0.95));
+    group.add(buildStars(900, 1600, 2600, 3, colors.stars, 0.3));
+    group.add(buildStars(14, 900, 1600, 6, colors.starsBright, 0.5));
   }
 
   const dispose = () => {
@@ -249,7 +257,8 @@ const buildScenery = (colors) => {
 }
 
 export default function ConnectionGlobe({origin, origins, points, flows, selectedId, onSelect, onSelectOrigin,
-                                         focus, height}) {
+                                         focus, height, spin = false, controls: showControls = true,
+                                         flowLabels = true}) {
 
   const containerRef = useRef(null);
   const globeRef = useRef(null);
@@ -301,7 +310,7 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
     const c = colorsRef.current;
     return '<div style="max-width: 260px; padding: 6px 8px; font-size: 12px; line-height: 1.35; border-radius: 4px; ' +
       'border: 1px solid ' + c.tooltipBorder + '; background: ' + c.tooltipBackground + '; color: ' + c.text + '; ' +
-      'box-shadow: 0 2px 6px rgba(0,0,0,0.25); font-family: \'Nunito Sans\', sans-serif;">' +
+      'box-shadow: 0 2px 6px rgba(0,0,0,0.25); font-family: ' + FONT.replace(/'/g, "&#39;") + ';">' +
       '<div style="font-weight: bold;">' + escapeHtml(title) + '</div>' +
       lines.map((l) => '<div style="' + (l.muted ? 'color: ' + c.muted + ';' : '') + '">' + escapeHtml(l.text) + '</div>').join("") +
       '</div>';
@@ -400,7 +409,7 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
       .backgroundColor(c.space)
       .showAtmosphere(true)
       .atmosphereColor(c.atmosphere)
-      .atmosphereAltitude(darkMode ? 0.15 : 0.18)
+      .atmosphereAltitude(c.atmosphereAltitude)
       .hexPolygonResolution(3)
       .hexPolygonMargin(0.4)
       .hexPolygonUseDots(true)
@@ -452,8 +461,8 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
     const material = globe.globeMaterial();
     material.color.set(c.globe);
     material.emissive.set(c.emissive);
-    material.emissiveIntensity = 0.35;
-    material.shininess = 12;
+    material.emissiveIntensity = 0.25;
+    material.shininess = 4;
 
     // The land arrives after the first resize: the canvas starts at window width, and filling the countries with
     // hexagons would delay the size taking effect.
@@ -489,6 +498,19 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
     };
     controls.addEventListener("start", stopRotation);
 
+    // A wall display turns on its own and pauses while someone points at it or drags it.
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const spinning = spin && !reducedMotion;
+    const pause = () => { controls.autoRotate = false; };
+    const resume = () => { controls.autoRotate = true; };
+    if (spinning) {
+      controls.removeEventListener("start", stopRotation);
+      controls.autoRotateSpeed = 0.35;
+      controls.autoRotate = true;
+      container.addEventListener("pointerenter", pause);
+      container.addEventListener("pointerleave", resume);
+    }
+
     // A wheel event without Ctrl is stopped before it reaches the controls and left for the page to scroll.
     const onWheel = (event) => {
       if (!wheelZooms(event)) {
@@ -500,7 +522,7 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
 
     globeRef.current = globe;
     setFailed(false);
-    setRotating(false);
+    setRotating(spinning);
     setGeneration((g) => g + 1);
 
     const center = viewCenter();
@@ -527,6 +549,8 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
       if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame);
       window.clearTimeout(landTimer);
       controls.removeEventListener("start", stopRotation);
+      container.removeEventListener("pointerenter", pause);
+      container.removeEventListener("pointerleave", resume);
       container.removeEventListener("wheel", onWheel, {capture: true});
       if (bloom) {
         globe.postProcessingComposer().removePass(output);
@@ -556,8 +580,8 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
       .pointsData(pointData)
       .pointLabel((p) => p.kind === "ORIGIN" ? originTooltip(p) : pointTooltip(p))
       .arcsData(arcData)
-      .arcLabel((a) => flowTooltip(a));
-  }, [pointData, arcData, pointTooltip, originTooltip, flowTooltip, generation]);
+      .arcLabel((a) => flowLabels || a.single ? flowTooltip(a) : null);
+  }, [pointData, arcData, pointTooltip, originTooltip, flowTooltip, flowLabels, generation]);
 
   useEffect(() => {
     const globe = globeRef.current;
@@ -579,7 +603,7 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
         if (p.kind === "ORIGIN") return c.origin;
         return pointLit(p.id) ? c.selection : trafficColor(p);
       })
-      .pointAltitude((p) => p.kind === "ORIGIN" ? 0.05 : 0.03 + 0.28 * share(p))
+      .pointAltitude((p) => p.kind === "ORIGIN" ? 0.02 : 0.01 + 0.1 * share(p))
       .pointRadius((p) => {
         if (p.kind === "ORIGIN") return originLit(p.id) ? 0.72 : 0.55;
         return (0.3 + 0.5 * share(p)) * (pointLit(p.id) ? 1.3 : 1);
@@ -609,10 +633,15 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
     const pointLit = (id) => id === selectedId || (hovered !== null && !hovered.originId && hovered.pointId === id);
     const originLit = (id) => id === selectedId || (hovered !== null && !hovered.pointId && hovered.originId === id);
 
+    // Sites a few kilometres apart (two buildings of one campus) would print their labels over each other; the
+    // first one stands for the group until one of the others is selected or hovered.
     const labels = [];
+    const labelled = [];
     originList.forEach((o) => {
-      if (originList.length <= MAX_ORIGIN_LABELS || originLit(o.id)) {
+      const crowded = labelled.some((l) => distanceKm(l.lat, l.lng, o.lat, o.lng) < 80);
+      if ((originList.length <= MAX_ORIGIN_LABELS && !crowded) || originLit(o.id)) {
         labels.push({key: "ORIGIN:" + o.id, lat: o.lat, lng: o.lng, text: o.label, color: colors.origin});
+        labelled.push(o);
       }
     });
     points.forEach((p) => {
@@ -703,11 +732,11 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
   }
 
   return (
-    <div className="fi-border fi-rounded connection-globe" style={{position: "relative", width: "100%", height: height + "px", overflow: "hidden"}}>
+    <div className="connection-globe" style={{position: "relative", width: "100%", height: height + "px", overflow: "hidden", borderRadius: "var(--radius)"}}>
       {/* Out of the flow: the canvas starts at window width and would hold the card open for good. */}
       <div ref={containerRef} style={{position: "absolute", top: 0, left: 0, width: "100%", height: height + "px"}} />
-      <ZoomHint visible={zoomHint} dragText="turn the globe" />
-      <div style={{position: "absolute", top: "8px", right: "8px", zIndex: 5}}>
+      {showControls && <ZoomHint visible={zoomHint} dragText="turn the globe" />}
+      {showControls && <div style={{position: "absolute", top: "8px", right: "8px", zIndex: 5}}>
         <button className="fi-btn fi-btn-sm fi-btn-ghost fi-me-2" type="button" onClick={resetView}>
           Reset view
         </button>
@@ -716,7 +745,7 @@ export default function ConnectionGlobe({origin, origins, points, flows, selecte
                 onClick={toggleRotation}>
           {rotating ? "Stop rotation" : "Rotate"}
         </button>
-      </div>
+      </div>}
     </div>
   )
 
