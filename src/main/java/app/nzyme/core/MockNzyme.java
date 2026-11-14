@@ -177,9 +177,6 @@ public class MockNzyme implements NzymeNode {
 
         this.authenticationService = new AuthenticationService(this);
 
-
-        this.database.useHandle(handle -> handle.execute("TRUNCATE sentry_ssids"));
-
         this.crypto = new Crypto(this);
 
         this.ouiService = new OuiService(this);
@@ -316,7 +313,7 @@ public class MockNzyme implements NzymeNode {
 
     @Override
     public PublicDashboards getPublicDashboards() {
-        return null;
+        return new PublicDashboards(this);
     }
 
     @Override
@@ -376,7 +373,9 @@ public class MockNzyme implements NzymeNode {
 
     @Override
     public ConnectService getConnect() {
-        return null;
+        // Real, because services built in the constructor (GeoIpService, OuiService, ...) ask it whether Connect
+        // is enabled. It only reads configuration and the registry.
+        return new ConnectService(this);
     }
 
     @Override
