@@ -1,5 +1,5 @@
 import {interpolateRgb, piecewise} from "d3";
-import {FiChart, themeColor} from "../../../ds-ext/charts";
+import {themeColor} from "../../../ds-ext/charts";
 
 export const FONT_FAMILY = "'Atkinson Hyperlegible Next Variable', ui-sans-serif, sans-serif";
 
@@ -11,11 +11,13 @@ export const GRID_SPACING = 24;
 export const colorsForMode = (darkMode) => {
   if (darkMode) {
     return {
+      // The IQ theme's card, foreground and muted tokens, read live, so graphs sit flush on their panel;
+      // grid dots and lines one and two steps lighter than the card.
       background: themeColor("--card", "#1d1d20"),
-      grid: themeColor("--muted", "#27272b"),
+      grid: "#303036",
       text: themeColor("--foreground", "#f3f3f5"),
       muted: themeColor("--muted-foreground", "#a8a8b0"),
-      lines: FiChart.lines,
+      lines: "#34343a",
       root: "#22d3ee",
       internal: "#e2e8f0",
       internalLink: "#5eead4",

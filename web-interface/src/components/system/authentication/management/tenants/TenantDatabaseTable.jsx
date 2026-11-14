@@ -62,11 +62,13 @@ export default function TenantDatabaseTable(props) {
     });
   }
 
-  const onFinishedClick = (e) => {
-    e.preventDefault();
-
-    onRefresh();
-    setSubmittedSuccessfully(false);
+  // After a successful save, every way out (the close button, ×, Escape, the scrim) reloads the sizes and settings.
+  const closeRetentionDialog = () => {
+    if (submittedSuccessfully) {
+      onRefresh();
+      setSubmittedSuccessfully(false);
+    }
+    setRetentionDialogOpen(false);
   }
 
   if (!tenant || !sizes) {
@@ -109,7 +111,7 @@ export default function TenantDatabaseTable(props) {
       </DatabaseUsageStatus>
 
       <Modal open={retentionDialogOpen}
-             onClose={() => setRetentionDialogOpen(false)}
+             onClose={closeRetentionDialog}
              title="Edit retention time"
              footer={
                <React.Fragment>
@@ -117,7 +119,7 @@ export default function TenantDatabaseTable(props) {
                                            onClick={() => {}}
                                            submitting={submitting} />
 
-                 <ConfigurationSubmitButton onFinishedClick={onFinishedClick}
+                 <ConfigurationSubmitButton
                                             onClick={submit}
                                             disabled={!readyToSubmit()}
                                             submitting={submitting}
