@@ -13,9 +13,10 @@
      nzyme         fi-bridge.css: fi-* restated in IQ tokens
      components,   Tailwind's component classes and utilities, which the IQ
      utilities     library is written in, so IQ parts win over every fi-* rule
+     shell         shell.css: nzyme's density for the Shell's left bar
 
    Keep the legacy imports in this order: later files read earlier tokens. */
-@layer theme, base, legacy, nzyme, components, utilities;
+@layer theme, base, legacy, nzyme, components, utilities, shell;
 
 @import "@/theme.css";
 
@@ -28,6 +29,7 @@
 @import "../ds-ext/fi-vendor.css" layer(legacy);
 
 @import "./fi-bridge.css" layer(nzyme);
+@import "./shell.css" layer(shell);
 
 /* The IQ theme scans the library for Tailwind classes; nzyme's own IQ code
    lives here. The rest of src/ uses fi-* classes only and is not scanned, so

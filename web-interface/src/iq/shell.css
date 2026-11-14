@@ -1,0 +1,16 @@
+/* A denser left bar. nzyme has far more screens than an IQSOC app (Ethernet
+   alone has about twenty), so screen rows are 28px instead of the Shell's
+   32px and sections sit closer together. Text size, colours, the 4px
+   corners and the current screen's dither wash are the Shell's own and stay
+   unchanged, so contrast is unaffected.
+
+   The Shell has no density option, so these rules address its left bar by
+   its accessible name (the <nav aria-label="Main">). They load in the
+   `shell` layer, above Tailwind's utilities, because they replace the
+   Shell's own spacing utilities (see iq.css). */
+nav[aria-label="Main"] > div { padding-top: 0.625rem; }
+nav[aria-label="Main"] > div:first-child { padding-top: 0.25rem; }
+/* A section's header: the space under its label. */
+nav[aria-label="Main"] button[aria-expanded] { padding-bottom: 0.125rem; }
+/* Screen rows. */
+nav[aria-label="Main"] a[href] { height: 1.75rem; }
