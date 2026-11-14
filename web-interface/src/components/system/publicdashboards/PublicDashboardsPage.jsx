@@ -1,3 +1,4 @@
+/* global window, navigator, setTimeout */
 import React, { useEffect, useState } from 'react'
 import moment from 'moment'
 
@@ -25,12 +26,17 @@ function boardUrl (token, key) {
 function CopyButton ({ text }) {
   const [copied, setCopied] = useState(false)
 
+  // The clipboard API exists only in secure contexts and may be refused; a refusal leaves the key in its
+  // read-only field to be selected and copied by hand, rather than surfacing as an unhandled error.
   const copy = (e) => {
     e.preventDefault()
+    if (!navigator.clipboard) {
+      return
+    }
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    })
+    }).catch(() => {})
   }
 
   return <Button variant="ghost" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
