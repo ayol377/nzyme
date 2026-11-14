@@ -19,8 +19,8 @@
 import { useContext, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Bell, Binoculars, Boxes, Cable, Clock, Contact, Database, Earth,
-  Eye, Fingerprint, Globe, Grid2x2, HeartPulse, Info, KeyRound, Landmark, Layers, LifeBuoy, List,
+  Activity, Bell, Binoculars, Boxes, Cable, Clock, Contact, Database,
+  Eye, Fingerprint, Globe, Grid2x2, HeartPulse, Info, KeyRound, Landmark, LifeBuoy, List,
   Lock, Maximize2, Minimize2, Navigation, Network, Newspaper, Paintbrush, Plane, Plug, PlugZap,
   Puzzle, RadioTower, Route, SatelliteDish, ScanSearch, Server, Share2, ShieldHalf,
   Signpost, Smartphone, Stethoscope, Tag, Trophy, Unlink, UserCog, Users, VenetianMask, Waves,
@@ -90,8 +90,6 @@ function areas (user) {
         { href: ApiRoutes.ETHERNET.SPOOFING.ARP.INDEX, match: '/ethernet/spoofing/', label: 'Spoofing', icon: VenetianMask },
         { href: ApiRoutes.ETHERNET.RECON.SCANS.INDEX, match: '/ethernet/recon/', label: 'Recon', icon: Binoculars },
         { href: ApiRoutes.ETHERNET.L4.OVERVIEW, label: 'TCP/UDP', icon: Route },
-        { href: ApiRoutes.ETHERNET.TRAFFIC_MAP, label: 'Traffic map', icon: Earth },
-        { href: ApiRoutes.ETHERNET.VLANS, label: 'VLANs', icon: Layers },
         { href: ApiRoutes.ETHERNET.ICMP.OVERVIEW, match: '/ethernet/icmp', label: 'ICMP', icon: SatelliteDish },
         { href: ApiRoutes.ETHERNET.DNS.INDEX, label: 'DNS', icon: Signpost, key: 'd' },
         { href: ApiRoutes.ETHERNET.REMOTE.SSH.INDEX, label: 'Remote access', icon: Plug },

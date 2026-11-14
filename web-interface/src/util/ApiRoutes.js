@@ -163,8 +163,6 @@ const ApiRoutes = {
         SESSION_DETAILS: (sessionKey, startTime) => `/ethernet/l4/udp/${sessionKey}/${startTime}`
       }
     },
-    TRAFFIC_MAP: '/ethernet/trafficmap',
-    VLANS: '/ethernet/vlans',
     ASSETS: {
       INDEX: '/ethernet/assets',
       DETAILS: uuid => `/ethernet/assets/${uuid}`,

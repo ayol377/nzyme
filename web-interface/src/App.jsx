@@ -12,7 +12,6 @@ import NotConnectedPage from './components/misc/NotConnectedPage'
 import NotFoundPage from './components/misc/NotFoundPage'
 import ApiRoutes from './util/ApiRoutes'
 import PublicDashboardPage from './components/public/PublicDashboardPage'
-import TrafficMapPage from './components/ethernet/l4/trafficmap/TrafficMapPage'
 import PublicDashboardsPage from './components/system/publicdashboards/PublicDashboardsPage'
 import { Panel, Button } from './ds-ext'
 import Footer from './components/layout/Footer'
@@ -95,7 +94,6 @@ import ClientDetailsPage from "./components/dot11/clients/ClientDetailsPage";
 import BSSIDDetailsPage from "./components/dot11/bssids/BSSIDDetailsPage";
 import SearchResultPage from "./components/search/SearchResultPage";
 import MonitoredClientsPage from "./components/dot11/monitoring/clients/MonitoredClientsPage";
-import VlanPage from "./components/ethernet/vlan/VlanPage";
 import Dot11MonitoringPage from "./components/dot11/monitoring/Dot11MonitoringPage";
 import CreateMonitoredNetworkPage from "./components/dot11/monitoring/CreateMonitoredNetworkPage";
 import MonitoredNetworkDetailsPage from "./components/dot11/monitoring/MonitoredNetworkDetailsPage";
@@ -646,8 +644,6 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.TOPOLOGY.INDEX} element={<TopologyPage />}/>
 
                                 { /* Ethernet/Assets. */}
-                                <Route path={ApiRoutes.ETHERNET.VLANS} element={<VlanPage />}/>
-                                <Route path={ApiRoutes.ETHERNET.TRAFFIC_MAP} element={<TrafficMapPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.INDEX} element={<EthernetAssetsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DETAILS(`:uuid`)} element={<AssetDetailsPage />} />
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} element={<DHCPTransactionsPage />}/>
