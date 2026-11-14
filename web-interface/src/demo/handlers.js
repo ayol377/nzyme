@@ -674,6 +674,9 @@ export function fallback (path) {
 
       if (prop === 'then') return undefined // never look thenable
       if (prop === '_demo_placeholder') return path
+      // moment() takes anything answering _isAMomentObject for a moment
+      // and reads its internals, which a placeholder does not have.
+      if (prop === '_isAMomentObject') return undefined
 
       if (Object.prototype.hasOwnProperty.call(EMPTY_LIST_METHODS, prop)) {
         return EMPTY_LIST_METHODS[prop]
