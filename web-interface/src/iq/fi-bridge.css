@@ -148,6 +148,8 @@ h5, h6 { font-weight: 600; }
   padding: 0.25rem 0.625rem;
 }
 .fi-textarea { padding: 0.5rem 0.625rem; }
+/* Room for the select's chevron. */
+.fi-select { padding-right: 1.875rem; }
 .fi-input:hover, .fi-select:hover, .fi-textarea:hover { border-color: transparent; }
 .fi-input:focus, .fi-select:focus, .fi-textarea:focus {
   background-color: var(--field);
@@ -316,3 +318,18 @@ div.filters > .fi-inputgroup > :nth-child(n + 4) { flex: none; }
 :not(.fi-flex, .fi-inputgroup, .fi-btn-group, .filters) > :not(label, .fi-label, .fi-inputgroup-text) + .fi-inputgroup {
   margin-top: var(--fi-space-3);
 }
+
+/* ── Menus (ds-ext Dropdown) ──────────────────────────────────────
+   A popover surface: 6px corners around 2px rows, as IQ's menus. */
+.fi-menu {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 0;
+  border-radius: calc(var(--radius) + 2px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  padding: 4px;
+}
+.fi-menu-item { border-radius: calc(var(--radius) - 2px); color: var(--popover-foreground); font-size: 14px; }
+.fi-menu-item:hover { background: var(--muted); color: var(--popover-foreground); }

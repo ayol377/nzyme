@@ -1,4 +1,5 @@
-import React, { useCallback, useContext, useEffect, useRef } from 'react'
+/* global window, document, HTMLElement */
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 /**
@@ -71,17 +72,25 @@ export function Modal ({ open, onClose, title, size, footer, children }) {
 }
 
 /** Click-outside menu. `trigger` is rendered as-is and receives the
- *  toggle via render prop so callers keep their own button styling. */
+ *  toggle via render prop so callers keep their own button styling.
+ *
+ *  The menu renders in a portal on <body>, placed under the trigger with
+ *  fixed positioning, so a scrolling or clipping ancestor (a section menu
+ *  bar, a wide table's scroll wrapper, a card) cannot cut it off. It follows
+ *  the trigger on scroll and resize. */
 export function Dropdown ({ trigger, align = 'start', children, className }) {
   const [open, setOpen] = React.useState(false)
+  const [place, setPlace] = React.useState(null)
   const rootRef = useRef(null)
+  const menuRef = useRef(null)
 
   const close = useCallback(() => setOpen(false), [])
 
   useEffect(() => {
     if (!open) return undefined
 
-    const onDocument = (e) => { if (!rootRef.current?.contains(e.target)) close() }
+    const inside = (target) => rootRef.current?.contains(target) || menuRef.current?.contains(target)
+    const onDocument = (e) => { if (!inside(e.target)) close() }
     const onKey = (e) => { if (e.key === 'Escape') close() }
 
     document.addEventListener('mousedown', onDocument)
@@ -93,13 +102,40 @@ export function Dropdown ({ trigger, align = 'start', children, className }) {
     }
   }, [open, close])
 
+  useLayoutEffect(() => {
+    if (!open) return undefined
+
+    const position = () => {
+      const r = rootRef.current?.getBoundingClientRect()
+      if (!r) return
+      const top = r.bottom + 6
+      setPlace({
+        top,
+        left: align === 'end' ? undefined : r.left,
+        right: align === 'end' ? window.innerWidth - r.right : undefined,
+        maxHeight: Math.max(160, Math.min(window.innerHeight * 0.6, window.innerHeight - top - 12))
+      })
+    }
+
+    position()
+    window.addEventListener('scroll', position, true)
+    window.addEventListener('resize', position)
+
+    return () => {
+      window.removeEventListener('scroll', position, true)
+      window.removeEventListener('resize', position)
+    }
+  }, [open, align])
+
   return (
     <div className={`fi-dropdown${className ? ` ${className}` : ''}`} ref={rootRef}>
       {trigger({ open, toggle: () => setOpen((o) => !o), close })}
-      {open && (
-        <div className="fi-menu" data-align={align} role="menu">
+      {open && place && createPortal(
+        <div className="fi-menu" data-align={align} role="menu" ref={menuRef}
+             style={{ position: 'fixed', ...place }}>
           {typeof children === 'function' ? children({ close }) : children}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
