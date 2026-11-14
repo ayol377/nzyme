@@ -304,3 +304,15 @@ div.filters > .fi-inputgroup > :nth-child(n + 4) { flex: none; }
   align-items: start;
 }
 
+/* ── Spacing between controls ─────────────────────────────────────
+   Markup ported from Bootstrap lost its spacing utilities, and JSX drops
+   the whitespace that used to sit between inline buttons, so neighbouring
+   controls touched. Buttons, button groups and dropdowns next to each other
+   get a gap; inside an input group they stay joined. */
+:is(.fi-btn, .fi-btn-group, .fi-dropdown) + :is(.fi-btn, .fi-btn-group, .fi-dropdown) { margin-left: 0.5rem; }
+.fi-inputgroup > :is(.fi-btn, .fi-btn-group, .fi-dropdown) + :is(.fi-btn, .fi-btn-group, .fi-dropdown) { margin-left: 0; }
+/* An input group that follows other content in normal flow keeps its
+   distance from it. Flex rows space their own children. */
+:not(.fi-flex, .fi-inputgroup, .fi-btn-group, .filters) > :not(label, .fi-label, .fi-inputgroup-text) + .fi-inputgroup {
+  margin-top: var(--fi-space-3);
+}
