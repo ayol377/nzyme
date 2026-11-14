@@ -8,11 +8,12 @@ export const GRID_SPACING = 24;
 export const colorsForMode = (darkMode) => {
   if (darkMode) {
     return {
-      background: "#1c1c22",
-      grid: "#2e2e38",
-      text: "#dbe3f0",
-      muted: "#8b95a7",
-      lines: "#2a3447",
+      // The IQ theme's dark card, foreground and muted tokens, so graphs sit flush on their panel.
+      background: "#1d1d20",
+      grid: "#303036",
+      text: "#f3f3f5",
+      muted: "#a8a8b0",
+      lines: "#34343a",
       root: "#22d3ee",
       internal: "#e2e8f0",
       internalLink: "#5eead4",
