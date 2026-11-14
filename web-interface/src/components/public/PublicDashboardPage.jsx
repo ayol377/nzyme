@@ -19,11 +19,30 @@ function Unavailable () {
     <div className="fi-public-empty">
       <p className="fi-public-empty-title">This dashboard is not available.</p>
       <p>
-        The link may have been revoked, or it may never have existed. Ask
-        whoever shared it for a current link.
+        The board may have been disabled or deleted, or this display may not be
+        allowed to show it. Ask an administrator for a current link.
       </p>
     </div>
   )
+}
+
+function KeyRequired () {
+  return (
+    <div className="fi-public-empty">
+      <p className="fi-public-empty-title">This screen needs a display key.</p>
+      <p>
+        Open the board with the full link from Dashboards &amp; displays, which ends
+        in <span className="fi-mono">#key=nzd_…</span>. If it does, the key may have
+        been rotated or the display deleted.
+      </p>
+    </div>
+  )
+}
+
+/* The key travels in the URL fragment, which browsers never send to a server or put in a Referer. */
+function displayKeyFromLocation () {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  return params.get('key') || ''
 }
 
 /** Pulses once per refresh so a glance says the board is still live. */
@@ -100,21 +119,32 @@ export default function PublicDashboardPage () {
   const { token } = useParams()
 
   const [dashboard, setDashboard] = useState(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(null) // null, 'key' or 'unavailable'
 
   usePageTitle(dashboard ? dashboard.title : 'Dashboard')
 
   useEffect(() => {
-    const load = () => publicDashboardService.fetchPublicDashboard(
+    const key = displayKeyFromLocation()
+    if (!key) {
+      setFailed('key')
+      return undefined
+    }
+
+    const load = () => publicDashboardService.fetchDashboard(
       token,
-      (data) => { setDashboard(data); setFailed(false) },
-      () => setFailed(true)
+      key,
+      (data) => { setDashboard(data); setFailed(null) },
+      (error) => setFailed(error.response && error.response.status === 401 ? 'key' : 'unavailable')
     )
 
     load()
     const timer = setInterval(load, REFRESH_MS)
     return () => clearInterval(timer)
   }, [token])
+
+  if (failed === 'key') {
+    return <Stage className="fi-public"><KeyRequired /></Stage>
+  }
 
   if (failed) {
     return <Stage className="fi-public"><Unavailable /></Stage>

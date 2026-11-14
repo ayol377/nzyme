@@ -1,21 +1,23 @@
 import RESTClient from '../util/RESTClient'
 
 /**
- * Public dashboards.
+ * Dashboard boards and the displays that show them.
  *
- * The read call is deliberately unauthenticated: the token in the URL is the
- * credential. Management is authenticated and only ever returns share
- * metadata, never the data a board shows.
+ * A board is read with a display key (nzd_...), never with the session: wall
+ * screens have no session, and the board endpoint accepts nothing else.
+ * Management is session-only and returns board and display metadata, never the
+ * data a board shows. A display key is returned only when it is created or
+ * rotated.
  */
 function scope (organizationId, tenantId) {
   return `?organization_id=${organizationId}&tenant_id=${tenantId}`
 }
 
 class PublicDashboardService {
-  fetchPublicDashboard (token, successCallback, errorCallback) {
-    RESTClient.get(`/public/dashboards/${token}`, {}, function (response) {
+  fetchDashboard (token, displayKey, successCallback, errorCallback) {
+    RESTClient.get(`/dashboards/${token}`, {}, function (response) {
       successCallback(response.data)
-    }, errorCallback)
+    }, errorCallback, { Authorization: 'Bearer ' + displayKey })
   }
 
   findAllShares (organizationId, tenantId, successCallback) {
@@ -51,6 +53,47 @@ class PublicDashboardService {
   deleteShare (uuid, organizationId, tenantId, successCallback) {
     RESTClient.delete(
       `/system/public-dashboards/show/${uuid}${scope(organizationId, tenantId)}`,
+      successCallback)
+  }
+
+  findAllDisplays (organizationId, tenantId, successCallback) {
+    RESTClient.get('/system/public-dashboards/displays', {
+      organization_id: organizationId, tenant_id: tenantId
+    }, function (response) {
+      successCallback(response.data)
+    })
+  }
+
+  /* Answers the display with its key, which is never returned again. */
+  createDisplay (organizationId, tenantId, name, shares, successCallback, errorCallback) {
+    RESTClient.post('/system/public-dashboards/displays', {
+      organization_id: organizationId,
+      tenant_id: tenantId,
+      name: name,
+      shares: shares
+    }, function (response) {
+      successCallback(response.data)
+    }, errorCallback)
+  }
+
+  updateDisplay (uuid, organizationId, tenantId, name, shares, successCallback, errorCallback) {
+    RESTClient.put(`/system/public-dashboards/displays/show/${uuid}${scope(organizationId, tenantId)}`, {
+      name: name,
+      shares: shares
+    }, successCallback, errorCallback)
+  }
+
+  /* Answers the display with its new key. The old key stops working. */
+  rotateDisplayKey (uuid, organizationId, tenantId, successCallback) {
+    RESTClient.post(`/system/public-dashboards/displays/show/${uuid}/key${scope(organizationId, tenantId)}`, {},
+      function (response) {
+        successCallback(response.data)
+      })
+  }
+
+  deleteDisplay (uuid, organizationId, tenantId, successCallback) {
+    RESTClient.delete(
+      `/system/public-dashboards/displays/show/${uuid}${scope(organizationId, tenantId)}`,
       successCallback)
   }
 }

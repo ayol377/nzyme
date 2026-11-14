@@ -244,15 +244,26 @@ the `load` event open and renders motion-free, so headless captures show settled
 server in demo mode (`npm run demo`, port 8080). A static host serving `build-demo/` needs to provide that path itself, otherwise
 the flag still renders motion-free but does not delay the capture.
 
-### Public dashboards
+### Dashboard boards and displays
 
-`/public/d/:token` renders a read-only, unauthenticated board — the token in the URL is the whole credential. The
-route short-circuits in `App.jsx` ahead of every auth and tenant gate. On the node, `PublicDashboardResource`
-(`/api/public/dashboards/{token}`) deliberately carries no authentication annotation, so no filter applies to it;
-it accepts nothing from the caller but the token and answers 404 alike for unknown, disabled, expired and
-deleted shares. Boards are aggregates over a fixed window; WiFi client rows (MAC addresses) are included only when
-the share was created with `include_identities`. Shares live in `public_dashboard_shares` and are managed by
-`PublicDashboardSharesResource` (`System → Public Dashboards`), which is org-admin and `@SessionOnly`.
+Read-only boards for wall screens (WiFi, traffic map globe, overview). A board (a row in `public_dashboard_shares`)
+is shown by a **display**: an identity for one screen, with a key (`nzd_…`) that cannot log in, holds no
+permissions and may show only the boards of its own tenant granted to it (`dashboard_displays`,
+`dashboard_display_shares`). Only the key's SHA-256 is stored; the key is returned once, when the display is
+created or its key rotated.
+
+A screen opens `/d/<board token>#key=<display key>`. The route short-circuits in `App.jsx` ahead of every auth and
+tenant gate; the page reads the key from the URL fragment, which browsers never send to a server or put in a
+Referer, and sends it as the bearer token. On the node, `PublicDashboardResource` (`/api/dashboards/{token}`)
+carries no `@RESTSecured` annotation on purpose: `RESTAuthenticationFilter` handles sessions and user API keys and
+must never accept a display key, and a display key opens nothing but this endpoint. A missing or invalid key is
+401; an unknown, disabled, expired or deleted board, or one not granted to the display, is an identical 404.
+Boards are aggregates over a fixed window; WiFi client rows (MAC addresses) are included only when the board was
+created with `include_identities`.
+
+Boards and displays are managed by `PublicDashboardSharesResource` (`System → Dashboards & displays`), which is
+org-admin and `@SessionOnly`. In demo mode the display "Lobby wall" may show every board:
+`/d/<token>#key=nzd_demo-lobby-wall`.
 
 ### Code generation
 

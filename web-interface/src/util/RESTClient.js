@@ -44,8 +44,9 @@ const RESTClient = {
     return stableRoot + stableUri
   },
 
-  get (uri, params, successCallback, errorCallback = undefined) {
-    axiosInstance.get(this.buildUri(uri), { params: params, headers: this.getAuthHeaders() })
+  /* headers, when given, replace the session authorization: dashboard boards send a display key instead. */
+  get (uri, params, successCallback, errorCallback = undefined, headers = undefined) {
+    axiosInstance.get(this.buildUri(uri), { params: params, headers: headers || this.getAuthHeaders() })
       .then(function (response) {
         successCallback(response)
       })

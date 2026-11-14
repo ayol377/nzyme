@@ -388,11 +388,12 @@ function App() {
   }
 
   /*
-   * Public dashboards render before every gate below: no session, no tenant
-   * selection, no shell. Their only credential is the token in the URL, and
-   * the payload they read is aggregates.
+   * Dashboard boards render before every gate below: no session, no tenant
+   * selection, no shell. A wall screen authenticates with the display key in
+   * the URL fragment (/d/<board>#key=nzd_...), and the payload it reads is
+   * aggregates.
    */
-  if (window.location.pathname.startsWith('/public/')) {
+  if (window.location.pathname.startsWith('/d/')) {
     return (
         <Router>
           <Toast />

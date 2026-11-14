@@ -32,13 +32,13 @@ function demoFlags () {
   )
 }
 
-function resolve (method, path, params, data) {
+function resolve (method, path, params, data, headers) {
   for (const [routeMethod, pattern, handler] of ROUTES) {
     if (routeMethod !== method) continue
     const match = pattern.exec(path)
     if (match) {
       try {
-        return { status: 200, data: handler(match, params || {}, data, demoFlags()) }
+        return { status: 200, data: handler(match, params || {}, data, demoFlags(), headers || {}) }
       } catch (e) {
         // Handlers signal a real HTTP status by throwing with `demoStatus`.
         return { status: e.demoStatus || 500, data: { message: e.message } }
@@ -83,7 +83,7 @@ export function demoAdapter (config) {
     try { body = JSON.parse(body) } catch (e) { /* leave as-is */ }
   }
 
-  const result = resolve(method, path, config.params, body)
+  const result = resolve(method, path, config.params, body, config.headers)
 
   return new Promise((succeed, fail) => {
     setTimeout(() => {

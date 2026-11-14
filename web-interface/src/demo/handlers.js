@@ -9,7 +9,7 @@
 
 import {
   ORGANIZATION, TENANT, USER, BRANDING, LOCATIONS, TAPS, SSIDS, BSSIDS,
-  CLIENTS, ASSETS, ALERTS, TOTALS, PUBLIC_DASHBOARDS, publicDashboardPayload,
+  CLIENTS, ASSETS, ALERTS, TOTALS, PUBLIC_DASHBOARDS, DASHBOARD_DISPLAYS, publicDashboardPayload,
   monitoredNetworkClients, publicWifiPayload, publicTrafficMapPayload,
   series, iso, minutesAgo, hoursAgo, daysAgo, NOW
 } from './world'
@@ -540,15 +540,22 @@ export const ROUTES = [
   ['GET', /^\/system\/registry\/show\//, () => ({ value: null })],
 
   /*
-   * Public dashboards.
+   * Dashboard boards.
    *
-   * The read path is deliberately unauthenticated — the token in the URL is
-   * the whole credential — and it only ever returns aggregates. A revoked
-   * share answers 404, exactly as an unknown token does, so a dead link
-   * cannot be told apart from one that never existed.
+   * Read with a display key as the bearer token, never a session. A missing
+   * or unknown key answers 401; a revoked board, or one the display may not
+   * show, answers 404 exactly as an unknown token does.
    */
-  ['GET', /^\/public\/dashboards\/([0-9a-z]{32})$/, (m) => {
-    const share = PUBLIC_DASHBOARDS.find((d) => d.token === m[1] && !d.revoked)
+  ['GET', /^\/dashboards\/([0-9a-z]{32})$/, (m, params, data, flags, headers) => {
+    const auth = headers.Authorization || headers.authorization || ''
+    const display = DASHBOARD_DISPLAYS.find((d) => auth === 'Bearer ' + d.key)
+    if (!display) {
+      const unauthorized = new Error('Display key missing or invalid.')
+      unauthorized.demoStatus = 401
+      throw unauthorized
+    }
+
+    const share = PUBLIC_DASHBOARDS.find((d) => d.token === m[1] && !d.revoked && display.tokens.includes(d.token))
     if (!share) {
       const notFound = new Error('No such public dashboard.')
       notFound.demoStatus = 404
@@ -562,11 +569,46 @@ export const ROUTES = [
     }
   }],
 
+  /* Display management. A key is answered only on create and rotate. */
+  ['GET', /^\/system\/public-dashboards\/displays$/, () => ({
+    total: DASHBOARD_DISPLAYS.length,
+    displays: DASHBOARD_DISPLAYS.map(displayResponse)
+  })],
+  ['POST', /^\/system\/public-dashboards\/displays$/, (m, params, data) => {
+    const display = {
+      uuid: `d15p1a70-0000-4000-8000-${String(DASHBOARD_DISPLAYS.length + 1).padStart(12, '0')}`,
+      name: data.name,
+      key: `nzd_demo-${Date.now().toString(36)}`,
+      tokens: shareTokensOf(data.shares),
+      key_created_at: new Date(),
+      last_used_at: null,
+      created_at: new Date()
+    }
+    DASHBOARD_DISPLAYS.push(display)
+    return { display: displayResponse(display), key: display.key }
+  }],
+  ['PUT', /^\/system\/public-dashboards\/displays\/show\/([0-9a-z-]+)$/, (m, params, data) => {
+    const display = DASHBOARD_DISPLAYS.find((d) => d.uuid === m[1])
+    display.name = data.name
+    display.tokens = shareTokensOf(data.shares)
+    return displayResponse(display)
+  }],
+  ['POST', /^\/system\/public-dashboards\/displays\/show\/([0-9a-z-]+)\/key$/, (m) => {
+    const display = DASHBOARD_DISPLAYS.find((d) => d.uuid === m[1])
+    display.key = `nzd_demo-${Date.now().toString(36)}`
+    display.key_created_at = new Date()
+    return { display: displayResponse(display), key: display.key }
+  }],
+  ['DELETE', /^\/system\/public-dashboards\/displays\/show\/([0-9a-z-]+)$/, (m) => {
+    DASHBOARD_DISPLAYS.splice(DASHBOARD_DISPLAYS.findIndex((d) => d.uuid === m[1]), 1)
+    return {}
+  }],
+
   /* Share management — authenticated, and never exposes dashboard data. */
   ['GET', /^\/system\/public-dashboards$/, () => ({
     total: PUBLIC_DASHBOARDS.length,
     shares: PUBLIC_DASHBOARDS.map((d, i) => ({
-      uuid: `b2c3d4e5-${String(3000 + i)}-4000-8000-${String(300000000000 + i)}`,
+      uuid: shareUuid(i),
       share_token: d.token,
       dashboard_type: d.dashboard_type || 'OVERVIEW',
       title: d.title,
@@ -580,6 +622,25 @@ export const ROUTES = [
     }))
   })]
 ]
+
+function shareUuid (i) {
+  return `b2c3d4e5-${String(3000 + i)}-4000-8000-${String(300000000000 + i)}`
+}
+
+function shareTokensOf (uuids) {
+  return PUBLIC_DASHBOARDS.filter((d, i) => (uuids || []).includes(shareUuid(i))).map((d) => d.token)
+}
+
+function displayResponse (d) {
+  return {
+    uuid: d.uuid,
+    name: d.name,
+    shares: PUBLIC_DASHBOARDS.map((s, i) => [s, i]).filter(([s]) => d.tokens.includes(s.token)).map(([, i]) => shareUuid(i)),
+    key_created_at: iso(d.key_created_at),
+    last_used_at: d.last_used_at ? iso(d.last_used_at) : null,
+    created_at: iso(d.created_at)
+  }
+}
 
 function clientResponse (c) {
   return {

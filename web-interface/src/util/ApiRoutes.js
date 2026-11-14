@@ -457,7 +457,7 @@ const ApiRoutes = {
   /* Unauthenticated. The token in the path is the whole credential, so
      these pages render outside the shell and never touch the session. */
   PUBLIC: {
-    DASHBOARD: (token) => `/public/d/${token}`
+    DASHBOARD: (token) => `/d/${token}`
   },
   ALERTS: {
     INDEX: '/alerts/overview',

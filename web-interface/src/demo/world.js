@@ -290,12 +290,12 @@ export const TOTALS = {
   alerts_active: ALERTS.filter((a) => !a.is_resolved).length
 }
 
-/* ── Public dashboards ───────────────────────────────────────────────────
+/* ── Dashboard boards and displays ───────────────────────────────────────
  *
- * A share is a long random token that stands in for a credential: anyone
- * holding the link sees the dashboard. What it exposes is deliberately
- * narrow — counts, health and trends. No MACs, no client identities, no
- * per-device rows ever cross this boundary.
+ * A board is named by a long random token, and shown by a display whose key
+ * travels in the link's fragment: /d/<token>#key=<key>. What a board exposes
+ * is deliberately narrow — counts, health and trends. No MACs, no client
+ * identities, no per-device rows unless a board includes identities.
  */
 
 export const PUBLIC_DASHBOARDS = [
@@ -357,6 +357,20 @@ export const PUBLIC_DASHBOARDS = [
     last_viewed_at: daysAgo(61),
     view_count: 412,
     revoked: true
+  }
+]
+
+/* One display allowed to show every board, with a fixed key so demo links are stable:
+   /d/<token>#key=nzd_demo-lobby-wall */
+export const DASHBOARD_DISPLAYS = [
+  {
+    uuid: 'd15p1a70-0000-4000-8000-000000000001',
+    name: 'Lobby wall',
+    key: 'nzd_demo-lobby-wall',
+    tokens: PUBLIC_DASHBOARDS.map((d) => d.token),
+    key_created_at: daysAgo(2),
+    last_used_at: minutesAgo(1),
+    created_at: daysAgo(2)
   }
 ]
 

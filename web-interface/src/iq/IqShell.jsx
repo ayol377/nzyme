@@ -168,7 +168,7 @@ function areas (user) {
         { href: ApiRoutes.SYSTEM.HEALTH.INDEX, label: 'Health console', icon: Stethoscope, show: superadmin },
         { href: ApiRoutes.SYSTEM.MONITORING.INDEX, label: 'Monitoring and metrics', icon: HeartPulse, show: superadmin },
         { href: ApiRoutes.SYSTEM.CRYPTO.INDEX, label: 'Keys and certificates', icon: KeyRound, show: superadmin },
-        { href: ApiRoutes.SYSTEM.PUBLIC_DASHBOARDS, label: 'Public dashboards', icon: Share2, show: superadmin },
+        { href: ApiRoutes.SYSTEM.PUBLIC_DASHBOARDS, label: 'Dashboards & displays', icon: Share2, show: superadmin },
         { href: ApiRoutes.SYSTEM.LOOKANDFEEL, label: 'Look and feel', icon: Paintbrush, show: superadmin },
         { href: ApiRoutes.SYSTEM.SUBSYSTEMS, label: 'Subsystems', icon: Boxes, show: superadmin },
         { href: ApiRoutes.SYSTEM.VERSION, label: 'Version', icon: Tag, show: superadmin }
