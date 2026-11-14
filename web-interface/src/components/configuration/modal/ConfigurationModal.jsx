@@ -138,8 +138,13 @@ function ConfigurationModal (props) {
     return <span className="fi-text-muted" title={disabledTitle ? disabledTitle : "Value cannot be edited."}>Edit</span>
   }
 
+  // After a successful save, every way out (the close button, ×, Escape, the scrim) reloads the page's values.
   const close = () => {
-    resetOnCancel()
+    if (formSubmittedSuccessfully) {
+      resetOnFinish()
+    } else {
+      resetOnCancel()
+    }
     setOpen(false)
   }
 
@@ -164,7 +169,7 @@ function ConfigurationModal (props) {
                            disabled={formDisabled}
                            submitting={formSubmitting}
                            submittedSuccessfully={formSubmittedSuccessfully}
-                           onFinishedClick={() => { resetOnFinish(); setOpen(false) }} />
+                           />
                      </React.Fragment>
                    }>
                             <InputLabel config={props.config} />

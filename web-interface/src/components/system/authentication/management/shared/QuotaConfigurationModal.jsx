@@ -44,7 +44,11 @@ export default function QuotaConfigurationModal(props) {
     return quotaDisabled || (value != null && value >= 0);
   }
 
+  // After a successful save, every way out (the close button, ×, Escape, the scrim) reloads the page's values.
   const close = () => {
+    if (submittedSuccessfully) {
+      onFinish();
+    }
     setOpen(false);
     setSubmittedSuccessfully(false);
     setErrorMessage(null);
@@ -69,7 +73,7 @@ export default function QuotaConfigurationModal(props) {
                  }
 
                  <QuotaConfigurationModalSubmitButton onClick={onSaved}
-                                                      onFinishedClick={() => { onFinish(); close(); }}
+                                                      onFinishedClick={close}
                                                       disabled={!formReady}
                                                       submittedSuccessfully={submittedSuccessfully}
                                                       submitting={isSubmitting} />
