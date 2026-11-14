@@ -212,9 +212,6 @@
     "description" : "Who talks to whom on the Ethernet network, aggregated from TCP and UDP sessions at request time. Session endpoints are grouped into nodes: internal ones (site-local addresses) by address, network or tap, external ones by address, autonomous system or country. Sessions to multicast, broadcast and loopback addresses are not part of the topology. All endpoints take the filters of the TCP/UDP sessions list, a scope, optional nodes to narrow the selection to and nodes to exclude. Traffic that several of the selected taps recorded is counted once: per pair of addresses and port, the tap that saw the most is used. Grouped by tap and in geo flows, every tap keeps what it recorded.",
     "name" : "Topology"
   }, {
-    "description" : "802.1Q VLAN tags that taps recorded on Ethernet traffic. L4 sessions and ARP packets carry the VLAN they were seen on, so traffic can be broken down by VLAN.",
-    "name" : "VLANs"
-  }, {
     "description" : "WireGuard and OpenVPN tunnels that Nzyme taps observed on the network, including the tunnel endpoints, the transport, whether the handshake was observed and the tunneled bytes. Each tunnel is tracked over its lifetime across all underlying TCP sessions or UDP conversations between the same endpoints.",
     "externalDocs" : {
       "description" : "VPN tunnels in the Nzyme documentation",
@@ -26396,63 +26393,6 @@
         "tags" : [ "Topology" ]
       }
     },
-    "/api/ethernet/vlans" : {
-      "get" : {
-        "description" : "Returns one entry per VLAN ID seen on L4 sessions in the time range, with the session count, total bytes, number of distinct internal source addresses, number of distinct external destinations, and the first and last time it was seen. Untagged traffic is reported as an entry without a VLAN ID. The response also states whether any tagged traffic was seen at all.",
-        "operationId" : "findVlans",
-        "parameters" : [ {
-          "description" : "Organization UUID.",
-          "in" : "query",
-          "name" : "organization_id",
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "description" : "Tenant UUID.",
-          "in" : "query",
-          "name" : "tenant_id",
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "description" : "Time range selector. Accepts the same format as the web interface time range picker.",
-          "in" : "query",
-          "name" : "time_range",
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.",
-          "in" : "query",
-          "name" : "taps",
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/VlanListResponse"
-                }
-              }
-            },
-            "description" : "VLANs found."
-          },
-          "404" : {
-            "content" : {
-              "application/json" : { }
-            },
-            "description" : "Organization or tenant not found, or not accessible by the calling user."
-          }
-        },
-        "summary" : "List observed VLANs",
-        "tags" : [ "VLANs" ]
-      }
-    },
     "/api/ethernet/vpn/organization/{organization_id}/tenant/{tenant_id}/configuration" : {
       "get" : {
         "description" : "Returns the VPN connection settings of the tenant. Requires the ethernet_monitoring_manage feature permission.",
@@ -52475,61 +52415,6 @@
           },
           "version" : {
             "type" : "string"
-          }
-        }
-      },
-      "VlanDetailsResponse" : {
-        "type" : "object",
-        "properties" : {
-          "bytes_total" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "external_destinations" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "first_seen" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "internal_addresses" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "last_seen" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "session_count" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "vlan_id" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "VlanListResponse" : {
-        "type" : "object",
-        "properties" : {
-          "bytes_total" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "tagged_traffic_seen" : {
-            "type" : "boolean"
-          },
-          "total" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "vlans" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/VlanDetailsResponse"
-            }
           }
         }
       },
