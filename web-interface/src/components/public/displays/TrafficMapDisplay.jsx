@@ -1,5 +1,5 @@
 /* global window */
-import React, { Suspense, useEffect, useState } from 'react'
+import React, { Suspense, useEffect, useRef, useState } from 'react'
 import numeral from 'numeral'
 
 import { countryName } from '../../../util/CountryNames'
@@ -17,34 +17,41 @@ function dominantOut (row) {
   return (row.bytes_out || 0) > (row.bytes_in || 0)
 }
 
-/** The globe fills the board, so it follows the window's height. */
-function useWindowHeight () {
-  const [height, setHeight] = useState(() => window.innerHeight)
+/** The height the globe's cell gives it, which the layout decides. */
+function useCellHeight () {
+  const ref = useRef(null)
+  const [height, setHeight] = useState(0)
   useEffect(() => {
-    const onResize = () => setHeight(window.innerHeight)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    const el = ref.current
+    if (!el) return undefined
+    const measure = () => setHeight(Math.floor(el.clientHeight))
+    measure()
+    const observer = new window.ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
-  return height
+  return [ref, height]
 }
 
 /**
- * Traffic board.
+ * Traffic board globe.
  *
- * The globe is the ground rather than a panel on it: it fills the board,
- * turns slowly, and the figures and rankings float over it. It is drawn only
- * from the board's own payload (sites with their coordinates, per-country
- * totals), never from an authenticated endpoint. The payload has no per-site
- * breakdown, so each site's arcs are shaped by the country's total and carry
- * no hover label of their own; a country's dot shows its totals.
+ * The board is three columns at wall sizes: the figures on the left, the
+ * globe in the middle at the full height, the rankings on the right, so no
+ * panel ever covers the sphere (see wall.css). The globe turns slowly. It is
+ * drawn only from the board's own payload (sites with their coordinates,
+ * per-country totals), never from an authenticated endpoint. The payload has
+ * no per-site breakdown, so each site's arcs are shaped by the country's
+ * total and carry no hover label of their own; a country's dot shows its
+ * totals.
  */
 export default function TrafficMapDisplay ({ data }) {
-  const height = useWindowHeight()
+  const [ref, height] = useCellHeight()
   const globe = trafficGlobe({ sites: data.sites, countries: data.countries })
 
   return (
-    <React.Fragment>
-      <div className="fi-wall-mapground">
+    <div className="fi-mapwall-globe" ref={ref}>
+      {height > 0 && (
         <Suspense fallback={null}>
           <ConnectionGlobe origins={globe.origins}
                            points={globe.points}
@@ -56,14 +63,12 @@ export default function TrafficMapDisplay ({ data }) {
                            controls={false}
                            flowLabels={false} />
         </Suspense>
-      </div>
-
-      <div className="fi-wall-mapscrim" />
-    </React.Fragment>
+      )}
+    </div>
   )
 }
 
-/** The figures and rankings that float over the map. */
+/** The figures (left column) and rankings (right column) beside the globe. */
 export function TrafficMapOverlay ({ data }) {
   const countries = data.countries || []
   const asns = data.asns || []

@@ -150,10 +150,72 @@
 
 /* ── Traffic board ──────────────────────────────────────────────── */
 
-.fi-wall-overlay { padding: 2.4vh 1.8vw; gap: 1.6vh 1.2vw; }
-.fi-wall-mapscrim { opacity: 0.45; }
+/* Three columns at wall sizes: the figures stacked on the left, the globe
+   in the middle at the full height, the rankings on the right. No panel
+   covers the globe. The side columns are sized so eight ranking rows stay
+   readable; the globe takes the rest and stays centred in it. */
+.fi-wall--map { padding: 2.4vh 1.8vw; }
 
-.fi-wall-figures { padding: 2vh 1.4vw; gap: 2vh 1.4vw; }
+.fi-mapwall {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(15rem, 19vw) minmax(0, 1fr) minmax(22rem, 27vw);
+  grid-template-areas: "figures globe ranks";
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.2vw;
+}
+
+.fi-mapwall-globe {
+  grid-area: globe;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fi-mapwall .fi-wall-figures {
+  grid-area: figures;
+  grid-column: auto;
+  grid-row: auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 2vh;
+  padding: 2.4vh 1.4vw;
+}
+
+.fi-mapwall .fi-wall-ranks {
+  grid-area: ranks;
+  grid-column: auto;
+  grid-row: auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vw;
+  min-height: 0;
+}
+.fi-mapwall .fi-wall-ranks > .fi-wall-panel { flex: 1 1 0; min-height: 0; }
+
+/* Narrow or portrait: one column, the globe first at a fixed share of the
+   window, then the figures, then the rankings, and the board scrolls. */
+@media (max-width: 1100px), (orientation: portrait) {
+  .fi-wall--map { overflow-y: auto; }
+  .fi-mapwall {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "globe" "figures" "ranks";
+    grid-template-rows: auto;
+    gap: 2vh;
+  }
+  .fi-mapwall-globe { height: min(70vh, 100vw); }
+  .fi-mapwall .fi-wall-figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fi-mapwall .fi-wall-ranks > .fi-wall-panel { flex: none; }
+}
+
 .fi-wall-figure-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

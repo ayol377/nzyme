@@ -99,16 +99,16 @@ function Wall ({ dashboard, children }) {
   )
 }
 
-/** The traffic board, where the map is the ground and everything floats. */
+/** The traffic board: the globe between the figures and the rankings. */
 function MapWall ({ dashboard }) {
   const beat = useBeat(dashboard.generated_at)
 
   return (
     <div className="fi-wall fi-wall--map">
-      <TrafficMapDisplay data={dashboard.data} />
+      <Head dashboard={dashboard} beat={beat} />
 
-      <div className="fi-wall-overlay">
-        <Head dashboard={dashboard} beat={beat} />
+      <div className="fi-mapwall">
+        <TrafficMapDisplay data={dashboard.data} />
         <TrafficMapOverlay data={dashboard.data} />
       </div>
     </div>

@@ -686,52 +686,8 @@
   min-height: 0;
 }
 
-/* Traffic board: map as ground, panels floating over it ------------------- */
-
-.fi-wall--map { padding: 0; }
-
-.fi-wall-mapground {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-
-/* Stops the map competing with the type sitting on top of it. */
-.fi-wall-mapscrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to right, var(--fi-bg) 0%, transparent 30%, transparent 70%, var(--fi-bg) 100%),
-    linear-gradient(to bottom, var(--fi-bg) 0%, transparent 18%);
-  opacity: 0.55;
-}
-
-.fi-wall-overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  gap: 1.4vh 1.2vw;
-  padding: 2vh 1.6vw;
-  pointer-events: none;
-}
-
-.fi-wall-overlay > * { pointer-events: auto; }
-
-.fi-wall-overlay .fi-wall-head {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-/* Row 2 is left empty so the middle of the map stays clear. */
+/* Traffic board: figures, globe and rankings side by side. The columns are
+   laid out in src/iq/wall.css. ---------------------------------------------- */
 
 .fi-wall-figures {
   grid-column: 1;
