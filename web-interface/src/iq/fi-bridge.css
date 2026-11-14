@@ -1,0 +1,260 @@
+/* fi-* restated in IQ tokens.
+
+   Most screens are still written in the LS · Future Industry vocabulary
+   (fi-card, fi-btn, fi-table, fi-row, ...). Rather than edit each one, this
+   layer points that vocabulary at the IQ theme so every screen takes IQ's
+   look: flat panels one surface step above the page, no borders, shadows,
+   gradients or blur, 4px corners, borderless filled fields, no text under
+   12px, blue only for the current place, links and the primary action.
+
+   It loads in the `nzyme` cascade layer, above the legacy fi-* layer and
+   below Tailwind's utilities (see iq.css). Rules here only need to beat the
+   legacy rule they replace; specificity is matched, never raised with
+   !important. A screen converted to IQ parts stops needing these. */
+
+/* ── Tokens ─────────────────────────────────────────────────────
+   Every legacy rule reads these, so re-pointing them carries most of
+   the change, in both IQ themes. */
+:root {
+  --fi-bg: var(--background);
+  --fi-bg-raised: var(--card);
+  --fi-panel-solid: var(--card);
+  --fi-line: var(--border);
+
+  --fi-glass: var(--card);
+  --fi-glass-edge: transparent;
+  --fi-glass-highlight: 0 0 0 0 transparent;
+  --fi-sheen: var(--muted);
+  --fi-sheen-hover: color-mix(in oklab, var(--muted), var(--foreground) 8%);
+  --fi-ambient-1: transparent;
+  --fi-ambient-2: transparent;
+
+  --fi-text: var(--foreground);
+  --fi-text-dim: var(--muted-foreground);
+  --fi-text-faint: var(--faint);
+
+  /* The active control: IQ marks the current place in blue. */
+  --fi-light-pill: var(--primary);
+  --fi-light-pill-ink: var(--primary-foreground);
+
+  --fi-ok: var(--success);
+  --fi-warn: var(--warning);
+  --fi-danger: var(--destructive);
+
+  --fi-radius: var(--radius);
+  --fi-radius-pill: var(--radius);
+
+  --fi-font: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --fi-font-num: "Big Shoulders Display Variable", "Atkinson Hyperlegible Next Variable", ui-sans-serif, sans-serif;
+  --fi-font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+
+  /* No text under 12px; body text is 14px, as in the IQ apps. */
+  --fi-text-2xs: 12px;
+  --fi-text-xs: 12px;
+  --fi-text-sm: 13px;
+  --fi-text-md: 14px;
+  --fi-text-title: 24px;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--fi-font);
+}
+
+/* ── Scene and page ───────────────────────────────────────────── */
+.fi-scene::before { content: none; }
+.fi-page { padding: 0; max-width: none; }
+.fi-page[data-narrow='true'] { max-width: 1180px; margin: 0 auto; }
+
+h1 { font-size: 24px; font-weight: 600; letter-spacing: 0; }
+h2 { font-size: 18px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+h4 { font-size: 15px; font-weight: 600; }
+h5, h6 { font-weight: 600; }
+
+/* ── Panels: flat, one surface step up ────────────────────────── */
+.fi-panel,
+.fi-card {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Section titles keep their tick, in IQ's neutral faint rather than red. */
+.fi-title::before,
+.fi-card-title::before,
+.fi-section-title::before { background: var(--faint); height: 0.75rem; }
+.fi-title,
+.fi-card-title,
+.fi-section-title { font-size: 14px; font-weight: 600; }
+
+.fi-card-number { font-weight: 600; letter-spacing: 0; }
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+.fi-btn {
+  border-radius: var(--radius);
+  font-weight: 500;
+  font-size: 14px;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  justify-content: center;
+  transition: background-color 0.15s, color 0.15s;
+}
+.fi-btn[data-variant='light'],
+.fi-btn-light {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+.fi-btn[data-variant='light']:hover,
+.fi-btn-light:hover { background: color-mix(in oklab, var(--primary), black 12%); }
+/* IQ's outline button: a solid raised surface, no edge. */
+.fi-btn[data-variant='ghost'],
+.fi-btn-ghost {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 0;
+  box-shadow: none;
+}
+.fi-btn[data-variant='ghost']:hover,
+.fi-btn-ghost:hover { background: var(--fi-sheen-hover); color: var(--foreground); }
+.fi-btn[data-variant='text'],
+.fi-btn-text { padding: 0 0.25rem; color: var(--muted-foreground); }
+.fi-btn-link { color: var(--link); padding: 0 0.25rem; }
+.fi-btn-danger,
+.fi-btn[data-variant='danger'] {
+  background: color-mix(in oklab, var(--destructive) 16%, transparent);
+  color: var(--destructive);
+  border: 0;
+}
+.fi-btn-ok,
+.fi-btn-warn { border: 0; }
+.fi-btn-sm { min-height: 1.75rem; padding: 0 0.5rem; font-size: 13px; }
+.fi-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.fi-inputgroup > .fi-btn:not(:last-child) { border-right: 0; }
+
+/* ── Fields: no edge, a faint fill, focus draws the ring ──────── */
+.fi-input, .fi-select, .fi-textarea {
+  background-color: var(--field);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 14px;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+}
+.fi-textarea { padding: 0.5rem 0.625rem; }
+.fi-input:hover, .fi-select:hover, .fi-textarea:hover { border-color: transparent; }
+.fi-input:focus, .fi-select:focus, .fi-textarea:focus {
+  background-color: var(--field);
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
+}
+.fi-input[data-invalid='true'], .fi-select[data-invalid='true'], .fi-textarea[data-invalid='true'] {
+  border-color: var(--destructive);
+}
+.fi-select option { background: var(--popover); color: var(--popover-foreground); }
+.fi-inputgroup-text { background: var(--muted); border: 0; }
+.fi-inputgroup > .fi-input:not(:last-child),
+.fi-inputgroup > .fi-select:not(:last-child) { border-right-color: transparent; }
+
+/* A checkbox is a control nothing else shows: it keeps its --input edge. */
+input.fi-checkbox { border-color: var(--input); border-radius: calc(var(--radius) - 2px); }
+input.fi-checkbox:hover { border-color: var(--foreground); }
+
+.fi-label,
+.fi-col-form-label { font-size: 13px; color: var(--muted-foreground); font-weight: 500; }
+.fi-help, .fi-inline-help { color: var(--muted-foreground); }
+
+/* ── Notes (callouts) ─────────────────────────────────────────── */
+.fi-note {
+  background: var(--muted);
+  border: 0;
+  border-left: 3px solid var(--faint);
+  border-radius: var(--radius);
+  box-shadow: none;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.fi-note-info, .fi-note-primary { border-left-color: var(--info); }
+.fi-note a { color: var(--link); }
+
+/* ── Badges: chips, 2px corners ───────────────────────────────── */
+.fi-badge { border-radius: calc(var(--radius) - 2px); font-size: 12px; padding: 2px 6px; }
+.fi-badge-critical { box-shadow: none; }
+
+/* ── Breadcrumbs ──────────────────────────────────────────────── */
+.fi-breadcrumb { font-family: var(--fi-font); font-size: 13px; color: var(--muted-foreground); }
+.fi-breadcrumb-item a { color: var(--muted-foreground); }
+.fi-breadcrumb-item a:hover { color: var(--foreground); }
+.fi-breadcrumb-item.fi-active,
+.fi-breadcrumb-item.active { color: var(--foreground); }
+.fi-breadcrumb-item + .fi-breadcrumb-item::before { color: var(--faint); opacity: 1; }
+
+/* ── Tables ───────────────────────────────────────────────────── */
+.fi-table { font-size: 14px; }
+.fi-table th {
+  font-family: var(--fi-font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  padding: 0 0.75rem 0.5rem;
+}
+.fi-table td {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border);
+  color: var(--foreground);
+}
+.fi-table tbody tr:hover td { background: color-mix(in oklab, var(--muted) 50%, transparent); }
+.fi-table-span-heading td, td.fi-table-span-heading { background: var(--muted); }
+
+/* ── Tabs: the selected one is a surface step lighter ─────────── */
+.fi-tabs-nav .fi-tab-link { color: var(--muted-foreground); font-size: 14px; }
+.fi-tabs-nav .fi-tab-link.fi-active,
+.fi-tab-link.active { color: var(--foreground); }
+
+/* ── Pagination and lists ─────────────────────────────────────── */
+.fi-page-link { border-radius: var(--radius); }
+.fi-list-item { color: var(--foreground); }
+
+/* ── Accordions and dialogs: flat surfaces ────────────────────── */
+.fi-accordion-item { background: var(--card); border: 0; box-shadow: none; }
+.fi-dialog { background: rgb(0 0 0 / 0.5); backdrop-filter: none; }
+.fi-dialog-content {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 0;
+  border-radius: calc(var(--radius) + 2px);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* ── Text utilities ───────────────────────────────────────────── */
+.fi-text-muted { color: var(--muted-foreground); }
+.fi-text-faint { color: var(--faint); }
+.fi-text-ok { color: var(--success); }
+.fi-text-warn { color: var(--warning); }
+.fi-text-danger { color: var(--destructive); }
+
+a { color: var(--link); }
+a:hover { color: var(--link); }
+
+/* ── Section menus: a row of tabs ─────────────────────────────── */
+/* fi-shell.css's sidebar list (.fi-nav) turned the shared section menu
+   (ul.fi-nav.fi-tabs-nav) into a column. */
+.fi-tabs-nav { flex-direction: row; gap: var(--fi-space-4); }
+
+/* ── IQ parts among legacy element rules ──────────────────────────
+   The legacy layer sets margins and colours on bare elements (h1, p, a,
+   ...). IQ parts are styled by utilities, which win where they say
+   something; where they say nothing, these put the browser's defaults
+   back so the legacy rules do not leak in. */
+header.\@container h1,
+[data-slot] :is(h1, h2, h3, h4, h5, h6, p, dl, dd) { margin: 0; }
+[data-slot] a { color: inherit; }

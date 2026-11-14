@@ -1,0 +1,35 @@
+/* The web interface's one stylesheet entry. Imported once, from the entry
+   points (src/index.jsx, src/demo-index.jsx).
+
+   The IQ theme (IQSOC's component library, resolved through the `@` alias,
+   see vite.config.js) is the token source. The older LS · Future Industry
+   stylesheets still style most screens through their fi-* classes; they load
+   into the `legacy` cascade layer, and fi-bridge.css re-points those classes
+   at IQ tokens in the `nzyme` layer above it.
+
+   Layer order, lowest first:
+     theme, base   Tailwind's tokens and preflight (from the IQ theme)
+     legacy        the fi-* design system and its application layers
+     nzyme         fi-bridge.css: fi-* restated in IQ tokens
+     components,   Tailwind's component classes and utilities, which the IQ
+     utilities     library is written in, so IQ parts win over every fi-* rule
+
+   Keep the legacy imports in this order: later files read earlier tokens. */
+@layer theme, base, legacy, nzyme, components, utilities;
+
+@import "@/theme.css";
+
+@import "../ds/tokens/tokens.css" layer(legacy);
+@import "../ds-ext/fi-ext.css" layer(legacy);
+@import "../ds-ext/fi-layout.css" layer(legacy);
+@import "../ds-ext/fi-components.css" layer(legacy);
+@import "../ds-ext/fi-app.css" layer(legacy);
+@import "../ds-ext/fi-shell.css" layer(legacy);
+@import "../ds-ext/fi-vendor.css" layer(legacy);
+
+@import "./fi-bridge.css" layer(nzyme);
+
+/* The IQ theme scans the library for Tailwind classes; nzyme's own IQ code
+   lives here. The rest of src/ uses fi-* classes only and is not scanned, so
+   no stray word in a legacy screen turns into a utility. */
+@source "./";
