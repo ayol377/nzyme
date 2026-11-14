@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React, {useState} from "react";
 import TimeRangeSelector from "./timerange/TimeRangeSelector";
 import AppliedTimeRange from "./timerange/AppliedTimeRange";
@@ -22,6 +23,7 @@ function CardTitleWithControls(props) {
   const fixedAppliedTimeRange = props.fixedAppliedTimeRange;
 
   const doNotPersistTimeRange = props.doNotPersistTimeRange || false;
+  const timeRangeGranularity = props.timeRangeGranularity;
 
   const [timeRangeDialogOpened, setTimeRangeDialogOpened] = useState(false);
 
@@ -92,9 +94,9 @@ function CardTitleWithControls(props) {
     }
 
     return (
-      <a href={internalLink} className="fi-cardhead-action" title="Navigate">
+      <Link to={internalLink} className="fi-cardhead-action" title="Navigate">
         <i className="fa-solid fa-diamond-turn-right"></i>
-      </a>
+      </Link>
     )
   }
 
@@ -124,6 +126,7 @@ function CardTitleWithControls(props) {
         <TimeRangeSelector timeRange={timeRange}
                            setTimeRange={setTimeRange}
                            urlKey={urlKey}
+                           granularity={timeRangeGranularity}
                            doNotPersistTimeRange={doNotPersistTimeRange} />
       </div>
     );

@@ -1,5 +1,5 @@
 import React from 'react';
-import {Navigate} from "react-router-dom";
+import {Link, Navigate} from "react-router-dom";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import UavService from "../../../services/UavService";
 import Routes from "../../../util/ApiRoutes";
@@ -37,7 +37,7 @@ export default function CreateCustomTypePage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">UAVs</li>
-                <li className="fi-breadcrumb-item"><a href={Routes.UAV.TYPES.INDEX}>Types</a></li>
+                <li className="fi-breadcrumb-item"><Link to={Routes.UAV.TYPES.INDEX}>Types</Link></li>
                 <li className="fi-breadcrumb-item">Custom Types</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Create</li>
               </ol>
@@ -45,9 +45,9 @@ export default function CreateCustomTypePage() {
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-ghost fi-float-end" href={Routes.UAV.TYPES.INDEX}>
+            <Link className="fi-btn fi-btn-ghost fi-float-end" to={Routes.UAV.TYPES.INDEX}>
               Back
-            </a>
+            </Link>
           </div>
         </div>
 

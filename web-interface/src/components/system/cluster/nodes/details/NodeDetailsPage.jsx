@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import ClusterService from "../../../../../services/ClusterService";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
 import NodeInactiveWarning from "./NodeInactiveWarning";
@@ -62,14 +62,14 @@ function NodeDetailsPage() {
           <div className="fi-col-10">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CLUSTER.INDEX}>Nodes</a></li>
+                <li className="fi-breadcrumb-item"><Link to={Routes.SYSTEM.CLUSTER.INDEX}>Nodes</Link></li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{node.name}</li>
               </ol>
             </nav>
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CLUSTER.INDEX}>Back</a>
+            <Link className="fi-btn fi-btn-light fi-float-end" to={Routes.SYSTEM.CLUSTER.INDEX}>Back</Link>
           </div>
 
           <div className="fi-col-12">
@@ -109,7 +109,7 @@ function NodeDetailsPage() {
                       </span>
                     </span>
                   </dd>
-                  <dt>nzyme Version</dt>
+                  <dt>Nzyme Version</dt>
                   <dd>{node.version}</dd>
                 </dl>
               </div>
@@ -125,7 +125,7 @@ function NodeDetailsPage() {
                   <dd>{node.os_information}</dd>
                   <dt>Maximum CPU Threads</dt>
                   <dd>{node.cpu_thread_count}</dd>
-                  <dt>Drift From nzyme Clock</dt>
+                  <dt>Drift From Nzyme Clock</dt>
                   <dd>{numeral(node.clock_drift_ms).format("0,0")} ms</dd>
                 </dl>
               </div>
@@ -235,22 +235,6 @@ function NodeDetailsPage() {
                 </div>
               </div>
             </div>
-
-            <div className="fi-row fi-mt-3">
-              <div className="fi-col-12">
-                <div className="fi-card">
-                  <div className="fi-card-body">
-                    <h3>Metrics</h3>
-
-                    <h4>Timers</h4>
-                    <NodeTimers timers={node.metrics_timers} />
-
-                    <h4>Gauges</h4>
-                    <NodeGauges gauges={node.metrics_gauges} />
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           <div className="fi-col-6">
@@ -268,6 +252,22 @@ function NodeDetailsPage() {
                     <button className="fi-btn fi-btn-danger" onClick={deleteNode} disabled={node.deleted}>Delete Node</button>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <h3>Metrics</h3>
+
+                <h4>Timers</h4>
+                <NodeTimers timers={node.metrics_timers} />
+
+                <h4>Gauges</h4>
+                <NodeGauges gauges={node.metrics_gauges} />
               </div>
             </div>
           </div>

@@ -75,6 +75,18 @@
 .fi-ps-0 { padding-left: 0 !important; }
 .fi-ps-3 { padding-left: var(--fi-space-4); }
 .fi-m-0 { margin: 0 !important; }
+.fi-ms-2 { margin-left: var(--fi-space-2); }
+.fi-ms-3 { margin-left: var(--fi-space-4); }
+.fi-me-2 { margin-right: var(--fi-space-2); }
+.fi-me-3 { margin-right: var(--fi-space-4); }
+.fi-me-4 { margin-right: var(--fi-space-5); }
+.fi-mx-1 { margin-left: var(--fi-space-1); margin-right: var(--fi-space-1); }
+.fi-ms-auto { margin-left: auto; }
+.fi-me-auto { margin-right: auto; }
+.fi-p-2 { padding: var(--fi-space-2); }
+.fi-p-3 { padding: var(--fi-space-4); }
+.fi-py-2 { padding-top: var(--fi-space-2); padding-bottom: var(--fi-space-2); }
+.fi-pe-4 { padding-right: var(--fi-space-5); }
 
 /* ── Flex helpers ───────────────────────────────────────────── */
 
@@ -97,6 +109,17 @@
 .fi-block { display: block; }
 .fi-hidden { display: none; }
 .fi-gap-0 { gap: 0; }
+.fi-flex-wrap { flex-wrap: wrap; }
+.fi-inline-flex { display: inline-flex; }
+.fi-inline-block { display: inline-block; }
+.fi-flex-grow { flex-grow: 1; }
+.fi-justify-end { justify-content: flex-end; }
+.fi-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi-align-baseline { vertical-align: baseline; }
+.fi-list-plain { list-style: none; padding-left: 0; }
+.fi-rounded { border-radius: var(--fi-radius); }
+.fi-border { border: 1px solid var(--fi-line); }
+.fi-border-end { border-right: 1px solid var(--fi-line); }
 
 /* ── Text ───────────────────────────────────────────────────── */
 

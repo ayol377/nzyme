@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from "react";
 import ApiRoutes from "../../../../util/ApiRoutes";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import Dot11Service from "../../../../services/Dot11Service";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import {toast} from "react-toastify";
@@ -83,9 +83,9 @@ function CustomBanditDetailsPage() {
           <div className="fi-col-7">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Bandits</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Bandits</Link></li>
                 <li className="fi-breadcrumb-item">Custom</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{bandit.name}</li>
               </ol>
@@ -94,9 +94,9 @@ function CustomBanditDetailsPage() {
 
           <div className="fi-col-5">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Back</a>{' '}
+              <Link className="fi-btn fi-btn-ghost" to={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Back</Link>{' '}
               <a className="fi-btn fi-btn-danger" href="" onClick={onDelete}>Delete</a>{' '}
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.BANDITS.EDIT(bandit.id)}>Edit</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.DOT11.MONITORING.BANDITS.EDIT(bandit.id)}>Edit</Link>
             </span>
           </div>
         </div>

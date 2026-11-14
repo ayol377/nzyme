@@ -1,10 +1,8 @@
-import React, {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
+import React, {useContext, useEffect, useState} from "react";
+import {Link, useParams} from "react-router-dom";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import AssetsService from "../../../services/ethernet/AssetsService";
-import SectionMenuBar from "../../shared/SectionMenuBar";
-import {ASSETS_MENU_ITEMS} from "./AssetsMenuItems";
 import ApiRoutes from "../../../util/ApiRoutes";
 import moment from "moment/moment";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
@@ -13,19 +11,24 @@ import {Presets} from "../../shared/timerange/TimeRange";
 import AssetIpAddressesTable from "./AssetIpAddressesTable";
 import {toast} from "react-toastify";
 import AssetSourceProtocols from "./AssetSourceProtocols";
-import AssetDetailsDNSTransactions from "./AssetDetailsDNSTransactions";
-import AssetActiveIndicator from "./AssetActiveIndicator";
-import AssetDetailsSSHSessions from "./AssetDetailsSSHSessions";
-import ComponentCycle from "../../shared/ComponentCycle";
-import AssetDetailsSOCKSTunnels from "./AssetDetailsSOCKSTunnels";
-import AssetDetailsL4Sessions from "./AssetDetailsL4Sessions";
-import AssetDetailsL4Histograms from "./AssetDetailsL4Histograms";
-import AssetDetailsL4Ports from "./AssetDetailsL4Ports";
 import AssetDetailsAssetName from "./AssetDetailsAssetName";
 import EthernetMacAddress from "../../shared/context/macs/EthernetMacAddress";
-import AssetDetailsNTPTransactions from "./AssetDetailsNTPTransactions";
 import usePageTitle from "../../../util/UsePageTitle";
 import ContextNotes from "../../context/ContextNotes";
+import AssetProfileSummaryStrip from "./details/AssetProfileSummaryStrip";
+import AssetIdentityCard from "./details/AssetIdentityCard";
+import AssetRolesCard from "./details/AssetRolesCard";
+import AssetRiskSignalsCard from "./details/AssetRiskSignalsCard";
+import AssetExclusionsCard from "./details/AssetExclusionsCard";
+import AssetActivityCard from "./details/AssetActivityCard";
+import AssetCommunicationCard from "./details/AssetCommunicationCard";
+import AssetTimelineCard from "./details/AssetTimelineCard";
+import AssetAlertsCard from "./details/AssetAlertsCard";
+import AssetFindingsCard from "./details/AssetFindingsCard";
+import AssetPivotsDrawer from "./details/AssetPivotsDrawer";
+import AssetIdentityNoticesCard from "./details/AssetIdentityNoticesCard";
+import {UserContext} from "../../../App";
+import {userHasPermission} from "../../../util/Tools";
 
 const assetsService = new AssetsService();
 
@@ -34,6 +37,8 @@ export default function AssetDetailsPage() {
   const {uuid} = useParams();
 
   const [organizationId, tenantId] = useSelectedTenant();
+  const user = useContext(UserContext);
+  const canManage = userHasPermission(user, "ethernet_assets_manage");
 
   const [asset, setAsset] = useState(null);
 
@@ -53,11 +58,26 @@ export default function AssetDetailsPage() {
 
   const [revision, setRevision] = useState(new Date());
 
+  const [summary, setSummary] = useState(null);
+  const [attributes, setAttributes] = useState(null);
+
   usePageTitle(asset ? `Details: ${asset.mac.address}` : "Ethernet Asset Details");
+
+  useEffect(() => {
+    setHostnamesPage(1);
+    setIpAddressesPage(1);
+  }, [uuid]);
 
   useEffect(() => {
     setAsset(null);
     assetsService.findAsset(uuid, organizationId, tenantId, setAsset);
+  }, [uuid, organizationId, tenantId, revision]);
+
+  useEffect(() => {
+    setSummary(null);
+    setAttributes(null);
+    assetsService.getAssetProfileSummary(uuid, organizationId, tenantId, setSummary);
+    assetsService.getAssetProfileAttributes(uuid, organizationId, tenantId, ["INBOUND_PORT", "INBOUND_PORT_PROTOCOL"], setAttributes);
   }, [uuid, organizationId, tenantId, revision]);
 
   useEffect(() => {
@@ -73,7 +93,7 @@ export default function AssetDetailsPage() {
         (hostnamesPage-1)*hostnamesPerPage,
         setHostnames
     );
-  }, [organizationId, tenantId, hostnamesTimeRange, hostnamesOrderColumn, hostnamesOrderDirection, hostnamesPage, revision])
+  }, [uuid, organizationId, tenantId, hostnamesTimeRange, hostnamesOrderColumn, hostnamesOrderDirection, hostnamesPage, revision])
 
   useEffect(() => {
     setIpAddresses(null);
@@ -88,7 +108,9 @@ export default function AssetDetailsPage() {
         (ipAddressesPage-1)*ipAddressesPerPage,
         setIpAddresses
     );
-  }, [organizationId, tenantId, ipAddressesTimeRange, ipAddressesOrderColumn, ipAddressesOrderDirection, ipAddressesPage, revision])
+  }, [uuid, organizationId, tenantId, ipAddressesTimeRange, ipAddressesOrderColumn, ipAddressesOrderDirection, ipAddressesPage, revision])
+
+  const refresh = () => setRevision(new Date());
 
   const onDeleteHostname = (e, id) => {
     e.preventDefault();
@@ -126,11 +148,17 @@ export default function AssetDetailsPage() {
   }
 
   const notes = () => {
-    if (!asset.mac || !asset.mac.context || !asset.mac.context.notes
-      || asset.mac.context.notes.trim().length === 0) {
+    if (!asset.mac || !asset.mac.context) {
+      return <div className="fi-note fi-note-info fi-mb-0">
+        This asset has no associated notes. Notes are kept in the MAC address context, which this asset does not
+        have yet.
+      </div>
+    }
+
+    if (!asset.mac.context.notes || asset.mac.context.notes.trim().length === 0) {
       return <div className="fi-note fi-note-info fi-mb-0">
         This asset has no associated notes. You can add notes on the{' '}
-        <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(asset.mac.context.uuid)}>Asset Context page</a>.
+        <Link to={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(asset.mac.context.uuid)}>Asset Context page</Link>.
       </div>
     }
 
@@ -145,15 +173,19 @@ export default function AssetDetailsPage() {
       <React.Fragment>
         <div className="fi-row">
           <div className="fi-col-12">
-            <SectionMenuBar items={ASSETS_MENU_ITEMS}
-                            activeRoute={ApiRoutes.ETHERNET.ASSETS.INDEX} />
+            <nav aria-label="breadcrumb">
+              <ol className="fi-breadcrumb">
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.ASSETS.INDEX}>Assets</Link></li>
+                <li className="fi-breadcrumb-item active" aria-current="page">{asset.mac.address}</li>
+              </ol>
+            </nav>
           </div>
         </div>
 
-        <div className="fi-row fi-mt-3">
+        <div className="fi-row fi-mt-2">
           <div className="fi-col-8">
             <h1>
-              <AssetActiveIndicator active={asset.is_active} />{' '}
               Asset <span className="machine-data">{asset.mac.address}</span>{' '}
               {asset.name ? <span className="context-name context-name-asset">{asset.name}</span>
                   : null}
@@ -162,9 +194,26 @@ export default function AssetDetailsPage() {
 
           <div className="fi-col-4 fi-text-end">
             {asset.mac && asset.mac.context ?
-              <a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(asset.mac.context.uuid)} className="fi-btn fi-btn-ghost fi-me-1">Open Asset Context</a>
+              <Link to={ApiRoutes.CONTEXT.MAC_ADDRESSES.SHOW(asset.mac.context.uuid)} className="fi-btn fi-btn-ghost fi-me-1">Open Asset Context</Link>
               : null}
-            <a href={ApiRoutes.ETHERNET.ASSETS.INDEX} className="fi-btn fi-btn-light">Back to Assets List</a>
+            <Link to={ApiRoutes.ETHERNET.ASSETS.INDEX} className="fi-btn fi-btn-light">Back to Assets List</Link>
+          </div>
+        </div>
+
+        <AssetProfileSummaryStrip summary={summary} />
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <AssetIdentityNoticesCard asset={asset}
+                                          organizationId={organizationId}
+                                          tenantId={tenantId}
+                                          revision={revision}
+                                          onRefresh={() => setRevision(new Date())}
+                                          canEdit={canManage} />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -172,7 +221,7 @@ export default function AssetDetailsPage() {
           <div className="fi-col-6">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Details" />
+                <CardTitleWithControls title="Details" refreshAction={refresh} />
 
                 <dl className="fi-mb-0">
                   <dt>MAC Address</dt>
@@ -194,7 +243,7 @@ export default function AssetDetailsPage() {
           <div className="fi-col-6">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Metadata" />
+                <CardTitleWithControls title="Metadata" refreshAction={refresh} />
 
                 <p className="fi-text-muted">Asset metadata is never automatically retention cleaned.</p>
 
@@ -219,7 +268,7 @@ export default function AssetDetailsPage() {
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Notes" />
+                <CardTitleWithControls title="Notes" refreshAction={refresh} />
 
                 {notes()}
               </div>
@@ -233,7 +282,8 @@ export default function AssetDetailsPage() {
               <div className="fi-card-body">
                 <CardTitleWithControls title="Hostnames"
                                        timeRange={hostnamesTimeRange}
-                                       setTimeRange={setHostnamesTimeRange} />
+                                       setTimeRange={setHostnamesTimeRange}
+                                       refreshAction={refresh} />
 
                 <AssetHostnamesTable hostnames={hostnames}
                                      page={hostnamesPage}
@@ -253,7 +303,8 @@ export default function AssetDetailsPage() {
               <div className="fi-card-body">
                 <CardTitleWithControls title="IP Addresses"
                                        timeRange={ipAddressesTimeRange}
-                                       setTimeRange={setIpAddressesTimeRange} />
+                                       setTimeRange={setIpAddressesTimeRange}
+                                       refreshAction={refresh} />
 
                 <AssetIpAddressesTable addresses={ipAddresses}
                                        page={ipAddressesPage}
@@ -269,32 +320,13 @@ export default function AssetDetailsPage() {
           </div>
         </div>
 
-        <AssetDetailsDNSTransactions asset={asset}/>
-
         <div className="fi-row fi-mt-3">
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Remote Access" />
-
-                <ComponentCycle components={[
-                    {name: "Outbound SSH Sessions", element:
-                          <AssetDetailsSSHSessions title="Outbound SSH Sessions"
-                                                   filters={{
-                                                     "client_mac": [{
-                                                       field: "client_mac",
-                                                       operator: "equals",
-                                                       value: asset.mac.address,
-                                                     }]}} />},
-                  {name: "Inbound SSH Sessions", element:
-                        <AssetDetailsSSHSessions title="Inbound SSH Sessions"
-                                                 filters={{
-                                                   "server_mac": [{
-                                                     field: "server_mac",
-                                                     operator: "equals",
-                                                     value: asset.mac.address,
-                                                   }]}} />},
-                ]} />
+                <AssetRolesCard asset={asset} organizationId={organizationId} tenantId={tenantId}
+                                attributes={attributes} summary={summary} revision={revision}
+                                onRefresh={refresh} />
               </div>
             </div>
           </div>
@@ -304,26 +336,11 @@ export default function AssetDetailsPage() {
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Tunnels"  />
-
-                <ComponentCycle components={[
-                  {name: "Outbound SOCKS Tunnels", element:
-                        <AssetDetailsSOCKSTunnels title="Outbound SOCKS Tunnels"
-                                                  filters={{
-                                                    "client_mac": [{
-                                                      field: "client_mac",
-                                                      operator: "equals",
-                                                      value: asset.mac.address,
-                                                    }]}} />},
-                  {name: "Inbound SOCKS Tunnels", element:
-                        <AssetDetailsSOCKSTunnels title="Inbound SOCKS Tunnels"
-                                                  filters={{
-                                                    "server_mac": [{
-                                                      field: "server_mac",
-                                                      operator: "equals",
-                                                      value: asset.mac.address,
-                                                    }]}} />},
-                ]} />
+                <AssetActivityCard asset={asset}
+                                   organizationId={organizationId}
+                                   tenantId={tenantId}
+                                   revision={revision}
+                                   onRefresh={refresh} />
               </div>
             </div>
           </div>
@@ -333,42 +350,38 @@ export default function AssetDetailsPage() {
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="TCP/UDP Sessions"  />
+                <AssetCommunicationCard asset={asset}
+                                        organizationId={organizationId}
+                                        tenantId={tenantId}
+                                        attributes={attributes}
+                                        revision={revision}
+                                        onRefresh={refresh} />
+              </div>
+            </div>
+          </div>
+        </div>
 
-                <ComponentCycle components={[
-                  {name: "Destinations", element:
-                        <AssetDetailsL4Histograms title="Destinations"
-                                                  filters={{
-                                                    "source_mac": [{
-                                                      field: "source_mac",
-                                                      operator: "equals",
-                                                      value: asset.mac.address,
-                                                    }]}} />},
-                  {name: "Ports", element:
-                        <AssetDetailsL4Ports title="Ports"
-                                                  filters={{
-                                                    "source_mac": [{
-                                                      field: "source_mac",
-                                                      operator: "equals",
-                                                      value: asset.mac.address,
-                                                    }]}} />},
-                  {name: "Outbound Sessions", element:
-                      <AssetDetailsL4Sessions title="Outbound Sessions"
-                                              filters={{
-                                                "source_mac": [{
-                                                  field: "source_mac",
-                                                  operator: "equals",
-                                                  value: asset.mac.address,
-                                                }]}} />},
-                  {name: "Inbound Sessions", element:
-                      <AssetDetailsL4Sessions title="Inbound Sessions"
-                                              filters={{
-                                                "destination_mac": [{
-                                                  field: "destination_mac",
-                                                  operator: "equals",
-                                                  value: asset.mac.address,
-                                                }]}} />},
-                ]} />
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <AssetRiskSignalsCard asset={asset}
+                                      organizationId={organizationId}
+                                      tenantId={tenantId}
+                                      revision={revision}
+                                      onRefresh={refresh} />
+              </div>
+            </div>
+          </div>
+
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <AssetExclusionsCard asset={asset}
+                                     organizationId={organizationId}
+                                     tenantId={tenantId}
+                                     revision={revision}
+                                     onRefresh={refresh} />
               </div>
             </div>
           </div>
@@ -378,30 +391,55 @@ export default function AssetDetailsPage() {
           <div className="fi-col-12">
             <div className="fi-card">
               <div className="fi-card-body">
-                <CardTitleWithControls title="Time"  />
-
-                <ComponentCycle components={[
-                  {name: "NTP Client Requests", element:
-                      <AssetDetailsNTPTransactions title="NTP Client Requests"
-                                                   filters={{
-                                                     "client_mac": [{
-                                                       field: "client_mac",
-                                                       operator: "equals",
-                                                       value: asset.mac.address,
-                                                     }]}} />},
-                  {name: "NTP Server Responses", element:
-                      <AssetDetailsNTPTransactions title="NTP Server Responses"
-                                                   filters={{
-                                                     "server_mac": [{
-                                                       field: "server_mac",
-                                                       operator: "equals",
-                                                       value: asset.mac.address,
-                                                     }]}} />},
-                ]} />
+                <AssetTimelineCard key={asset.uuid}
+                                   asset={asset}
+                                   organizationId={organizationId}
+                                   tenantId={tenantId}
+                                   revision={revision}
+                                   onRefresh={refresh} />
               </div>
             </div>
           </div>
         </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <AssetAlertsCard asset={asset}
+                                 organizationId={organizationId}
+                                 tenantId={tenantId}
+                                 revision={revision}
+                                 onRefresh={refresh} />
+              </div>
+            </div>
+          </div>
+
+          <div className="fi-col-6">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <AssetFindingsCard asset={asset}
+                                   organizationId={organizationId}
+                                   tenantId={tenantId}
+                                   revision={revision}
+                                   onRefresh={refresh} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <AssetIdentityCard attributes={attributes}
+                                   onRefresh={refresh} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <AssetPivotsDrawer asset={asset} />
 
       </React.Fragment>
   )

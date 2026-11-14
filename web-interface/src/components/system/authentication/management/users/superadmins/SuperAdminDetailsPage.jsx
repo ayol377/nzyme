@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import LoadingSpinner from "../../../../../misc/LoadingSpinner";
 import AuthenticationManagementService from "../../../../../../services/AuthenticationManagementService";
 import ApiRoutes from "../../../../../../util/ApiRoutes";
@@ -101,7 +101,7 @@ function SuperAdminDetailsPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</Link>
                 </li>
                 <li className="fi-breadcrumb-item">Super Administrators</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{user.email}</li>
@@ -111,12 +111,12 @@ function SuperAdminDetailsPage() {
 
           <div className="fi-col-3">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>
+              <Link className="fi-btn fi-btn-ghost" to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>
                 Back
-              </a>{' '}
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SUPERADMINS.EDIT(user.id)}>
+              </Link>{' '}
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.SUPERADMINS.EDIT(user.id)}>
                 Edit User
-              </a>
+              </Link>
             </span>
           </div>
         </div>
@@ -206,7 +206,7 @@ function SuperAdminDetailsPage() {
 
                     <p>
                       Note that you cannot delete yourself and you also cannot delete the last remaining super
-                      administrator of this nzyme system.
+                      administrator of this Nzyme system.
                     </p>
 
                     <button className="fi-btn fi-btn-sm fi-btn-danger" onClick={deleteSuperAdmin} disabled={!isDeletable}>

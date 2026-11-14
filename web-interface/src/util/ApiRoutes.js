@@ -112,7 +112,9 @@ const ApiRoutes = {
       INDEX: '/system/health'
     },
     DATABASE: {
-      INDEX: '/system/database'
+      INDEX: '/system/database',
+      HEALTH: '/system/database/health',
+      SETTINGS: '/system/database/settings'
     },
     INTEGRATIONS: {
       INDEX: '/system/integrations',
@@ -148,6 +150,9 @@ const ApiRoutes = {
     IP: {
       ADDRESS_DETAILS: addressParam => `/ethernet/l4/ip/show/${addressParam}`
     },
+    TOPOLOGY: {
+      INDEX: '/ethernet/topology'
+    },
     L4: {
       OVERVIEW: '/ethernet/l4',
       SESSIONS: '/ethernet/l4/sessions',
@@ -165,21 +170,59 @@ const ApiRoutes = {
       DETAILS: uuid => `/ethernet/assets/${uuid}`,
       DHCP: {
         INDEX: '/ethernet/assets/dhcp',
-        TRANSACTION_DETAILS: transactionId => `/ethernet/assets/dhcp/show/${transactionId}`
+        TRANSACTION_DETAILS: transactionId => `/ethernet/assets/dhcp/show/${transactionId}`,
+        EXCLUSIONS: {
+          INDEX: '/ethernet/assets/dhcp/exclusions',
+          CREATE: '/ethernet/assets/dhcp/exclusions/create',
+          DETAILS: uuid => `/ethernet/assets/dhcp/exclusions/show/${uuid}`,
+          EDIT: uuid => `/ethernet/assets/dhcp/exclusions/show/${uuid}/edit`
+        }
       },
       ARP: {
         INDEX: '/ethernet/assets/arp'
+      },
+      IDENTITY: {
+        INDEX: '/ethernet/assets/identity/duplicates',
+        TAB: tab => `/ethernet/assets/identity/${tab}`,
+        DUPLICATES: '/ethernet/assets/identity/duplicates',
+        CHANGES: '/ethernet/assets/identity/changes',
+        LINKS: '/ethernet/assets/identity/links',
+        DUPLICATE_DETAILS: uuid => `/ethernet/assets/identity/duplicates/show/${uuid}`,
+        CHANGE_DETAILS: uuid => `/ethernet/assets/identity/changes/show/${uuid}`,
+        LINK_DETAILS: uuid => `/ethernet/assets/identity/links/show/${uuid}`,
+        EXCLUSIONS: {
+          INDEX: '/ethernet/assets/identity/exclusions',
+          CREATE: '/ethernet/assets/identity/exclusions/create',
+          DETAILS: uuid => `/ethernet/assets/identity/exclusions/show/${uuid}`,
+          EDIT: uuid => `/ethernet/assets/identity/exclusions/show/${uuid}/edit`
+        }
       },
       SETTINGS: '/ethernet/assets/settings'
     },
     DNS: {
       INDEX: '/ethernet/dns',
-      TRANSACTION_LOGS: '/ethernet/dns/logs'
+      TRANSACTION_LOGS: '/ethernet/dns/logs',
+      TUNNELS: {
+        INDEX: '/ethernet/dns/tunnels',
+        DETAILS: uuid => `/ethernet/dns/tunnels/show/${uuid}`,
+        SETTINGS: '/ethernet/dns/tunnels/settings',
+        EXCLUSIONS: {
+          INDEX: '/ethernet/dns/tunnels/exclusions',
+          CREATE: '/ethernet/dns/tunnels/exclusions/create',
+          DETAILS: uuid => `/ethernet/dns/tunnels/exclusions/show/${uuid}`,
+          EDIT: uuid => `/ethernet/dns/tunnels/exclusions/show/${uuid}/edit`
+        }
+      }
     },
     TUNNELS: {
       SOCKS: {
         INDEX: '/ethernet/tunnels/socks',
         TUNNEL_DETAILS: sessionId => `/ethernet/tunnels/socks/tunnels/show/${sessionId}`
+      },
+      VPN: {
+        INDEX: '/ethernet/tunnels/vpn',
+        TUNNEL_DETAILS: sessionId => `/ethernet/tunnels/vpn/tunnels/show/${sessionId}`,
+        SETTINGS: '/ethernet/tunnels/vpn/settings'
       }
     },
     REMOTE: {
@@ -238,10 +281,85 @@ const ApiRoutes = {
       }
     },
     BEACONS: {
-      INDEX: '/ethernet/beacons'
+      INDEX: '/ethernet/beacons',
+      DETAILS: uuid => `/ethernet/beacons/show/${uuid}`,
+      SETTINGS: '/ethernet/beacons/settings',
+      EXCLUSIONS: {
+        INDEX: '/ethernet/beacons/exclusions',
+        CREATE: '/ethernet/beacons/exclusions/create',
+        DETAILS: uuid => `/ethernet/beacons/exclusions/show/${uuid}`,
+        EDIT: uuid => `/ethernet/beacons/exclusions/show/${uuid}/edit`
+      }
+    },
+    ICMP: {
+      OVERVIEW: '/ethernet/icmp',
+      REDIRECTS: {
+        INDEX: '/ethernet/icmp/redirects',
+        DETAILS: uuid => `/ethernet/icmp/redirects/show/${uuid}`
+      },
+      TRACEROUTES: {
+        INDEX: '/ethernet/icmp/traceroutes',
+        DETAILS: uuid => `/ethernet/icmp/traceroutes/show/${uuid}`
+      },
+      UNREACHABLES: '/ethernet/icmp/unreachables',
+      UNREACHABLE_HOSTS: '/ethernet/icmp/unreachable-hosts',
+      TUNNELS: {
+        INDEX: '/ethernet/icmp/tunnels',
+        DETAILS: uuid => `/ethernet/icmp/tunnels/show/${uuid}`
+      },
+      EXCLUSIONS: {
+        INDEX: '/ethernet/icmp/exclusions',
+        CREATE: '/ethernet/icmp/exclusions/create',
+        DETAILS: uuid => `/ethernet/icmp/exclusions/show/${uuid}`,
+        EDIT: uuid => `/ethernet/icmp/exclusions/show/${uuid}/edit`
+      },
+      SETTINGS: '/ethernet/icmp/settings'
+    },
+    SPOOFING: {
+      ARP: {
+        INDEX: '/ethernet/spoofing/arp',
+        DETAILS: uuid => `/ethernet/spoofing/arp/show/${uuid}`
+      },
+      DHCP: {
+        INDEX: '/ethernet/spoofing/dhcp',
+        DETAILS: uuid => `/ethernet/spoofing/dhcp/show/${uuid}`
+      },
+      NAME_RESOLUTION: {
+        INDEX: '/ethernet/spoofing/nameres',
+        DETAILS: uuid => `/ethernet/spoofing/nameres/show/${uuid}`
+      },
+      DNS: {
+        INDEX: '/ethernet/spoofing/dns',
+        DETAILS: uuid => `/ethernet/spoofing/dns/show/${uuid}`
+      },
+      SETTINGS: '/ethernet/spoofing/settings',
+      EXCLUSIONS: {
+        INDEX: '/ethernet/spoofing/exclusions',
+        CREATE: '/ethernet/spoofing/exclusions/create',
+        DETAILS: uuid => `/ethernet/spoofing/exclusions/show/${uuid}`,
+        EDIT: uuid => `/ethernet/spoofing/exclusions/show/${uuid}/edit`
+      }
     },
     RECON: {
-      INDEX: '/ethernet/recon'
+      FINGERPRINTING: {
+        INDEX: '/ethernet/recon/fingerprinting',
+        DETAILS: uuid => `/ethernet/recon/fingerprinting/show/${uuid}`
+      },
+      HOSTS: {
+        INDEX: '/ethernet/recon/hosts',
+        DETAILS: address => `/ethernet/recon/hosts/show/${address}`
+      },
+      SCANS: {
+        INDEX: '/ethernet/recon/scans',
+        DETAILS: uuid => `/ethernet/recon/scans/show/${uuid}`,
+        SETTINGS: '/ethernet/recon/scans/settings',
+        EXCLUSIONS: {
+          INDEX: '/ethernet/recon/scans/exclusions',
+          CREATE: '/ethernet/recon/scans/exclusions/create',
+          DETAILS: uuid => `/ethernet/recon/scans/exclusions/show/${uuid}`,
+          EDIT: uuid => `/ethernet/recon/scans/exclusions/show/${uuid}/edit`
+        }
+      }
     }
   },
   DOT11: {
@@ -300,6 +418,7 @@ const ApiRoutes = {
     }
   },
   BLUETOOTH: {
+    OVERVIEW: '/bluetooth/overview',
     DEVICES: {
       INDEX: '/bluetooth/devices',
       DETAILS: (mac) => `/bluetooth/devices/show/${mac}`

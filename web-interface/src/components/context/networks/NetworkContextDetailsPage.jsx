@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from "react";
 import WithPermission from "../../misc/WithPermission";
 import ApiRoutes from "../../../util/ApiRoutes";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import ContextService from "../../../services/ContextService";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import {toast} from "react-toastify";
@@ -66,7 +66,7 @@ export default function NetworkContextDetailsPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">Context</li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.CONTEXT.NETWORKS.INDEX}>Networks</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.CONTEXT.NETWORKS.INDEX}>Networks</Link></li>
                 <li className="fi-breadcrumb-item active">{context.cidr}</li>
               </ol>
             </nav>
@@ -84,12 +84,12 @@ export default function NetworkContextDetailsPage() {
             <span className="fi-float-end">
               <WithPermission permission="network_context_manage">
                 <button className="fi-btn fi-btn-danger" onClick={onDelete} disabled={deleting}>{deleting ? "Please wait ..." : "Delete"}</button>&nbsp;
-                <a className="fi-btn fi-btn-ghost"
-                   href={ApiRoutes.CONTEXT.NETWORKS.EDIT(context.uuid)}>
+                <Link className="fi-btn fi-btn-ghost"
+                   to={ApiRoutes.CONTEXT.NETWORKS.EDIT(context.uuid)}>
                   Edit
-                </a>&nbsp;
+                </Link>&nbsp;
               </WithPermission>
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.CONTEXT.NETWORKS.INDEX}>Back</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.CONTEXT.NETWORKS.INDEX}>Back</Link>
             </span>
           </div>
         </div>

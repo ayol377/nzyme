@@ -1,3 +1,5 @@
+import {Link} from "react-router-dom";
+import TcpFingerprint from "../assets/identity/TcpFingerprint";
 import React, {useContext, useEffect, useState} from "react";
 import ColumnSorting from "../../shared/ColumnSorting";
 import GenericWidgetLoadingSpinner from "../../widgets/GenericWidgetLoadingSpinner";
@@ -87,13 +89,13 @@ export default function L4SessionsTable(props) {
   const sessionLink = (sessionId, startTime, type) => {
     switch (type) {
       case "TCP":
-        return <a href={ApiRoutes.ETHERNET.L4.TCP.SESSION_DETAILS(sessionId, startTime)} className="machine-data">
+        return <Link to={ApiRoutes.ETHERNET.L4.TCP.SESSION_DETAILS(sessionId, startTime)} className="machine-data">
           <FullCopyShortenedId value={sessionId} />
-        </a>
+        </Link>
       case "UDP":
-        return <a href={ApiRoutes.ETHERNET.L4.UDP.SESSION_DETAILS(sessionId, startTime)} className="machine-data">
+        return <Link to={ApiRoutes.ETHERNET.L4.UDP.SESSION_DETAILS(sessionId, startTime)} className="machine-data">
           <FullCopyShortenedId value={sessionId} />
-        </a>
+        </Link>
     }
   }
 
@@ -188,7 +190,7 @@ export default function L4SessionsTable(props) {
                   </td>
                   <td><L4SessionTags tags={s.tags} setFilters={setFilters} /></td>
                   <td className="fi-hide-narrow">
-                    <FullCopy shortValue={s.fingerprint ? <span className="machine-data">{s.fingerprint.substr(0,8)}</span> : null} fullValue={s.fingerprint} />
+                    <TcpFingerprint value={s.fingerprint} id={s.fingerprint_id} compact />
 
                     <FilterValueIcon setFilters={setFilters}
                                      fields={L4_SESSIONS_FILTER_FIELDS}

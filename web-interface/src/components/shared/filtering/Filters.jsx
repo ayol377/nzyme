@@ -9,13 +9,14 @@ import {useNavigate} from "react-router-dom";
 import validateIPAddressValid from "./validators/IPAddressValidator";
 import validateMACAddressValid from "./validators/MACAddressValidator";
 import validateNumber from "./validators/NumberValidator";
-import {filtersToQueryParameters} from "./FilterQueryParameters";
+import {filtersToQueryParameters, queryParametersToFilters} from "./FilterQueryParameters";
 import validateEnum from "./validators/EnumValidator";
 import SaveFilterAsMonitorDialog from "./monitors/SaveFilterAsMonitorDialog";
 import ApplyExistingMonitorDialog from "./monitors/ApplyExistingMonitorDialog";
 import reconstructFromNodeData from "./FilterReconstructor";
 import {TapContext} from "../../../App";
 import Store from "../../../util/Store";
+import {Dropdown, MenuItem} from "../../../ds-ext";
 import useQuery from "../../../util/UseQuery";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import MonitorsService from "../../../services/MonitorsService";
@@ -52,6 +53,25 @@ import {
   ALLOWED_ETHERNET_MONITOR_TYPE_VALUES,
   ETHERNET_MONITOR_TYPE_SELECT_OPTIONS
 } from "./validators/EthernetMonitorTypeValidator";
+import {ALLOWED_BEACON_TYPE_VALUES, BEACON_TYPE_SELECT_OPTIONS} from "./validators/BeaconTypeValidator";
+import {
+  ALLOWED_BEACON_CLASSIFICATION_VALUES,
+  BEACON_CLASSIFICATION_SELECT_OPTIONS
+} from "./validators/BeaconClassificationValidator";
+import {ALLOWED_RECON_SCAN_TYPE_VALUES, RECON_SCAN_TYPE_SELECT_OPTIONS} from "./validators/ReconScanTypeValidator";
+import {ALLOWED_SPOOFING_TYPE_VALUES, SPOOFING_TYPE_SELECT_OPTIONS} from "./validators/SpoofingTypeValidator";
+import {ALLOWED_DISCO_TYPE_VALUES, DISCO_TYPE_SELECT_OPTIONS} from "./validators/DiscoTypeValidator";
+import {
+  ALLOWED_DHCP_SPOOFING_FINDING_TYPE_VALUES,
+  DHCP_SPOOFING_FINDING_TYPE_SELECT_OPTIONS
+} from "./validators/DhcpSpoofingFindingTypeValidator";
+import {
+  ALLOWED_RECON_TARGET_OUTCOME_VALUES,
+  RECON_TARGET_OUTCOME_SELECT_OPTIONS
+} from "./validators/ReconTargetOutcomeValidator";
+import {ALLOWED_ICMP_TYPE_VALUES, ICMP_TYPE_SELECT_OPTIONS} from "./validators/IcmpTypeValidator";
+import {ALLOWED_TRACEROUTE_PROTOCOL_VALUES, TRACEROUTE_PROTOCOL_SELECT_OPTIONS} from "./validators/TracerouteProtocolValidator";
+import {ALLOWED_ASSET_CHANGE_TYPE_VALUES, ASSET_CHANGE_TYPE_SELECT_OPTIONS} from "./validators/AssetChangeTypeValidator";
 
 export const FILTER_TYPE = {
   STRING: {
@@ -151,6 +171,13 @@ export const FILTER_TYPE = {
     ],
     placeholder: "TLSv1.3"
   },
+  ASSET_CHANGE_TYPE: {
+    name: "asset_change_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_ASSET_CHANGE_TYPE_VALUES, value)
+    ],
+    placeholder: null
+  },
   PUBLIC_KEY_ALGORITHM: {
     name: "public_key_algorithm",
     validators: [
@@ -185,6 +212,69 @@ export const FILTER_TYPE = {
       (value) => validateEnum(ALLOWED_ETHERNET_MONITOR_TYPE_VALUES, value)
     ],
     placeholder: "ETHERNET_L4_SESSION"
+  },
+  BEACON_TYPE: {
+    name: "beacon_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_BEACON_TYPE_VALUES, value)
+    ],
+    placeholder: "TLS"
+  },
+  BEACON_CLASSIFICATION: {
+    name: "beacon_classification",
+    validators: [
+      (value) => validateEnum(ALLOWED_BEACON_CLASSIFICATION_VALUES, value)
+    ],
+    placeholder: "UNKNOWN"
+  },
+  RECON_SCAN_TYPE: {
+    name: "recon_scan_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_RECON_SCAN_TYPE_VALUES, value)
+    ],
+    placeholder: "TCP_PORT_SCAN"
+  },
+  SPOOFING_TYPE: {
+    name: "spoofing_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_SPOOFING_TYPE_VALUES, value)
+    ],
+    placeholder: "ARP"
+  },
+  DISCO_TYPE: {
+    name: "disco_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_DISCO_TYPE_VALUES, value)
+    ],
+    placeholder: "DEAUTHENTICATION"
+  },
+  DHCP_SPOOFING_FINDING_TYPE: {
+    name: "dhcp_spoofing_finding_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_DHCP_SPOOFING_FINDING_TYPE_VALUES, value)
+    ],
+    placeholder: "ROGUE_SERVER"
+  },
+  RECON_TARGET_OUTCOME: {
+    name: "recon_target_outcome",
+    validators: [
+      (value) => validateEnum(ALLOWED_RECON_TARGET_OUTCOME_VALUES, value)
+    ],
+    placeholder: "OPEN"
+  },
+  ICMP_TYPE: {
+    name: "icmp_type",
+    validators: [
+      (value) => validateEnum(ALLOWED_ICMP_TYPE_VALUES, value)
+    ],
+    placeholder: "8"
+  },
+  TRACEROUTE_PROTOCOL: {
+    name: "traceroute_protocol",
+    validators: [
+      (value) => validateEnum(ALLOWED_TRACEROUTE_PROTOCOL_VALUES, value)
+    ],
+    placeholder: "6"
   }
 }
 
@@ -351,6 +441,22 @@ export const OPERATORS = {
     validators: [() => { return true; }],
     field_type: FIELD_TYPE.NO_VALUE
   },
+  IS_CGNAT: {
+    name: "is_cgnat",
+    sign: "IS CGNAT",
+    placeholder: null,
+    no_value: true,
+    validators: [() => { return true; }],
+    field_type: FIELD_TYPE.NO_VALUE
+  },
+  IS_NOT_CGNAT: {
+    name: "is_not_cgnat",
+    sign: "IS NOT CGNAT",
+    placeholder: null,
+    no_value: true,
+    validators: [() => { return true; }],
+    field_type: FIELD_TYPE.NO_VALUE
+  },
   CONTAINS: {
     name: "contains",
     sign: "Contains",
@@ -485,6 +591,186 @@ export const OPERATORS = {
     options: ETHERNET_MONITOR_TYPE_SELECT_OPTIONS,
     field_type: FIELD_TYPE.SELECT
   },
+  BEACON_TYPE_EQUALS: {
+    name: "beacon_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: BEACON_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  BEACON_TYPE_NOT_EQUALS: {
+    name: "beacon_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: BEACON_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  BEACON_CLASSIFICATION_EQUALS: {
+    name: "beacon_classification_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: BEACON_CLASSIFICATION_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  BEACON_CLASSIFICATION_NOT_EQUALS: {
+    name: "beacon_classification_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: BEACON_CLASSIFICATION_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  RECON_SCAN_TYPE_EQUALS: {
+    name: "recon_scan_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: RECON_SCAN_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  RECON_SCAN_TYPE_NOT_EQUALS: {
+    name: "recon_scan_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: RECON_SCAN_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  SPOOFING_TYPE_EQUALS: {
+    name: "spoofing_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: SPOOFING_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  SPOOFING_TYPE_NOT_EQUALS: {
+    name: "spoofing_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: SPOOFING_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  DISCO_TYPE_EQUALS: {
+    name: "disco_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: DISCO_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  DISCO_TYPE_NOT_EQUALS: {
+    name: "disco_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: DISCO_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  DHCP_SPOOFING_FINDING_TYPE_EQUALS: {
+    name: "dhcp_spoofing_finding_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: DHCP_SPOOFING_FINDING_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  DHCP_SPOOFING_FINDING_TYPE_NOT_EQUALS: {
+    name: "dhcp_spoofing_finding_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: DHCP_SPOOFING_FINDING_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  RECON_TARGET_OUTCOME_EQUALS: {
+    name: "recon_target_outcome_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: RECON_TARGET_OUTCOME_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  RECON_TARGET_OUTCOME_NOT_EQUALS: {
+    name: "recon_target_outcome_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: RECON_TARGET_OUTCOME_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  ICMP_TYPE_EQUALS: {
+    name: "icmp_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: ICMP_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  ICMP_TYPE_NOT_EQUALS: {
+    name: "icmp_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: ICMP_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  PROTOCOL_EQUALS: {
+    name: "protocol_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: TRACEROUTE_PROTOCOL_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  PROTOCOL_NOT_EQUALS: {
+    name: "protocol_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: TRACEROUTE_PROTOCOL_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  ASSET_CHANGE_TYPE_EQUALS: {
+    name: "asset_change_type_equals",
+    sign: "==",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: ASSET_CHANGE_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
+  ASSET_CHANGE_TYPE_NOT_EQUALS: {
+    name: "asset_change_type_not_equals",
+    sign: "!=",
+    placeholder: null,
+    no_value: false,
+    validators: [],
+    options: ASSET_CHANGE_TYPE_SELECT_OPTIONS,
+    field_type: FIELD_TYPE.SELECT
+  },
   TLS_VERSION_EQUALS: {
     name: "tls_version_equals",
     sign: "==",
@@ -595,6 +881,8 @@ export default function Filters(props) {
   const hideAppliedFilters = props.hideAppliedFilters === undefined || props.hideAppliedFilters === null ? false : props.hideAppliedFilters;
   const preSelectedField = props.preSelectedField;
   const preSelectedValue = props.preSelectedValue;
+  const preSelectedOperator = props.preSelectedOperator;
+  const quickFilters = props.quickFilters;
 
   const onSaveAsMonitor = props.onSaveAsMonitor;
   const monitorType = props.monitorType;
@@ -603,7 +891,13 @@ export default function Filters(props) {
   const [showApplyExistingMonitorDialog, setShowApplyExistingMonitorDialog] = useState(false);
   const [showUrlAppliedFilterHint, setShowUrlAppliedFilterHint] = useState(false);
 
-  const [urlRequestedMonitor, setUrlRequestedMonitor] = useState(urlQuery.get("monitor"));
+  const urlMonitor = urlQuery.get("monitor");
+  const [urlRequestedMonitor, setUrlRequestedMonitor] = useState(urlMonitor);
+
+  // Follow the URL parameter when navigation changes it while the page stays mounted.
+  useEffect(() => {
+    setUrlRequestedMonitor(urlMonitor);
+  }, [urlMonitor]);
   const [appliedMonitor, setAppliedMonitor] = useState(null);
   const [showMonitorClearedHint, setShowMonitorClearedHint] = useState(false);
 
@@ -716,6 +1010,8 @@ export default function Filters(props) {
             OPERATORS.NOT_IN_CIDR,
             OPERATORS.IS_PRIVATE,
             OPERATORS.IS_NOT_PRIVATE,
+            OPERATORS.IS_CGNAT,
+            OPERATORS.IS_NOT_CGNAT,
             OPERATORS.IS_NULL,
             OPERATORS.IS_NOT_NULL
           ]);
@@ -768,6 +1064,12 @@ export default function Filters(props) {
             OPERATORS.IS_NOT_NULL
           ])
           break;
+        case FILTER_TYPE.ASSET_CHANGE_TYPE:
+          setAllowedOperators([
+            OPERATORS.ASSET_CHANGE_TYPE_EQUALS,
+            OPERATORS.ASSET_CHANGE_TYPE_NOT_EQUALS
+          ])
+          break;
         case FILTER_TYPE.PUBLIC_KEY_ALGORITHM:
           setAllowedOperators([
             OPERATORS.PUBLIC_KEY_ALGORITHM_EQUALS,
@@ -806,6 +1108,60 @@ export default function Filters(props) {
             OPERATORS.ETHERNET_MONITOR_TYPE_NOT_EQUALS
           ])
           break;
+        case FILTER_TYPE.BEACON_TYPE:
+          setAllowedOperators([
+            OPERATORS.BEACON_TYPE_EQUALS,
+            OPERATORS.BEACON_TYPE_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.BEACON_CLASSIFICATION:
+          setAllowedOperators([
+            OPERATORS.BEACON_CLASSIFICATION_EQUALS,
+            OPERATORS.BEACON_CLASSIFICATION_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.RECON_SCAN_TYPE:
+          setAllowedOperators([
+            OPERATORS.RECON_SCAN_TYPE_EQUALS,
+            OPERATORS.RECON_SCAN_TYPE_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.SPOOFING_TYPE:
+          setAllowedOperators([
+            OPERATORS.SPOOFING_TYPE_EQUALS,
+            OPERATORS.SPOOFING_TYPE_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.DISCO_TYPE:
+          setAllowedOperators([
+            OPERATORS.DISCO_TYPE_EQUALS,
+            OPERATORS.DISCO_TYPE_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.DHCP_SPOOFING_FINDING_TYPE:
+          setAllowedOperators([
+            OPERATORS.DHCP_SPOOFING_FINDING_TYPE_EQUALS,
+            OPERATORS.DHCP_SPOOFING_FINDING_TYPE_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.RECON_TARGET_OUTCOME:
+          setAllowedOperators([
+            OPERATORS.RECON_TARGET_OUTCOME_EQUALS,
+            OPERATORS.RECON_TARGET_OUTCOME_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.ICMP_TYPE:
+          setAllowedOperators([
+            OPERATORS.ICMP_TYPE_EQUALS,
+            OPERATORS.ICMP_TYPE_NOT_EQUALS
+          ])
+          break;
+        case FILTER_TYPE.TRACEROUTE_PROTOCOL:
+          setAllowedOperators([
+            OPERATORS.PROTOCOL_EQUALS,
+            OPERATORS.PROTOCOL_NOT_EQUALS
+          ])
+          break;
       }
     }
 
@@ -813,9 +1169,11 @@ export default function Filters(props) {
   }
 
   useEffect(() => {
-    // Select first allowed operator if allowed operators change (after filter selection)
+    // Select the pre-selected operator if allowed, else the first allowed operator (after filter selection)
     if (allowedOperators.length > 0) {
-      setSelectedOperator(allowedOperators[0]);
+      const preSelected = preSelectedOperator
+          ? allowedOperators.find((operator) => operator.name === preSelectedOperator) : null;
+      setSelectedOperator(preSelected ? preSelected : allowedOperators[0]);
     }
   }, [allowedOperators]);
 
@@ -847,8 +1205,12 @@ export default function Filters(props) {
     }
   }, [preSelectedField, preSelectedValue]);
 
-  // Store filters in URL query param.
+  // Store filters in URL query param. The instance embedded in a quick filter dialog must not touch the page URL.
   useEffect(() => {
+    if (preSelectedField) {
+      return;
+    }
+
     const queryParams = new URLSearchParams(window.location.search);
     const currentFilters = queryParams.get("filters");
 
@@ -972,6 +1334,40 @@ export default function Filters(props) {
     setFilters(newFilters);
   }
 
+  const sameFilter = (a, b) => a.field === b.field && a.operator === b.operator && a.value === b.value;
+
+  const quickFilterActive = (quickFilter) => quickFilter.filters.every((wanted) => {
+    return (filters[wanted.field] || []).some((existing) => sameFilter(existing, wanted));
+  });
+
+  const onQuickFilterSelected = (quickFilter) => {
+    const wasActive = quickFilterActive(quickFilter);
+
+    const replaced = quickFilters.filter(quickFilterActive).flatMap((active) => active.filters);
+    const newFilters = {};
+    Object.keys(filters).forEach((field) => {
+      const kept = filters[field].filter((existing) => !replaced.some((r) => sameFilter(existing, r)));
+      if (kept.length > 0) {
+        newFilters[field] = kept;
+      }
+    });
+
+    if (!wasActive) {
+      const byField = {};
+      quickFilter.filters.forEach((wanted) => {
+        byField[wanted.field] = (byField[wanted.field] || []).concat([wanted]);
+      });
+      const added = queryParametersToFilters(JSON.stringify(byField), fields);
+
+      Object.keys(added).forEach((field) => {
+        const missing = added[field].filter((a) => !(newFilters[field] || []).some((existing) => sameFilter(existing, a)));
+        newFilters[field] = (newFilters[field] || []).concat(missing);
+      });
+    }
+
+    setFilters(newFilters);
+  }
+
   const toggleSaveAsMonitor = () => {
     setShowSaveAsMonitorDialog(!showSaveAsMonitorDialog);
   }
@@ -1068,6 +1464,22 @@ export default function Filters(props) {
                   onClick={onFilterAdded}>
             Add Filter
           </button>
+
+          { quickFilters && quickFilters.length > 0 ?
+            <>
+              <Dropdown align="end" trigger={({open, toggle}) => (
+                  <button className="fi-btn fi-btn-ghost" type="button" aria-expanded={open} onClick={toggle}>
+                    Quick Filters
+                  </button>
+              )}>
+                {({close}) => quickFilters.map((quickFilter) => (
+                  <MenuItem key={quickFilter.title} active={quickFilterActive(quickFilter)}
+                            onClick={() => { onQuickFilterSelected(quickFilter); close(); }}>
+                    {quickFilter.title}
+                  </MenuItem>
+                ))}
+              </Dropdown>
+            </> : null }
 
           { onSaveAsMonitor && monitorType ?
             <>

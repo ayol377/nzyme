@@ -1,4 +1,4 @@
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import ApiRoutes from "../../../util/ApiRoutes";
 import ContextService from "../../../services/ContextService";
@@ -50,11 +50,11 @@ export default function EditNetworkContextPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">Context</li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.CONTEXT.NETWORKS.INDEX}>Networks</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.CONTEXT.NETWORKS.INDEX}>Networks</Link></li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.CONTEXT.NETWORKS.SHOW(context.uuid)}>
+                  <Link to={ApiRoutes.CONTEXT.NETWORKS.SHOW(context.uuid)}>
                     {context.cidr}
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item active">Edit</li>
               </ol>
@@ -71,10 +71,10 @@ export default function EditNetworkContextPage() {
 
           <div className="fi-col-4">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-light"
-                 href={ApiRoutes.CONTEXT.NETWORKS.SHOW(context.uuid)}>
+              <Link className="fi-btn fi-btn-light"
+                 to={ApiRoutes.CONTEXT.NETWORKS.SHOW(context.uuid)}>
                 Back
-              </a>
+              </Link>
             </span>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import Dot11Service from "../../../../services/Dot11Service";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import ApiRoutes from "../../../../util/ApiRoutes";
@@ -50,7 +50,7 @@ export default function MonitoredClientsConfigurationPage() {
     e.preventDefault();
 
     if (!confirm("Really delete all clients? Each will reappear as unapproved client " +
-      "next time nzyme records it.")) {
+      "next time Nzyme records it.")) {
       return;
     }
 
@@ -70,11 +70,11 @@ export default function MonitoredClientsConfigurationPage() {
           <div className="fi-col-7">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
                 <li className="fi-breadcrumb-item">Monitored Networks</li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</a>
+                  <Link to={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</Link>
                 </li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Allowed Clients</li>
               </ol>
@@ -83,7 +83,7 @@ export default function MonitoredClientsConfigurationPage() {
           <div className="fi-col-5">
             <span className="fi-float-end">
               <a className="fi-btn fi-btn-ghost" href="https://go.nzyme.org/wifi-client-monitoring">Help</a>&nbsp;
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(uuid)}>Back</Link>
             </span>
           </div>
         </div>

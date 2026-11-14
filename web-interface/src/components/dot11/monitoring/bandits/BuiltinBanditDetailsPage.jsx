@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from "react";
 import ApiRoutes from "../../../../util/ApiRoutes";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import Dot11Service from "../../../../services/Dot11Service";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import BanditFingerprints from "./BanditFingerprints";
@@ -30,9 +30,9 @@ function BuiltinBanditDetailsPage() {
           <div className="fi-col-7">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Bandits</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Bandits</Link></li>
                 <li className="fi-breadcrumb-item">Built-In</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{bandit.name}</li>
               </ol>
@@ -41,7 +41,7 @@ function BuiltinBanditDetailsPage() {
 
           <div className="fi-col-5">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Back</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.DOT11.MONITORING.BANDITS.INDEX}>Back</Link>
             </span>
           </div>
         </div>

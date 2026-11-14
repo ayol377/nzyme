@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import ApiRoutes from "../../../util/ApiRoutes";
 import WithPermission from "../../misc/WithPermission";
@@ -34,7 +35,7 @@ export default function NetworksContextPage() {
           <div className="fi-col-4 fi-text-end">
             <a href="https://go.nzyme.org/context" className="fi-btn fi-btn-ghost">Help</a>{' '}
             <WithPermission permission="network_context_manage">
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.CONTEXT.NETWORKS.CREATE}>Create Context</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.CONTEXT.NETWORKS.CREATE}>Create Context</Link>
             </WithPermission>
           </div>
         </div>

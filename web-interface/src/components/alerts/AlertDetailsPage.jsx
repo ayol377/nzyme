@@ -1,11 +1,15 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import DetectionAlertsService from "../../services/DetectionAlertsService";
 import LoadingSpinner from "../misc/LoadingSpinner";
 import ApiRoutes from "../../util/ApiRoutes";
 import moment from "moment/moment";
 import Subsystem from "../misc/Subsystem";
 import AlertActiveIndicator from "./AlertActiveIndicator";
+import AlertStatus from "./AlertStatus";
+import L4Address from "../ethernet/shared/L4Address";
+import EthernetMacAddress from "../shared/context/macs/EthernetMacAddress";
+import numeral from "numeral";
 import AlertDetails from "./alertdetails/AlertDetails";
 import AlertTimeline from "./AlertTimeline";
 import RelatedMonitoredNetwork from "./RelatedMonitoredNetwork";
@@ -71,7 +75,7 @@ function AlertDetailsPage() {
           <div className="fi-col-8">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ALERTS.INDEX}>Alerts</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ALERTS.INDEX}>Alerts</Link></li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{alert.id}</li>
               </ol>
             </nav>
@@ -83,7 +87,7 @@ function AlertDetailsPage() {
                 <a className="fi-btn fi-btn-ghost" href="" onClick={markAsResolved}>Mark as Resolved</a>{' '}
                 <a className="fi-btn fi-btn-danger" href="" onClick={deleteAlert}>Delete</a>{' '}
               </WithPermission>
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.ALERTS.INDEX}>Back</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.ALERTS.INDEX}>Back</Link>
             </span>
           </div>
 
@@ -127,6 +131,21 @@ function AlertDetailsPage() {
                 <h3>Metadata</h3>
 
                 <dl className="fi-mb-0">
+                  <dt>Status</dt>
+                  <dd><AlertStatus alert={alert} /></dd>
+                  <dt>Affected Device</dt>
+                  <dd>
+                    {!alert.affected_address && !alert.affected_mac ? <span className="fi-text-muted">n/a</span> : null}
+                    {alert.affected_address ?
+                        <L4Address address={alert.affected_address} hidePort={true} withAssetName /> : null}
+                    {alert.affected_address && alert.affected_mac ? <br /> : null}
+                    {alert.affected_mac ?
+                        <EthernetMacAddress addressWithContext={alert.affected_mac} withAssetLink withAssetName /> : null}
+                  </dd>
+                  <dt>Re-activations</dt>
+                  <dd title="How often this alert was triggered again after it had become inactive.">
+                    {numeral(alert.reactivation_count).format("0,0")}
+                  </dd>
                   <dt>First Seen</dt>
                   <dd>{moment(alert.created_at).format()}</dd>
                   <dt>Last Seen</dt>

@@ -9,29 +9,34 @@ use crate::state::tables::dns_table::DnsTable;
 use crate::state::tables::socks_table::SocksTable;
 use crate::state::tables::ssh_table::SshTable;
 use crate::state::tables::tls_table::TlsTable;
-use crate::state::tables::tcp_table::TcpTable;
+use crate::state::tables::tcp_table::{TcpTable, DEFAULT_HANDSHAKE_TIMEOUT_SECONDS};
 use crate::state::tables::udp_table::UdpTable;
 use crate::link::leaderlink::Leaderlink;
 use crate::messagebus::bus::Bus;
 
 use crate::metrics::Metrics;
 use crate::state::tables::arp_table::ArpTable;
+use crate::state::tables::icmp_table::IcmpTable;
 use crate::state::tables::dhcp_table::DhcpTable;
+use crate::state::tables::name_resolution_table::NameResolutionTable;
 use crate::state::tables::ntp_table::NtpTable;
 use crate::state::tables::rtsp_table::RtspTable;
 use crate::state::tables::stun_table::StunTable;
 use crate::state::tables::uav_table::UavTable;
 use crate::state::tables::webrtc_table::WebRtcTable;
+use crate::state::tables::vpn_table::VpnTable;
 use crate::wireless::dot11::engagement::engagement_control::EngagementControl;
 
 pub struct Tables {
     pub dot11: Arc<Mutex<Dot11Table>>,
     pub bluetooth: Arc<Mutex<BluetoothTable>>,
     pub arp: Arc<Mutex<ArpTable>>,
+    pub icmp: Arc<Mutex<IcmpTable>>,
     pub dhcp: Arc<Mutex<DhcpTable>>,
     pub tcp: Arc<Mutex<TcpTable>>,
     pub udp: Arc<Mutex<UdpTable>>,
     pub dns: Arc<Mutex<DnsTable>>,
+    pub nameres: Arc<Mutex<NameResolutionTable>>,
     pub ssh: Arc<Mutex<SshTable>>,
     pub tls: Arc<Mutex<TlsTable>>,
     pub socks: Arc<Mutex<SocksTable>>,
@@ -39,6 +44,7 @@ pub struct Tables {
     pub rtsp: Arc<Mutex<RtspTable>>,
     pub stun: Arc<Mutex<StunTable>>,
     pub webrtc: Arc<Mutex<WebRtcTable>>,
+    pub vpn: Arc<Mutex<VpnTable>>,
     pub uav: Arc<Mutex<UavTable>>,
     has_ethernet: bool,
     has_dot11: bool,
@@ -65,22 +71,21 @@ impl Tables {
             .is_some_and(|map| map.values().any(|i| i.active));
 
         Tables {
-            dot11: Arc::new(Mutex::new(Dot11Table::new(leaderlink.clone()))),
+            dot11: Arc::new(Mutex::new(Dot11Table::new(leaderlink.clone(), metrics.clone()))),
             bluetooth: Arc::new(Mutex::new(BluetoothTable::new(leaderlink.clone(), metrics.clone()))),
-            arp: Arc::new(Mutex::new(ArpTable::new(
-                leaderlink.clone(),
-                metrics.clone(),
-                configuration.protocols.arp.poisoning_monitor,
-                configuration.protocols.arp.poisoning_window_seconds))
-            ),
+            arp: Arc::new(Mutex::new(ArpTable::new(leaderlink.clone(), metrics.clone()))),
+            icmp: Arc::new(Mutex::new(IcmpTable::new(leaderlink.clone(), metrics.clone()))),
             dhcp: Arc::new(Mutex::new(DhcpTable::new(leaderlink.clone(), metrics.clone()))),
             dns: Arc::new(Mutex::new(DnsTable::new(leaderlink.clone(), metrics.clone()))),
+            nameres: Arc::new(Mutex::new(NameResolutionTable::new(leaderlink.clone(), metrics.clone()))),
             tcp: Arc::new(Mutex::new(TcpTable::new(
                 leaderlink.clone(),
                 ethernet_bus.clone(),
                 metrics.clone(),
                 configuration.protocols.tcp.reassembly_buffer_size,
-                configuration.protocols.tcp.session_timeout_seconds
+                configuration.protocols.tcp.session_timeout_seconds,
+                configuration.protocols.tcp.handshake_timeout_seconds
+                    .unwrap_or(DEFAULT_HANDSHAKE_TIMEOUT_SECONDS)
             ))),
             udp: Arc::new(Mutex::new(UdpTable::new(leaderlink.clone(), ethernet_bus.clone(), metrics.clone()))),
             ssh: Arc::new(Mutex::new(SshTable::new(leaderlink.clone(), metrics.clone()))),
@@ -90,6 +95,7 @@ impl Tables {
             rtsp: Arc::new(Mutex::new(RtspTable::new(leaderlink.clone(), metrics.clone()))),
             stun: Arc::new(Mutex::new(StunTable::new(leaderlink.clone(), metrics.clone()))),
             webrtc: Arc::new(Mutex::new(WebRtcTable::new(leaderlink.clone(), metrics.clone()))),
+            vpn: Arc::new(Mutex::new(VpnTable::new(leaderlink.clone(), metrics.clone()))),
             uav: Arc::new(Mutex::new(UavTable::new(leaderlink.clone(), metrics.clone(), engagement_control))),
             has_ethernet,
             has_dot11,
@@ -131,6 +137,14 @@ impl Tables {
                     Err(e) => error!("Could not acquire ARP table lock for report processing: {}", e)
                 });
 
+                timed(&mut cycle, "icmp", || match self.icmp.lock() {
+                    Ok(icmp) => {
+                        icmp.calculate_metrics();
+                        icmp.process_report();
+                    },
+                    Err(e) => error!("Could not acquire ICMP table lock for report processing: {}", e)
+                });
+
                 timed(&mut cycle, "dhcp", || match self.dhcp.lock() {
                     Ok(dhcp) => {
                         dhcp.calculate_metrics();
@@ -161,6 +175,14 @@ impl Tables {
                         dns.process_report();
                     },
                     Err(e) => error!("Could not acquire DNS table lock for report processing: {}", e)
+                });
+
+                timed(&mut cycle, "nameres", || match self.nameres.lock() {
+                    Ok(nameres) => {
+                        nameres.calculate_metrics();
+                        nameres.process_report();
+                    },
+                    Err(e) => error!("Could not acquire name resolution table lock for report processing: {}", e)
                 });
 
                 timed(&mut cycle, "ssh", || match self.ssh.lock() {
@@ -217,6 +239,14 @@ impl Tables {
                         webrtc.calculate_metrics();
                     },
                     Err(e) => error!("Could not acquire WebRTC table lock for report processing: {}", e)
+                });
+
+                timed(&mut cycle, "vpn", || match self.vpn.lock() {
+                    Ok(vpn) => {
+                        vpn.calculate_metrics();
+                        vpn.process_report();
+                    },
+                    Err(e) => error!("Could not acquire VPN table lock for report processing: {}", e)
                 });
             }
 

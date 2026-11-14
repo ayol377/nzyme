@@ -263,6 +263,37 @@ public class NodesResource {
                     node.uuid(), MetricExternalName.REPORT_PROCESSING_SSH_TIMER.database_label, handle)));
             timers.put("report_processing_socks", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
                     node.uuid(), MetricExternalName.REPORT_PROCESSING_SOCKS_TIMER.database_label, handle)));
+            timers.put("report_processing_vpn", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.REPORT_PROCESSING_VPN_TIMER.database_label, handle)));
+
+            // Beacon detection timers.
+            timers.put("beacon_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.BEACON_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("beacon_candidate_discovery", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.BEACON_CANDIDATE_DISCOVERY_TIMER.database_label, handle)));
+
+            // Recon detection timers.
+            timers.put("recon_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.RECON_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("recon_candidate_discovery", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.RECON_CANDIDATE_DISCOVERY_TIMER.database_label, handle)));
+            timers.put("spoofing_arp_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.SPOOFING_ARP_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("spoofing_dhcp_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.SPOOFING_DHCP_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("spoofing_nameres_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.SPOOFING_NAMERES_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("spoofing_dns_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.SPOOFING_DNS_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("dns_tunnel_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.DNS_TUNNEL_DETECTION_RUN_TIMER.database_label, handle)));
+
+            timers.put("identity_duplicate_mac_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.IDENTITY_DUPLICATE_MAC_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("identity_change_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.IDENTITY_CHANGE_DETECTION_RUN_TIMER.database_label, handle)));
+            timers.put("identity_successor_detection_run", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(
+                    node.uuid(), MetricExternalName.IDENTITY_SUCCESSOR_DETECTION_RUN_TIMER.database_label, handle)));
 
             // Database connection pool.
             timers.put("database_pool_wait", buildTimerResponse(nzyme.getNodeManager().findLatestActiveMetricsTimerValue(

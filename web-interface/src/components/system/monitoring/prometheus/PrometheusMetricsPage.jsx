@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React, { useEffect, useState } from 'react'
 import Routes from '../../../../util/ApiRoutes'
 import ConfigurationValue from '../../../configuration/ConfigurationValue'
@@ -30,14 +31,14 @@ function PrometheusMetricsPage () {
             <div className="fi-col-10">
                 <nav aria-label="breadcrumb">
                     <ol className="fi-breadcrumb">
-                        <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.MONITORING.INDEX}>Monitoring &amp; Metrics</a></li>
+                        <li className="fi-breadcrumb-item"><Link to={Routes.SYSTEM.MONITORING.INDEX}>Monitoring &amp; Metrics</Link></li>
                         <li className="fi-breadcrumb-item">Exporters</li>
                         <li className="fi-breadcrumb-item active" aria-current="page">Prometheus</li>
                     </ol>
                 </nav>
             </div>
             <div className="fi-col-2">
-                <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.TAPS.INDEX}>Back</a>
+                <Link className="fi-btn fi-btn-light fi-float-end" to={Routes.SYSTEM.TAPS.INDEX}>Back</Link>
             </div>
 
             <div className="fi-row">

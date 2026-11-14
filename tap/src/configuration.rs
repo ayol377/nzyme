@@ -149,7 +149,6 @@ pub struct Performance {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Misc {
-    pub training_period_minutes: i32,
     pub context_mac_ip_retention_hours: i32,
     pub context_mac_hostname_retention_hours: i32,
     pub panic_log_file_path: Option<String>
@@ -162,6 +161,7 @@ pub struct Protocols {
     pub udp: ProtocolsUdp,
     pub dns: ProtocolsDns,
     pub arp: ProtocolsArp,
+    pub icmp: ProtocolsIcmp,
     pub ssh: ProtocolsSsh,
     pub tls: ProtocolsTls,
     pub socks: ProtocolsSocks,
@@ -170,6 +170,7 @@ pub struct Protocols {
     pub rtsp: ProtocolsRtsp,
     pub stun: ProtocolsStun,
     pub webrtc: ProtocolsWebRtc,
+    pub vpn: ProtocolsVpn,
     pub uav_remote_id: ProtocolsUavRemoteId,
 }
 
@@ -184,7 +185,8 @@ pub struct ProtocolsTcp {
     pub pipeline_size: i32,
     pub processors: Option<i32>,
     pub reassembly_buffer_size: i32,
-    pub session_timeout_seconds: i32
+    pub session_timeout_seconds: i32,
+    pub handshake_timeout_seconds: Option<i32>
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -195,15 +197,17 @@ pub struct ProtocolsUdp {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsDns {
-    pub pipeline_size: i32,
-    pub entropy_zscore_threshold: f32
+    pub pipeline_size: i32
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsArp {
-    pub pipeline_size: i32,
-    pub poisoning_monitor: bool,
-    pub poisoning_window_seconds: i32
+    pub pipeline_size: i32
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProtocolsIcmp {
+    pub pipeline_size: i32
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -247,6 +251,11 @@ pub struct ProtocolsWebRtc {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct ProtocolsVpn {
+    pub pipeline_size: i32
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsUavRemoteId {
     pub pipeline_size: i32
 }
@@ -271,11 +280,6 @@ pub fn load(path: String) -> Result<Configuration, Error> {
 
     if doc.general.leader_secret.len() < 64 {
         bail!("Configuration variable `leader_secret` must be at least 64 characters long.");
-    }
-
-    if doc.misc.training_period_minutes < 0 {
-        bail!("Configuration variable `training_period_minutes` must be set to a value greater \
-            or equal to 0.");
     }
 
     if doc.misc.context_mac_ip_retention_hours < 0 {
@@ -393,6 +397,16 @@ pub fn load(path: String) -> Result<Configuration, Error> {
         bail!("Configuration variable `protocols.tcp.reassembly_buffer_size` must be set to a \
             value greater than 0.");
     }
+    if let Some(handshake_timeout) = doc.protocols.tcp.handshake_timeout_seconds {
+        if handshake_timeout <= 0 {
+            bail!("Configuration variable `protocols.tcp.handshake_timeout_seconds` must be set \
+                to a value greater than 0.");
+        }
+        if handshake_timeout > doc.protocols.tcp.session_timeout_seconds {
+            bail!("Configuration variable `protocols.tcp.handshake_timeout_seconds` must not be \
+                greater than `protocols.tcp.session_timeout_seconds`.");
+        }
+    }
     if doc.protocols.tcp.processors.is_some() && doc.protocols.tcp.processors.unwrap() <= 0 {
         bail!("Configuration variable `protocols.tcp.processors` must be set to a value greater \
             than 0.");
@@ -413,20 +427,17 @@ pub fn load(path: String) -> Result<Configuration, Error> {
         bail!("Configuration variable `protocols.dns.pipeline_size` must be set to a value \
             greater than 0.");
     }
-    if doc.protocols.dns.entropy_zscore_threshold <= 0.0 {
-        bail!("Configuration variable `protocols.dns.entropy_zscore_threshold` must be set to a \
-            value greater than 0.0.");
+
+    // ICMP.
+    if doc.protocols.icmp.pipeline_size <= 0 {
+        bail!("Configuration variable `protocols.icmp.pipeline_size` must be set to a value \
+            greater than 0.");
     }
 
     // ARP.
     if doc.protocols.arp.pipeline_size <= 0 {
         bail!("Configuration variable `protocols.arp.pipeline_size` must be set to a value \
             greater than 0.");
-    }
-
-    if doc.protocols.arp.poisoning_window_seconds <= 0 {
-        bail!("Configuration variable `protocols.arp.poisoning_window_seconds` must be set to a \
-            value greater than 0.");
     }
 
     // SSH.
@@ -468,6 +479,12 @@ pub fn load(path: String) -> Result<Configuration, Error> {
     // WebRTC.
     if doc.protocols.webrtc.pipeline_size <= 0 {
         bail!("Configuration variable `protocols.webrtc.pipeline_size` must be set to a value \
+            greater than 0.");
+    }
+
+    // VPN.
+    if doc.protocols.vpn.pipeline_size <= 0 {
+        bail!("Configuration variable `protocols.vpn.pipeline_size` must be set to a value \
             greater than 0.");
     }
 

@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from "react";
 import WithPermission from "../../misc/WithPermission";
 import ApiRoutes from "../../../util/ApiRoutes";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import ContextService from "../../../services/ContextService";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import {toast} from "react-toastify";
@@ -60,7 +60,7 @@ function MacAddressContextDetailsPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">Context</li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>MAC Addresses</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>MAC Addresses</Link></li>
                 <li className="fi-breadcrumb-item active">{context.mac_address}</li>
               </ol>
             </nav>
@@ -83,12 +83,12 @@ function MacAddressContextDetailsPage() {
             <span className="fi-float-end">
               <WithPermission permission="mac_context_manage">
                 <button className="fi-btn fi-btn-danger" onClick={onDelete} disabled={deleting}>{deleting ? "Please wait ..." : "Delete"}</button>&nbsp;
-                <a className="fi-btn fi-btn-ghost"
-                   href={ApiRoutes.CONTEXT.MAC_ADDRESSES.EDIT(context.uuid)}>
+                <Link className="fi-btn fi-btn-ghost"
+                   to={ApiRoutes.CONTEXT.MAC_ADDRESSES.EDIT(context.uuid)}>
                   Edit
-                </a>&nbsp;
+                </Link>&nbsp;
               </WithPermission>
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>Back</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.CONTEXT.MAC_ADDRESSES.INDEX}>Back</Link>
             </span>
           </div>
         </div>

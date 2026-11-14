@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
 import Routes from "../../../../../util/ApiRoutes";
 import ApiRoutes from "../../../../../util/ApiRoutes";
@@ -47,18 +47,18 @@ export default function TenantQuotasPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">
-                  <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
+                  <Link to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</Link>
                 </li>
                 <li className="fi-breadcrumb-item">Organizations</li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                     {organization.name}
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                     Tenants
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{tenant.name}</li>
               </ol>
@@ -67,10 +67,10 @@ export default function TenantQuotasPage() {
 
           <div className="fi-col-3">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-light"
-                 href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.EDIT(organization.id, tenant.id)}>
+              <Link className="fi-btn fi-btn-light"
+                 to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.EDIT(organization.id, tenant.id)}>
                 Edit Tenant
-              </a>
+              </Link>
             </span>
           </div>
         </div>
@@ -101,7 +101,7 @@ export default function TenantQuotasPage() {
 
                 <p className="fi-text-muted">
                   It is possible to configure a quota that is lower than the current usage. In this scenario, no new
-                  resources can be created, but nzyme will not automatically delete any existing resources.
+                  resources can be created, but Nzyme will not automatically delete any existing resources.
                   Instead, you will see a warning that you are above the quota and should decide which resources
                   to manually delete.
                 </p>

@@ -1,4 +1,5 @@
 import React, {useState} from "react";
+import {Link} from "react-router-dom";
 import ContextOverlayVisibilityWrapper from "../ContextOverlayVisibilityWrapper";
 import Dot11MacAddressType from "./Dot11MacAddressType";
 import ApiRoutes from "../../../../util/ApiRoutes";
@@ -25,6 +26,7 @@ function MacAddress(props) {
   const showOui = props.showOui;
   const highlighted = props.highlighted;
   const filterElement = props.filterElement;
+  const suffixElement = props.suffixElement;
 
   const [overlayTimeout, setOverlayTimeout] = useState(null);
   const [overlayVisible, setOverlayVisible] = useState(false);
@@ -36,10 +38,12 @@ function MacAddress(props) {
       computedHref = ApiRoutes.ETHERNET.ASSETS.DETAILS(addressWithContext.asset_id);
     }
 
-    if (computedHref || onClick) {
-      return <a href={computedHref ? computedHref : "#"}
-                onClick={onClick ? onClick : () => {}}
-                className={highlighted ? "highlighted" : null}>{address}</a>
+    if (computedHref) {
+      return <Link to={computedHref}
+                   onClick={onClick ? onClick : () => {}}
+                   className={highlighted ? "highlighted" : null}>{address}</Link>
+    } else if (onClick) {
+      return <a href="#" onClick={onClick} className={highlighted ? "highlighted" : null}>{address}</a>
     } else {
       return <span style={{cursor: "help"}} className={highlighted ? "highlighted" : null}>{address}</span>;
     }
@@ -111,7 +115,7 @@ function MacAddress(props) {
   return (
       <span onMouseEnter={mouseOver} onMouseLeave={mouseOut}>
         {hideActiveIndicator ? null : <AssetActiveIndicator active={assetIsActive} hideText={true} />}
-        {typeElement()}{addressElement()} {randomizedIcon()}{contextElement()}{ouiElement()}{assetNameElement()}{filterElement ? filterElement : null}
+        {typeElement()}{addressElement()} {randomizedIcon()}{contextElement()}{ouiElement()}{assetNameElement()}{filterElement ? filterElement : null}{suffixElement ? suffixElement : null}
 
         {overlay ? <ContextOverlayVisibilityWrapper visible={overlayVisible} overlay={overlay} /> : null }
       </span>

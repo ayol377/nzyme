@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import TapsService from '../../../../services/TapsService'
-import {useParams} from 'react-router-dom'
+import {Link, useParams} from 'react-router-dom'
 import LoadingSpinner from '../../../misc/LoadingSpinner'
 import moment from 'moment'
 import Routes from '../../../../util/ApiRoutes'
@@ -53,7 +53,7 @@ function TapDetailsPage () {
         <div className="fi-col-8">
           <nav aria-label="breadcrumb">
             <ol className="fi-breadcrumb">
-              <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.TAPS.INDEX}>Taps</a></li>
+              <li className="fi-breadcrumb-item"><Link to={Routes.SYSTEM.TAPS.INDEX}>Taps</Link></li>
               <li className="fi-breadcrumb-item active" aria-current="page">{tap.name}</li>
             </ol>
           </nav>
@@ -61,11 +61,11 @@ function TapDetailsPage () {
 
         <div className="fi-col-4">
           <span className="fi-float-end">
-            <a className="fi-btn fi-btn-ghost" href={Routes.SYSTEM.TAPS.INDEX}>Back</a>
+            <Link className="fi-btn fi-btn-ghost" to={Routes.SYSTEM.TAPS.INDEX}>Back</Link>
             {' '}
-            <a className="fi-btn fi-btn-light" href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.DETAILS(tap.organization_id, tap.tenant_id, tap.uuid)}>
+            <Link className="fi-btn fi-btn-light" to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.TAPS.DETAILS(tap.organization_id, tap.tenant_id, tap.uuid)}>
               Tap Details &amp; Keys
-            </a>
+            </Link>
           </span>
         </div>
       </div>

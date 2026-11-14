@@ -7,6 +7,28 @@ public enum DetectionType {
     // Assets.
     ASSETS_NEW("New asset detected", Subsystem.ETHERNET),
     ASSETS_DHCP_FINGERPRINT_NEW("Asset is presenting a new DHCP fingerprint", Subsystem.ETHERNET),
+    ASSETS_MAC_DUPLICATE("Multiple devices behind one MAC address", Subsystem.ETHERNET),
+    ASSETS_IDENTITY_CHANGED("Asset identity changed", Subsystem.ETHERNET),
+    ASSETS_MAC_CHANGED("Asset moved to a new MAC address", Subsystem.ETHERNET),
+
+    BEACON_NEW("New beacon detected", Subsystem.ETHERNET),
+    BEACON_NEW_SOURCE("New device joined a known beacon", Subsystem.ETHERNET),
+    BEACON_ACTIVITY_SUSPICIOUS("Activity on beacon classified as suspicious", Subsystem.ETHERNET),
+    BEACON_ACTIVITY_MALICIOUS("Activity on beacon classified as malicious", Subsystem.ETHERNET),
+
+    RECON_SCAN_NEW("Network scan detected", Subsystem.ETHERNET),
+    RECON_FINGERPRINTING_NEW("OS fingerprinting detected", Subsystem.ETHERNET),
+
+    SPOOFING_ARP_NEW("ARP poisoning detected", Subsystem.ETHERNET),
+    SPOOFING_DHCP_ROGUE_SERVER("Rogue DHCP server detected", Subsystem.ETHERNET),
+    SPOOFING_DHCP_PARAMETERS_CHANGED("DHCP server handing out changed configuration", Subsystem.ETHERNET),
+    SPOOFING_NAME_RESOLUTION_POISONING("Name resolution poisoning detected", Subsystem.ETHERNET),
+    SPOOFING_DNS_NEW("DNS spoofing detected", Subsystem.ETHERNET),
+    DNS_TUNNEL("DNS tunnel detected", Subsystem.ETHERNET),
+
+    ICMP_REDIRECT("ICMP redirect detected", Subsystem.ETHERNET),
+    ICMP_TRACEROUTE("Traceroute detected", Subsystem.ETHERNET),
+    ICMP_TUNNEL("ICMP tunnel detected", Subsystem.ETHERNET),
 
     // Monitors.
     MONITOR_TRIGGERED_ETHERNET("Ethernet Monitor triggered", Subsystem.ETHERNET),

@@ -109,9 +109,16 @@ public enum SystemEventType {
 
     AUTHENTICATION_USER_API_KEY_CREATED(
             SystemEventCategory.AUTHENTICATION,
-            SystemEventScope.SYSTEM,
-            "An API for a user was created",
+            SystemEventScope.ORGANIZATION,
+            "An API key for a user was created",
             "A user created an API key that is valid for their scope of access."
+    ),
+
+    AUTHENTICATION_SUPERADMIN_API_KEY_CREATED(
+            SystemEventCategory.AUTHENTICATION,
+            SystemEventScope.SYSTEM,
+            "An API key for a super administrator was created",
+            "A super administrator created an API key that is valid for their scope of access."
     ),
 
     HEALTH_INDICATOR_CRYPTO_SYNC_TOGGLED(
@@ -231,6 +238,55 @@ public enum SystemEventType {
             SystemEventScope.SYSTEM,
             "\"Message Stuck\" Health Indicator was toggled",
             "The state of the \"Message Stuck\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_CONNECT_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Connect\" Health Indicator was toggled",
+            "The state of the \"Connect\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_ASSET_IDENTITY_BACKLOG_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Asset Identity Backlog\" Health Indicator was toggled",
+            "The state of the \"Asset Identity Backlog\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_DB_CONFIGURATION_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Database Configuration\" Health Indicator was toggled",
+            "The state of the \"Database Configuration\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_DB_VACUUM_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Database Vacuum\" Health Indicator was toggled",
+            "The state of the \"Database Vacuum\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_DB_BLOAT_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Database Index Bloat\" Health Indicator was toggled",
+            "The state of the \"Database Index Bloat\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_DB_PERFORMANCE_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Database Performance\" Health Indicator was toggled",
+            "The state of the \"Database Performance\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_DB_TRANSACTIONS_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Database Transactions\" Health Indicator was toggled",
+            "The state of the \"Database Transactions\" system health indicator has changed from a previously different state."
     );
 
     private final SystemEventCategory category;

@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import Routes from "../../../../../util/ApiRoutes";
 import CryptoService from "../../../../../services/CryptoService";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
@@ -73,7 +73,7 @@ function TLSWildcardCertificateEditPage(props) {
 
   const replaceCertificate = function(formData) {
     if (!confirm("Really replace wildcard TLS certificate? This will replace the existing " +
-        "certificate on all nodes that match the regular expression. Note that the nzyme HTTP server on those node will " +
+        "certificate on all nodes that match the regular expression. Note that the Nzyme HTTP server on those node will " +
         "restart and you will likely experience a brief loss of connection.")) {
       return;
     }
@@ -110,7 +110,7 @@ function TLSWildcardCertificateEditPage(props) {
           <div className="fi-col-10">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</a></li>
+                <li className="fi-breadcrumb-item"><Link to={Routes.SYSTEM.CRYPTO.INDEX}>Crypto</Link></li>
                 <li className="fi-breadcrumb-item">TLS</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Wildcard Certificate #{certificate.id}</li>
               </ol>
@@ -118,7 +118,7 @@ function TLSWildcardCertificateEditPage(props) {
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-light fi-float-end" href={Routes.SYSTEM.CRYPTO.INDEX}>Back</a>
+            <Link className="fi-btn fi-btn-light fi-float-end" to={Routes.SYSTEM.CRYPTO.INDEX}>Back</Link>
           </div>
 
           <div className="fi-col-12">

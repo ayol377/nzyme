@@ -8,6 +8,11 @@ function LimitSelector (props) {
   const setLimit = props.setLimit
   const style = props.style
 
+  // Histograms with a fixed set of rows have no limit to select.
+  if (!setLimit) {
+    return null;
+  }
+
   return (
     <span style={style}>
       <Dropdown

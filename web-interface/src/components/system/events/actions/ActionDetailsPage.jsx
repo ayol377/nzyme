@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import {toast} from "react-toastify";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import ActionDetails from "../shared/ActionDetails";
@@ -50,7 +50,7 @@ function ActionDetailsPage() {
           <div className="fi-col-9">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</Link></li>
                 <li className="fi-breadcrumb-item">Actions</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{action.name}</li>
               </ol>
@@ -59,12 +59,12 @@ function ActionDetailsPage() {
 
           <div className="fi-col-3">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.SYSTEM.EVENTS.INDEX}>
+              <Link className="fi-btn fi-btn-ghost" to={ApiRoutes.SYSTEM.EVENTS.INDEX}>
                 Back
-              </a>{' '}
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.SYSTEM.EVENTS.ACTIONS.EDIT(action.id)}>
+              </Link>{' '}
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.SYSTEM.EVENTS.ACTIONS.EDIT(action.id)}>
                 Edit Action
-              </a>
+              </Link>
             </span>
           </div>
         </div>

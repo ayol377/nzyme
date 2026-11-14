@@ -1,12 +1,17 @@
 package app.nzyme.core.tables.ethernet;
 
+import app.nzyme.core.assets.profile.AssetProfileBatch;
 import app.nzyme.core.assets.AssetInformation;
 import app.nzyme.core.assets.db.AssetEntry;
-import app.nzyme.core.ethernet.l4.tcp.TCPFingerprint;
+import app.nzyme.core.ethernet.l4.tcp.TcpSignature;
+import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpSynAckReport;
 import app.nzyme.core.ethernet.l4.tcp.TcpSessionState;
 import app.nzyme.core.ethernet.l4.tcp.db.TcpSessionEntry;
 import app.nzyme.core.integrations.geoip.GeoIpLookupResult;
 import app.nzyme.core.integrations.geoip.GeoIpService;
+import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpProbeReplyReport;
+import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpProbeReport;
+import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpProbesReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpSessionReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpSessionsReport;
 import app.nzyme.core.tables.DataTable;
@@ -40,6 +45,7 @@ public class TCPTable implements DataTable {
 
     private final Timer totalReportTimer;
     private final Timer sessionsReportTimer;
+    private final Timer probesReportTimer;
     private final Timer sessionDiscoveryTimer;
     private final Timer assetRegistrationTimer;
 
@@ -57,6 +63,9 @@ public class TCPTable implements DataTable {
 
         this.sessionsReportTimer = tablesService.getNzyme().getMetrics()
                 .timer(MetricNames.TCP_SESSIONS_REPORT_PROCESSING_TIMER);
+
+        this.probesReportTimer = tablesService.getNzyme().getMetrics()
+                .timer(MetricNames.TCP_PROBES_REPORT_PROCESSING_TIMER);
 
         this.sessionDiscoveryTimer = tablesService.getNzyme().getMetrics()
                 .timer(MetricNames.TCP_SESSION_DISCOVERY_QUERY_TIMER);
@@ -86,6 +95,60 @@ public class TCPTable implements DataTable {
         }
     }
 
+    public void handleProbesReport(UUID tapUuid, DateTime timestamp, TcpProbesReport report) {
+        boolean hasProbes = report.probes() != null && !report.probes().isEmpty();
+        boolean hasReplies = report.replies() != null && !report.replies().isEmpty();
+        if (!hasProbes && !hasReplies) {
+            return;
+        }
+
+        try (Timer.Context ignored = probesReportTimer.time()) {
+            tablesService.getProcessorPool().submit(() -> {
+                Optional<Tap> tap = tablesService.getNzyme().getTapManager().findTap(tapUuid);
+                if (tap.isEmpty()) {
+                    throw new RuntimeException("Reporting tap [" + tapUuid + "] not found. Not processing report.");
+                }
+
+                tablesService.getNzyme().getDatabase().useHandle(handle -> {
+                    if (hasProbes) {
+                        writeProbes(handle, tap.get(), timestamp, report.probes());
+                    }
+
+                    if (hasReplies) {
+                        writeProbeReplies(handle, tap.get(), report.replies());
+                    }
+                });
+            });
+        }
+    }
+
+    // A reply may answer a probe reported in an earlier cycle, so recent rows of the same triple are updated.
+    private static final int PROBE_REPLY_MATCH_MINUTES = 10;
+
+    private void writeProbeReplies(Handle handle, Tap tap, List<TcpProbeReplyReport> replies) {
+        PreparedBatch batch = handle.prepareBatch("UPDATE tcp_probes SET reply_count = reply_count + :packet_count " +
+                "WHERE tap_uuid = :tap_uuid AND source_address = :source_address::inet " +
+                "AND destination_address = :destination_address::inet AND destination_port = :destination_port " +
+                "AND last_seen >= :since");
+
+        DateTime since = DateTime.now().minusMinutes(PROBE_REPLY_MATCH_MINUTES);
+        for (TcpProbeReplyReport reply : replies) {
+            batch.bind("tap_uuid", tap.uuid())
+                    .bind("source_address", reply.sourceAddress())
+                    .bind("destination_address", reply.destinationAddress())
+                    .bind("destination_port", reply.destinationPort())
+                    .bind("packet_count", reply.packetCount())
+                    .bind("since", since)
+                    .add();
+        }
+
+        try {
+            batch.execute();
+        } catch (Exception e) {
+            LOG.error("Could not write TCP probe replies.", e);
+        }
+    }
+
     private void writeSessions(Handle handle, Tap tap, DateTime timestamp, List<TcpSessionReport> sessions) {
         PreparedBatch upsertBatch = handle.prepareBatch("INSERT INTO l4_sessions(tap_uuid, l4_type, " +
                 "session_key, untimed_session_key, source_mac, source_address, source_address_is_site_local, " +
@@ -100,7 +163,13 @@ public class TCPTable implements DataTable {
                 "destination_address_geo_city, destination_address_geo_country_code, " +
                 "destination_address_geo_latitude, destination_address_geo_longitude, ip_ttl, ip_tos, ip_df, " +
                 "tcp_syn_window_size, tcp_syn_maximum_segment_size, tcp_syn_window_scale_multiplier, tcp_syn_cwr, " +
-                "tcp_syn_ece, tcp_syn_options, fingerprint, tags, vlan_id, created_at) " +
+                "tcp_syn_ece, tcp_syn_options, fingerprint, signature, ip_hop_distance, ip_id, ip_id_behavior, " +
+                "tcp_syn_timestamp_value, tcp_syn_timestamp_echo, tcp_client_timestamp_value, " +
+                "tcp_client_timestamp_time, tcp_client_ip_id, tcp_timestamp_rate, segments_count_client_to_server, " +
+                "server_fingerprint, server_signature, server_ip_hop_distance, tcp_synack_ip_ttl, tcp_synack_ip_tos, " +
+                "tcp_synack_ip_df, tcp_synack_ip_id, tcp_synack_cwr, tcp_synack_ece, tcp_synack_window_size, " +
+                "tcp_synack_maximum_segment_size, tcp_synack_window_scale_multiplier, tcp_synack_options, " +
+                "tcp_synack_timestamp_value, tcp_synack_timestamp_echo, tags, vlan_id, created_at) " +
                 "VALUES(:tap_uuid, :l4_type, :session_key, :untimed_session_key, :source_mac, :source_address::inet, " +
                 ":source_address_is_site_local, :source_address_is_loopback, :source_address_is_multicast, " +
                 ":source_port, :destination_mac, :destination_address::inet, " +
@@ -115,17 +184,78 @@ public class TCPTable implements DataTable {
                 ":destination_address_geo_city, :destination_address_geo_country_code, " +
                 ":destination_address_geo_latitude, :destination_address_geo_longitude, :ip_ttl, :ip_tos, :ip_df, " +
                 ":tcp_syn_window_size, :tcp_syn_maximum_segment_size, :tcp_syn_window_scale_multiplier, " +
-                ":tcp_syn_cwr, :tcp_syn_ece, :tcp_syn_options::jsonb, :fingerprint, :tags::jsonb, :vlan_id, :created_at) " +
+                ":tcp_syn_cwr, :tcp_syn_ece, :tcp_syn_options::jsonb, :fingerprint, :signature, :ip_hop_distance, " +
+                ":ip_id, :ip_id_behavior, :tcp_syn_timestamp_value, :tcp_syn_timestamp_echo, " +
+                ":tcp_client_timestamp_value, :tcp_client_timestamp_time, :tcp_client_ip_id, :tcp_timestamp_rate, " +
+                ":segments_count_client_to_server, :server_fingerprint, :server_signature, :server_ip_hop_distance, " +
+                ":tcp_synack_ip_ttl, :tcp_synack_ip_tos, :tcp_synack_ip_df, :tcp_synack_ip_id, :tcp_synack_cwr, " +
+                ":tcp_synack_ece, :tcp_synack_window_size, :tcp_synack_maximum_segment_size, " +
+                ":tcp_synack_window_scale_multiplier, :tcp_synack_options::jsonb, :tcp_synack_timestamp_value, " +
+                ":tcp_synack_timestamp_echo, :tags::jsonb, :vlan_id, :created_at) " +
                 "ON CONFLICT (tap_uuid, l4_type, session_key) DO UPDATE SET " +
                 "state = EXCLUDED.state, " +
+                "ip_id_behavior = EXCLUDED.ip_id_behavior, " +
+                "tcp_client_timestamp_value = EXCLUDED.tcp_client_timestamp_value, " +
+                "tcp_client_timestamp_time = EXCLUDED.tcp_client_timestamp_time, " +
+                "tcp_client_ip_id = EXCLUDED.tcp_client_ip_id, " +
+                "tcp_timestamp_rate = EXCLUDED.tcp_timestamp_rate, " +
+                "segments_count_client_to_server = EXCLUDED.segments_count_client_to_server, " +
+                "server_fingerprint = COALESCE(EXCLUDED.server_fingerprint, l4_sessions.server_fingerprint), " +
+                "server_signature = COALESCE(EXCLUDED.server_signature, l4_sessions.server_signature), " +
+                "server_ip_hop_distance = COALESCE(EXCLUDED.server_ip_hop_distance, l4_sessions.server_ip_hop_distance), " +
+                "tcp_synack_ip_ttl = COALESCE(EXCLUDED.tcp_synack_ip_ttl, l4_sessions.tcp_synack_ip_ttl), " +
+                "tcp_synack_ip_tos = COALESCE(EXCLUDED.tcp_synack_ip_tos, l4_sessions.tcp_synack_ip_tos), " +
+                "tcp_synack_ip_df = COALESCE(EXCLUDED.tcp_synack_ip_df, l4_sessions.tcp_synack_ip_df), " +
+                "tcp_synack_ip_id = COALESCE(EXCLUDED.tcp_synack_ip_id, l4_sessions.tcp_synack_ip_id), " +
+                "tcp_synack_cwr = COALESCE(EXCLUDED.tcp_synack_cwr, l4_sessions.tcp_synack_cwr), " +
+                "tcp_synack_ece = COALESCE(EXCLUDED.tcp_synack_ece, l4_sessions.tcp_synack_ece), " +
+                "tcp_synack_window_size = COALESCE(EXCLUDED.tcp_synack_window_size, l4_sessions.tcp_synack_window_size), " +
+                "tcp_synack_maximum_segment_size = COALESCE(EXCLUDED.tcp_synack_maximum_segment_size, l4_sessions.tcp_synack_maximum_segment_size), " +
+                "tcp_synack_window_scale_multiplier = COALESCE(EXCLUDED.tcp_synack_window_scale_multiplier, l4_sessions.tcp_synack_window_scale_multiplier), " +
+                "tcp_synack_options = COALESCE(EXCLUDED.tcp_synack_options, l4_sessions.tcp_synack_options), " +
+                "tcp_synack_timestamp_value = COALESCE(EXCLUDED.tcp_synack_timestamp_value, l4_sessions.tcp_synack_timestamp_value), " +
+                "tcp_synack_timestamp_echo = COALESCE(EXCLUDED.tcp_synack_timestamp_echo, l4_sessions.tcp_synack_timestamp_echo), " +
                 "bytes_rx_count = EXCLUDED.bytes_rx_count, " +
                 "bytes_tx_count = EXCLUDED.bytes_tx_count, " +
                 "segments_count = EXCLUDED.segments_count, " +
                 "tags = EXCLUDED.tags, " +
                 "end_time = COALESCE(EXCLUDED.end_time, l4_sessions.end_time), " +
                 "most_recent_segment_time = EXCLUDED.most_recent_segment_time " +
-                "WHERE l4_sessions.most_recent_segment_time IS NULL " +
-                "OR l4_sessions.most_recent_segment_time <= EXCLUDED.most_recent_segment_time");
+                "WHERE (l4_sessions.most_recent_segment_time IS NULL " +
+                "OR l4_sessions.most_recent_segment_time <= EXCLUDED.most_recent_segment_time) " +
+                // Skip the write when the report carries nothing new.
+                "AND (l4_sessions.state, l4_sessions.ip_id_behavior, l4_sessions.tcp_client_timestamp_value, " +
+                "l4_sessions.tcp_client_timestamp_time, l4_sessions.tcp_client_ip_id, " +
+                "l4_sessions.tcp_timestamp_rate, l4_sessions.segments_count_client_to_server, " +
+                "l4_sessions.server_fingerprint, l4_sessions.server_signature, " +
+                "l4_sessions.server_ip_hop_distance, l4_sessions.tcp_synack_ip_ttl, " +
+                "l4_sessions.tcp_synack_ip_tos, l4_sessions.tcp_synack_ip_df, l4_sessions.tcp_synack_ip_id, " +
+                "l4_sessions.tcp_synack_cwr, l4_sessions.tcp_synack_ece, l4_sessions.tcp_synack_window_size, " +
+                "l4_sessions.tcp_synack_maximum_segment_size, l4_sessions.tcp_synack_window_scale_multiplier, " +
+                "l4_sessions.tcp_synack_options, l4_sessions.tcp_synack_timestamp_value, " +
+                "l4_sessions.tcp_synack_timestamp_echo, l4_sessions.bytes_rx_count, l4_sessions.bytes_tx_count, " +
+                "l4_sessions.segments_count, l4_sessions.tags, l4_sessions.end_time, " +
+                "l4_sessions.most_recent_segment_time) IS DISTINCT FROM (EXCLUDED.state, EXCLUDED.ip_id_behavior, " +
+                "EXCLUDED.tcp_client_timestamp_value, EXCLUDED.tcp_client_timestamp_time, " +
+                "EXCLUDED.tcp_client_ip_id, EXCLUDED.tcp_timestamp_rate, " +
+                "EXCLUDED.segments_count_client_to_server, COALESCE(EXCLUDED.server_fingerprint, " +
+                "l4_sessions.server_fingerprint), COALESCE(EXCLUDED.server_signature, " +
+                "l4_sessions.server_signature), COALESCE(EXCLUDED.server_ip_hop_distance, " +
+                "l4_sessions.server_ip_hop_distance), COALESCE(EXCLUDED.tcp_synack_ip_ttl, " +
+                "l4_sessions.tcp_synack_ip_ttl), COALESCE(EXCLUDED.tcp_synack_ip_tos, " +
+                "l4_sessions.tcp_synack_ip_tos), COALESCE(EXCLUDED.tcp_synack_ip_df, " +
+                "l4_sessions.tcp_synack_ip_df), COALESCE(EXCLUDED.tcp_synack_ip_id, " +
+                "l4_sessions.tcp_synack_ip_id), COALESCE(EXCLUDED.tcp_synack_cwr, l4_sessions.tcp_synack_cwr), " +
+                "COALESCE(EXCLUDED.tcp_synack_ece, l4_sessions.tcp_synack_ece), " +
+                "COALESCE(EXCLUDED.tcp_synack_window_size, l4_sessions.tcp_synack_window_size), " +
+                "COALESCE(EXCLUDED.tcp_synack_maximum_segment_size, l4_sessions.tcp_synack_maximum_segment_size), " +
+                "COALESCE(EXCLUDED.tcp_synack_window_scale_multiplier, " +
+                "l4_sessions.tcp_synack_window_scale_multiplier), COALESCE(EXCLUDED.tcp_synack_options, " +
+                "l4_sessions.tcp_synack_options), COALESCE(EXCLUDED.tcp_synack_timestamp_value, " +
+                "l4_sessions.tcp_synack_timestamp_value), COALESCE(EXCLUDED.tcp_synack_timestamp_echo, " +
+                "l4_sessions.tcp_synack_timestamp_echo), EXCLUDED.bytes_rx_count, EXCLUDED.bytes_tx_count, " +
+                "EXCLUDED.segments_count, EXCLUDED.tags, COALESCE(EXCLUDED.end_time, l4_sessions.end_time), " +
+                "EXCLUDED.most_recent_segment_time)");
 
         DateTime activityCutoff = DateTime.now().minusMinutes(1);
         Map<String, TcpSessionReport> deduplicated = new LinkedHashMap<>();
@@ -158,6 +288,8 @@ public class TCPTable implements DataTable {
         long totalSegments = 0;
         long totalSessions = 0;
         long totalInternalSessions = 0;
+
+        AssetProfileBatch profile = new AssetProfileBatch(tap);
 
         for (Map.Entry<String, TcpSessionReport> entry : deduplicated.entrySet()) {
             String sessionKey = entry.getKey();
@@ -195,15 +327,70 @@ public class TCPTable implements DataTable {
                     throw new RuntimeException("Could not serialize SYN options: " + session.synOptions(), e);
                 }
 
-                String fingerprint = new TCPFingerprint(
+                // Older taps send no IP ID. -1 keeps the zero-ID quirk off in that case.
+                int synIpId = session.synIpId() == null ? -1 : session.synIpId();
+                TcpSignature client = new TcpSignature(
                         session.synIpTtl(),
                         session.synIpTos(),
                         session.synIpDf(),
+                        synIpId,
+                        session.synCwr(),
+                        session.synEce(),
                         session.synWindowSize(),
                         session.synMaximumSegmentSize(),
                         session.synMaximumScaleMultiplier(),
-                        session.synOptions()
-                ).generate();
+                        session.synOptions(),
+                        Boolean.TRUE.equals(session.synOptionsTruncated()),
+                        session.synTimestampValue(),
+                        session.synTimestampEcho()
+                );
+
+                TcpSynAckReport synAck = session.synAck();
+                TcpSignature server = null;
+                String synAckOptions = null;
+                if (synAck != null) {
+                    server = new TcpSignature(
+                            synAck.ipTtl(),
+                            synAck.ipTos(),
+                            synAck.ipDf(),
+                            synAck.ipId(),
+                            synAck.cwr(),
+                            synAck.ece(),
+                            synAck.windowSize(),
+                            synAck.maximumSegmentSize(),
+                            synAck.windowScaleMultiplier(),
+                            synAck.options(),
+                            Boolean.TRUE.equals(synAck.optionsTruncated()),
+                            synAck.timestampValue(),
+                            synAck.timestampEcho()
+                    );
+
+                    try {
+                        synAckOptions = om.writeValueAsString(synAck.options());
+                    } catch (JacksonException e) {
+                        throw new RuntimeException("Could not serialize SYN-ACK options: " + synAck.options(), e);
+                    }
+                }
+
+                Integer timestampRate = TcpSignature.timestampRate(
+                        session.synTimestampValue(),
+                        session.startTime(),
+                        session.latestClientTimestampValue(),
+                        session.latestClientTimestampTime()
+                );
+                String ipIdBehavior = session.synIpId() == null ? null : TcpSignature.ipIdBehavior(
+                        session.synIpId(),
+                        session.latestClientIpId(),
+                        session.segmentsCountClientToServer() == null ? 0 : session.segmentsCountClientToServer()
+                );
+
+                AssetProfileBatch.TcpIdentity identity = new AssetProfileBatch.TcpIdentity(
+                        client,
+                        session.sourcePort(),
+                        TcpSignature.timestampRateBucket(timestampRate),
+                        ipIdBehavior,
+                        server
+                );
 
                 upsertBatch
                         .bind("tap_uuid", tap.uuid())
@@ -252,7 +439,33 @@ public class TCPTable implements DataTable {
                         .bind("tcp_syn_cwr", session.synCwr())
                         .bind("tcp_syn_ece", session.synEce())
                         .bind("tcp_syn_options", synOptions)
-                        .bind("fingerprint", fingerprint)
+                        .bind("fingerprint", client.fingerprint())
+                        .bind("signature", client.signature())
+                        .bind("ip_hop_distance", client.hopDistance())
+                        .bind("ip_id", session.synIpId())
+                        .bind("ip_id_behavior", ipIdBehavior)
+                        .bind("tcp_syn_timestamp_value", session.synTimestampValue())
+                        .bind("tcp_syn_timestamp_echo", session.synTimestampEcho())
+                        .bind("tcp_client_timestamp_value", session.latestClientTimestampValue())
+                        .bind("tcp_client_timestamp_time", session.latestClientTimestampTime())
+                        .bind("tcp_client_ip_id", session.latestClientIpId())
+                        .bind("tcp_timestamp_rate", timestampRate)
+                        .bind("segments_count_client_to_server", session.segmentsCountClientToServer())
+                        .bind("server_fingerprint", server == null ? null : server.fingerprint())
+                        .bind("server_signature", server == null ? null : server.signature())
+                        .bind("server_ip_hop_distance", server == null ? null : server.hopDistance())
+                        .bind("tcp_synack_ip_ttl", synAck == null ? null : synAck.ipTtl())
+                        .bind("tcp_synack_ip_tos", synAck == null ? null : synAck.ipTos())
+                        .bind("tcp_synack_ip_df", synAck == null ? null : synAck.ipDf())
+                        .bind("tcp_synack_ip_id", synAck == null ? null : synAck.ipId())
+                        .bind("tcp_synack_cwr", synAck == null ? null : synAck.cwr())
+                        .bind("tcp_synack_ece", synAck == null ? null : synAck.ece())
+                        .bind("tcp_synack_window_size", synAck == null ? null : synAck.windowSize())
+                        .bind("tcp_synack_maximum_segment_size", synAck == null ? null : synAck.maximumSegmentSize())
+                        .bind("tcp_synack_window_scale_multiplier", synAck == null ? null : synAck.windowScaleMultiplier())
+                        .bind("tcp_synack_options", synAckOptions)
+                        .bind("tcp_synack_timestamp_value", synAck == null ? null : synAck.timestampValue())
+                        .bind("tcp_synack_timestamp_echo", synAck == null ? null : synAck.timestampEcho())
                         .bind("tags", tags)
                         .bind("vlan_id", session.vlanId())
                         .bind("created_at", timestamp)
@@ -268,6 +481,25 @@ public class TCPTable implements DataTable {
                     totalRxInternalBytes += session.bytesCountRxIncremental();
                     totalTxInternalBytes += session.bytesCountTxIncremental();
                 }
+
+                // A session is new when every segment it has is from this report cycle.
+                profile.l4Session(
+                        AssetProfileBatch.L4Type.TCP,
+                        session.sourceMac(),
+                        session.destinationMac(),
+                        sourceAddress,
+                        destinationAddress,
+                        session.destinationPort(),
+                        session.tags(),
+                        session.segmentsCount() == session.segmentsCountIncremental(),
+                        session.bytesCountRxIncremental(),
+                        session.bytesCountTxIncremental(),
+                        session.startTime(),
+                        session.mostRecentSegmentTime(),
+                        sourceGeo,
+                        destinationGeo,
+                        identity
+                );
             } catch (Exception e) {
                 LOG.error("Could not handle TCP session.", e);
             }
@@ -278,6 +510,8 @@ public class TCPTable implements DataTable {
         } catch (Exception e) {
             LOG.error("Could not write TCP sessions.", e);
         }
+
+        profile.flush(handle);
 
         try {
             // Aggregated statistics.
@@ -302,6 +536,76 @@ public class TCPTable implements DataTable {
         }
     }
 
+    private void writeProbes(Handle handle, Tap tap, DateTime timestamp, List<TcpProbeReport> probes) {
+        PreparedBatch batch = handle.prepareBatch("INSERT INTO tcp_probes(tap_uuid, source_mac, source_address, " +
+                "source_address_is_site_local, destination_mac, destination_address, " +
+                "destination_address_is_site_local, destination_port, flag_syn, flag_ack, flag_fin, flag_rst, " +
+                "flag_psh, flag_urg, flag_ece, flag_cwr, window_size, maximum_segment_size, " +
+                "window_scale_multiplier, options, ip_ttl, ip_tos, ip_df, packet_count, first_seen, last_seen, " +
+                "created_at) VALUES(:tap_uuid, :source_mac, :source_address::inet, :source_address_is_site_local, " +
+                ":destination_mac, :destination_address::inet, :destination_address_is_site_local, " +
+                ":destination_port, :flag_syn, :flag_ack, :flag_fin, :flag_rst, :flag_psh, :flag_urg, :flag_ece, " +
+                ":flag_cwr, :window_size, :maximum_segment_size, :window_scale_multiplier, :options::jsonb, " +
+                ":ip_ttl, :ip_tos, :ip_df, :packet_count, :first_seen, :last_seen, :created_at)");
+
+        int added = 0;
+        for (TcpProbeReport probe : probes) {
+            try {
+                InetAddress sourceAddress = stringtoInetAddress(probe.sourceAddress());
+                InetAddress destinationAddress = stringtoInetAddress(probe.destinationAddress());
+
+                String options;
+                try {
+                    options = om.writeValueAsString(probe.options() == null ? List.of() : probe.options());
+                } catch (JacksonException e) {
+                    throw new RuntimeException("Could not serialize probe options: " + probe.options(), e);
+                }
+
+                batch.bind("tap_uuid", tap.uuid())
+                        .bind("source_mac", probe.sourceMac())
+                        .bind("source_address", probe.sourceAddress())
+                        .bind("source_address_is_site_local", sourceAddress.isSiteLocalAddress())
+                        .bind("destination_mac", probe.destinationMac())
+                        .bind("destination_address", probe.destinationAddress())
+                        .bind("destination_address_is_site_local", destinationAddress.isSiteLocalAddress())
+                        .bind("destination_port", probe.destinationPort())
+                        .bind("flag_syn", probe.flagSyn())
+                        .bind("flag_ack", probe.flagAck())
+                        .bind("flag_fin", probe.flagFin())
+                        .bind("flag_rst", probe.flagRst())
+                        .bind("flag_psh", probe.flagPsh())
+                        .bind("flag_urg", probe.flagUrg())
+                        .bind("flag_ece", probe.flagEce())
+                        .bind("flag_cwr", probe.flagCwr())
+                        .bind("window_size", probe.windowSize())
+                        .bind("maximum_segment_size", probe.maximumSegmentSize())
+                        .bind("window_scale_multiplier", probe.windowScaleMultiplier())
+                        .bind("options", options)
+                        .bind("ip_ttl", probe.ipTtl())
+                        .bind("ip_tos", probe.ipTos())
+                        .bind("ip_df", probe.ipDf())
+                        .bind("packet_count", probe.packetCount())
+                        .bind("first_seen", probe.firstSeen())
+                        .bind("last_seen", probe.lastSeen())
+                        .bind("created_at", timestamp)
+                        .add();
+                added++;
+            } catch (Exception e) {
+                LOG.error("Could not handle TCP probe.", e);
+            }
+        }
+
+        if (added == 0) {
+            return;
+        }
+
+        try {
+            batch.execute();
+        } catch (Exception e) {
+            LOG.error("Could not write TCP probes.", e);
+        }
+    }
+
     private void registerAssets(Handle handle, Tap tap, DateTime timestamp, List<TcpSessionReport> sessions) {
         PreparedBatch insertBatch = handle.prepareBatch("INSERT INTO assets(uuid, organization_id, tenant_id, " +
                 "mac, first_seen, last_seen, seen_tcp, updated_at, created_at) VALUES(:uuid, " +
@@ -315,16 +619,6 @@ public class TCPTable implements DataTable {
             if (session.sourceMac() == null || session.sourceMac().equals("00:00:00:00:00:00")) {
                 continue;
             }
-
-            String fingerprint = new TCPFingerprint(
-                    session.synIpTtl(),
-                    session.synIpTos(),
-                    session.synIpDf(),
-                    session.synWindowSize(),
-                    session.synMaximumSegmentSize(),
-                    session.synMaximumScaleMultiplier(),
-                    session.synOptions()
-            ).generate();
 
             AssetInformation existingAsset = assets.get(session.sourceMac());
             if (existingAsset != null) {

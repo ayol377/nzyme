@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import ApiRoutes from "../../../../util/ApiRoutes";
 import ContextService from "../../../../services/ContextService";
@@ -82,7 +83,7 @@ export default function L4AddressContextOverlay({address}) {
 
     return (
       <span>
-        <a href={ApiRoutes.ETHERNET.ASSETS.DETAILS(asset.uuid)} className="machine-data">{name}</a>{' '}
+        <Link to={ApiRoutes.ETHERNET.ASSETS.DETAILS(asset.uuid)} className="machine-data">{name}</Link>{' '}
         {more > 0 ? <span className="fi-italic fi-text-muted">[+{more} more]</span> : null}
       </span>
     )
@@ -176,10 +177,10 @@ export default function L4AddressContextOverlay({address}) {
     if (ctx.context.length === 1) {
       // Single CIDR matched and we can link directly.
       return (
-        <a href={ApiRoutes.CONTEXT.NETWORKS.SHOW(ctx.context[0].uuid)}
+        <Link to={ApiRoutes.CONTEXT.NETWORKS.SHOW(ctx.context[0].uuid)}
            className="fi-btn fi-btn-sm fi-btn-ghost">
           Context Details
-        </a>
+        </Link>
       )
     }
 
@@ -193,10 +194,10 @@ export default function L4AddressContextOverlay({address}) {
           </button>
         )}>
         {() => ctx.context.map((c) => (
-          <a key={c.uuid} className="fi-menu-item" role="menuitem"
-             href={ApiRoutes.CONTEXT.NETWORKS.SHOW(c.uuid)}>
+          <Link key={c.uuid} className="fi-menu-item" role="menuitem"
+             to={ApiRoutes.CONTEXT.NETWORKS.SHOW(c.uuid)}>
             {c.cidr}
-          </a>
+          </Link>
         ))}
       </Dropdown>
     );
@@ -242,10 +243,10 @@ export default function L4AddressContextOverlay({address}) {
             </div>
 
             <div className="context-overlay-actions fi-flex fi-items-center fi-gap-1">
-              <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)}
+              <Link to={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)}
                  className="fi-btn fi-btn-sm fi-btn-ghost fi-nowrap">
                 Address Details
-              </a>
+              </Link>
               {contextDetailsLink()}
             </div>
           </React.Fragment>
@@ -281,10 +282,10 @@ export default function L4AddressContextOverlay({address}) {
             </div>
 
             <div className="context-overlay-actions fi-flex fi-items-center fi-gap-1">
-              <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)}
+              <Link to={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)}
                  className="fi-btn fi-btn-sm fi-btn-ghost fi-nowrap">
                 Address Details
-              </a>
+              </Link>
               {contextDetailsLink()}
             </div>
           </React.Fragment>
@@ -317,10 +318,10 @@ export default function L4AddressContextOverlay({address}) {
           </div>
 
           <div className="context-overlay-actions fi-flex fi-items-center fi-gap-1">
-            <a href={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)}
+            <Link to={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(address.address)}
                className="fi-btn fi-btn-sm fi-btn-ghost fi-nowrap">
               Address Details
-            </a>
+            </Link>
             {contextDetailsLink()}
           </div>
         </React.Fragment>

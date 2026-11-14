@@ -7,7 +7,8 @@ import {
 } from 'react-router-dom'
 
 import NavigationBar from './components/layout/NavigationBar'
-import OverviewPage from './components/overview/OverviewPage'
+import ScrollToTop from './components/layout/ScrollToTop'
+import BriefingPage from './components/briefing/BriefingPage'
 import NotConnectedPage from './components/misc/NotConnectedPage'
 import NotFoundPage from './components/misc/NotFoundPage'
 import ApiRoutes from './util/ApiRoutes'
@@ -80,12 +81,19 @@ import OrganizationEventSubscriptionDetailsPage
   from "./components/system/authentication/management/organizations/events/subscriptions/OrganizationEventSubscriptionDetailsPage";
 import BSSIDsPage from "./components/dot11/bssids/BSSIDsPage";
 import DatabasePage from "./components/system/database/DatabasePage";
+import DatabaseHealthPage from "./components/system/database/health/DatabaseHealthPage";
+import DatabaseSettingsPage from "./components/system/database/settings/DatabaseSettingsPage";
 import SSIDDetailsPage from "./components/dot11/bssids/ssids/SSIDDetailsPage";
 import ClientsPage from "./components/dot11/clients/ClientsPage";
 import BeaconsPage from "./components/ethernet/beacons/BeaconsPage";
+import BeaconDetailsPage from "./components/ethernet/beacons/BeaconDetailsPage";
+import BeaconsSettingsPage from "./components/ethernet/beacons/BeaconsSettingsPage";
+import BeaconExclusionsPage from "./components/ethernet/beacons/exclusions/BeaconExclusionsPage";
+import CreateBeaconExclusionPage from "./components/ethernet/beacons/exclusions/CreateBeaconExclusionPage";
+import EditBeaconExclusionPage from "./components/ethernet/beacons/exclusions/EditBeaconExclusionPage";
+import BeaconExclusionDetailsPage from "./components/ethernet/beacons/exclusions/BeaconExclusionDetailsPage";
 import ClientDetailsPage from "./components/dot11/clients/ClientDetailsPage";
 import BSSIDDetailsPage from "./components/dot11/bssids/BSSIDDetailsPage";
-import Dot11OverviewPage from "./components/dot11/Dot11OverviewPage";
 import SearchResultPage from "./components/search/SearchResultPage";
 import MonitoredClientsPage from "./components/dot11/monitoring/clients/MonitoredClientsPage";
 import VlanPage from "./components/ethernet/vlan/VlanPage";
@@ -121,6 +129,7 @@ import EditFloorPage from "./components/system/authentication/management/tenants
 import LookAndFeelPage from "./components/system/lookandfeel/LookAndFeelPage";
 import IPAddressDetailsPage from "./components/ethernet/l4/ip/IPAddressDetailsPage";
 import SOCKSTunnelsPage from "./components/ethernet/tunnels/socks/SOCKSTunnelsPage";
+import VPNTunnelsPage from "./components/ethernet/tunnels/vpn/VPNTunnelsPage";
 import SSHSessionsPage from "./components/ethernet/remote/ssh/SSHSessionsPage";
 import TLSSessionsPage from "./components/ethernet/tls/TLSSessionsPage";
 import TLSCertificatesPage from "./components/ethernet/tls/TLSCertificatesPage";
@@ -130,6 +139,15 @@ import DNSTransactionLogsPage from "./components/ethernet/dns/logs/DNSTransactio
 import ConnectPage from "./components/system/connect/ConnectPage";
 import BluetoothDevicesPage from "./components/bluetooth/devices/BluetoothDevicesPage";
 import SOCKSTunnelDetailsPage from "./components/ethernet/tunnels/socks/SOCKSTunnelDetailsPage";
+import VPNTunnelDetailsPage from "./components/ethernet/tunnels/vpn/VPNTunnelDetailsPage";
+import VPNSettingsPage from "./components/ethernet/tunnels/vpn/VPNSettingsPage";
+import DnsTunnelsPage from "./components/ethernet/dns/tunnels/DnsTunnelsPage";
+import DnsTunnelFindingDetailsPage from "./components/ethernet/dns/tunnels/DnsTunnelFindingDetailsPage";
+import DnsTunnelSettingsPage from "./components/ethernet/dns/tunnels/DnsTunnelSettingsPage";
+import DnsTunnelExclusionsPage from "./components/ethernet/dns/tunnels/exclusions/DnsTunnelExclusionsPage";
+import CreateDnsTunnelExclusionPage from "./components/ethernet/dns/tunnels/exclusions/CreateDnsTunnelExclusionPage";
+import DnsTunnelExclusionDetailsPage from "./components/ethernet/dns/tunnels/exclusions/DnsTunnelExclusionDetailsPage";
+import EditDnsTunnelExclusionPage from "./components/ethernet/dns/tunnels/exclusions/EditDnsTunnelExclusionPage";
 import SSHSessionDetailsPage from "./components/ethernet/remote/ssh/SSHSessionDetailsPage";
 import L4OverviewPage from "./components/ethernet/l4/L4OverviewPage";
 import BluetoothDeviceDetailsPage from "./components/bluetooth/devices/BluetoothDeviceDetailsPage";
@@ -171,11 +189,58 @@ import DHCPTransactionDetailsPage from "./components/ethernet/assets/dhcp/DHCPTr
 import GlobalTenantSelectorForm from "./components/system/tenantselector/GlobalTenantSelectorForm";
 import AssetDetailsPage from "./components/ethernet/assets/AssetDetailsPage";
 import ARPPacketsPage from "./components/ethernet/assets/arp/ARPPacketsPage";
-import ReconPage from "./components/ethernet/recon/ReconPage";
+import ReconScansPage from "./components/ethernet/recon/ReconScansPage";
+import ReconScanDetailsPage from "./components/ethernet/recon/ReconScanDetailsPage";
+import ReconSettingsPage from "./components/ethernet/recon/ReconSettingsPage";
+import ReconExclusionsPage from "./components/ethernet/recon/exclusions/ReconExclusionsPage";
+import CreateReconExclusionPage from "./components/ethernet/recon/exclusions/CreateReconExclusionPage";
+import ReconExclusionDetailsPage from "./components/ethernet/recon/exclusions/ReconExclusionDetailsPage";
+import EditReconExclusionPage from "./components/ethernet/recon/exclusions/EditReconExclusionPage";
+import ReconFingerprintingPage from "./components/ethernet/recon/ReconFingerprintingPage";
+import ReconProbedHostsPage from "./components/ethernet/recon/ReconProbedHostsPage";
+import ReconProbedHostDetailsPage from "./components/ethernet/recon/ReconProbedHostDetailsPage";
+import ArpSpoofingPage from "./components/ethernet/spoofing/ArpSpoofingPage";
+import ArpSpoofingFindingDetailsPage from "./components/ethernet/spoofing/ArpSpoofingFindingDetailsPage";
+import DhcpSpoofingPage from "./components/ethernet/spoofing/DhcpSpoofingPage";
+import DhcpSpoofingFindingDetailsPage from "./components/ethernet/spoofing/DhcpSpoofingFindingDetailsPage";
+import NameResolutionSpoofingPage from "./components/ethernet/spoofing/NameResolutionSpoofingPage";
+import NameResolutionSpoofingFindingDetailsPage from "./components/ethernet/spoofing/NameResolutionSpoofingFindingDetailsPage";
+import DnsSpoofingPage from "./components/ethernet/spoofing/DnsSpoofingPage";
+import DnsSpoofingFindingDetailsPage from "./components/ethernet/spoofing/DnsSpoofingFindingDetailsPage";
+import SpoofingSettingsPage from "./components/ethernet/spoofing/SpoofingSettingsPage";
+import SpoofingExclusionsPage from "./components/ethernet/spoofing/exclusions/SpoofingExclusionsPage";
+import CreateSpoofingExclusionPage from "./components/ethernet/spoofing/exclusions/CreateSpoofingExclusionPage";
+import SpoofingExclusionDetailsPage from "./components/ethernet/spoofing/exclusions/SpoofingExclusionDetailsPage";
+import EditSpoofingExclusionPage from "./components/ethernet/spoofing/exclusions/EditSpoofingExclusionPage";
+import IcmpTrafficPage from "./components/ethernet/icmp/IcmpTrafficPage";
+import IcmpRedirectsPage from "./components/ethernet/icmp/IcmpRedirectsPage";
+import IcmpTraceroutesPage from "./components/ethernet/icmp/IcmpTraceroutesPage";
+import IcmpUnreachablesPage from "./components/ethernet/icmp/IcmpUnreachablesPage";
+import IcmpUnreachableHostsPage from "./components/ethernet/icmp/IcmpUnreachableHostsPage";
+import IcmpTunnelsPage from "./components/ethernet/icmp/IcmpTunnelsPage";
+import IcmpRedirectDetailsPage from "./components/ethernet/icmp/IcmpRedirectDetailsPage";
+import IcmpTracerouteDetailsPage from "./components/ethernet/icmp/IcmpTracerouteDetailsPage";
+import IcmpTunnelDetailsPage from "./components/ethernet/icmp/IcmpTunnelDetailsPage";
+import IcmpSettingsPage from "./components/ethernet/icmp/IcmpSettingsPage";
+import IcmpExclusionsPage from "./components/ethernet/icmp/exclusions/IcmpExclusionsPage";
+import CreateIcmpExclusionPage from "./components/ethernet/icmp/exclusions/CreateIcmpExclusionPage";
+import IcmpExclusionDetailsPage from "./components/ethernet/icmp/exclusions/IcmpExclusionDetailsPage";
+import EditIcmpExclusionPage from "./components/ethernet/icmp/exclusions/EditIcmpExclusionPage";
 import TCPSessionDetailsPage from "./components/ethernet/l4/tcp/TCPSessionDetailsPage";
 import UDPSessionDetailsPage from "./components/ethernet/l4/udp/UDPSessionDetailsPage";
 import EthernetAssetsSettingsPage from "./components/ethernet/assets/EthernetAssetsSettingsPage";
-import EthernetOverviewPage from "./components/ethernet/EthernetOverviewPage";
+import DHCPFingerprintExclusionsPage from "./components/ethernet/assets/dhcp/exclusions/DHCPFingerprintExclusionsPage";
+import CreateDHCPFingerprintExclusionPage from "./components/ethernet/assets/dhcp/exclusions/CreateDHCPFingerprintExclusionPage";
+import DHCPFingerprintExclusionDetailsPage from "./components/ethernet/assets/dhcp/exclusions/DHCPFingerprintExclusionDetailsPage";
+import EditDHCPFingerprintExclusionPage from "./components/ethernet/assets/dhcp/exclusions/EditDHCPFingerprintExclusionPage";
+import AssetIdentityPage from "./components/ethernet/assets/identity/AssetIdentityPage";
+import DuplicateMacFindingDetailsPage from "./components/ethernet/assets/identity/DuplicateMacFindingDetailsPage";
+import IdentityChangeFindingDetailsPage from "./components/ethernet/assets/identity/IdentityChangeFindingDetailsPage";
+import AssetLinkDetailsPage from "./components/ethernet/assets/identity/AssetLinkDetailsPage";
+import AssetIdentityExclusionsPage from "./components/ethernet/assets/identity/exclusions/AssetIdentityExclusionsPage";
+import CreateAssetIdentityExclusionPage from "./components/ethernet/assets/identity/exclusions/CreateAssetIdentityExclusionPage";
+import AssetIdentityExclusionDetailsPage from "./components/ethernet/assets/identity/exclusions/AssetIdentityExclusionDetailsPage";
+import EditAssetIdentityExclusionPage from "./components/ethernet/assets/identity/exclusions/EditAssetIdentityExclusionPage";
 import {NTPOverviewPage} from "./components/ethernet/time/ntp/NTPOverviewPage";
 import NTPTransactionDetailsPage from "./components/ethernet/time/ntp/NTPTransactionDetailsPage";
 import Dot11MonitorsPage from "./components/dot11/monitoring/Dot11MonitorsPage";
@@ -205,6 +270,7 @@ import CreateNetworkContextPage from "./components/context/networks/CreateNetwor
 import NetworkContextDetailsPage from "./components/context/networks/NetworkContextDetailsPage";
 import EditNetworkContextPage from "./components/context/networks/EditNetworkContextPage";
 import L4SessionsPage from "./components/ethernet/l4/L4SessionsPage";
+import TopologyPage from "./components/ethernet/topology/TopologyPage";
 
 const pingService = new PingService();
 const authenticationService = new AuthenticationService();
@@ -456,6 +522,8 @@ function App() {
       // Connected, authenticated and MFA'd. Tenant and Org selected. Show full interface.
       return (
           <Router>
+            <ScrollToTop />
+
             <div className="fi-scene fi-shell">
               <AppContext.Provider value={{logout: logout, setRevision: setRevision}}>
                 <UserContext.Provider value={userInformation}>
@@ -474,7 +542,7 @@ function App() {
                         <div className="fi-content">
                           <div className="fi-page" data-narrow={narrowModeEnabled ? "true" : undefined}>
                             <Routes>
-                              <Route path={ApiRoutes.DASHBOARD} element={<OverviewPage />}/>
+                              <Route path={ApiRoutes.DASHBOARD} element={<BriefingPage type="MAIN" />}/>
 
                               { /* User Profile / Own User */}
                               <Route path={ApiRoutes.USERPROFILE.PROFILE} element={<UserProfilePage onMfaReset={() => setRevision(new Date())} />}/>
@@ -564,6 +632,8 @@ function App() {
 
                               { /* System/Database */ }
                               <Route path={ApiRoutes.SYSTEM.DATABASE.INDEX} element={<DatabasePage />} />
+                              <Route path={ApiRoutes.SYSTEM.DATABASE.HEALTH} element={<DatabaseHealthPage />} />
+                              <Route path={ApiRoutes.SYSTEM.DATABASE.SETTINGS} element={<DatabaseSettingsPage />} />
 
                               { /* System/Misc. */}
                               <Route path={ApiRoutes.SYSTEM.PUBLIC_DASHBOARDS} element={<PublicDashboardsPage />}/>
@@ -578,7 +648,7 @@ function App() {
 
                               { /* Ethernet. */ }
                               <Route element={<ProtectedRoute execute={userHasSubsystem(userInformation, "ethernet")} />}>
-                                <Route path={ApiRoutes.ETHERNET.OVERVIEW} element={<EthernetOverviewPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.OVERVIEW} element={<BriefingPage type="ETHERNET" />}/>
 
                                 { /* Ethernet/IP. */}
                                 <Route path={ApiRoutes.ETHERNET.IP.ADDRESS_DETAILS(':addressParam')} element={<IPAddressDetailsPage />}/>
@@ -589,6 +659,9 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.L4.TCP.SESSION_DETAILS(':sessionKey', ':startTime')} element={<TCPSessionDetailsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.L4.UDP.SESSION_DETAILS(':sessionKey', ':startTime')} element={<UDPSessionDetailsPage />}/>
 
+                                { /* Ethernet/Topology. */}
+                                <Route path={ApiRoutes.ETHERNET.TOPOLOGY.INDEX} element={<TopologyPage />}/>
+
                                 { /* Ethernet/Assets. */}
                                 <Route path={ApiRoutes.ETHERNET.VLANS} element={<VlanPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.TRAFFIC_MAP} element={<TrafficMapPage />}/>
@@ -596,7 +669,21 @@ function App() {
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DETAILS(`:uuid`)} element={<AssetDetailsPage />} />
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} element={<DHCPTransactionsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.TRANSACTION_DETAILS(':transactionId')} element={<DHCPTransactionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.EXCLUSIONS.INDEX} element={<DHCPFingerprintExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.EXCLUSIONS.CREATE} element={<CreateDHCPFingerprintExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.EXCLUSIONS.DETAILS(':uuid')} element={<DHCPFingerprintExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.DHCP.EXCLUSIONS.EDIT(':uuid')} element={<EditDHCPFingerprintExclusionPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.ARP.INDEX} element={<ARPPacketsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.DUPLICATES} element={<AssetIdentityPage key="duplicates" tab="duplicates" />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.CHANGES} element={<AssetIdentityPage key="changes" tab="changes" />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.LINKS} element={<AssetIdentityPage key="links" tab="links" />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.DUPLICATE_DETAILS(':uuid')} element={<DuplicateMacFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.CHANGE_DETAILS(':uuid')} element={<IdentityChangeFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.LINK_DETAILS(':uuid')} element={<AssetLinkDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.EXCLUSIONS.INDEX} element={<AssetIdentityExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.EXCLUSIONS.CREATE} element={<CreateAssetIdentityExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.EXCLUSIONS.DETAILS(':uuid')} element={<AssetIdentityExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ASSETS.IDENTITY.EXCLUSIONS.EDIT(':uuid')} element={<EditAssetIdentityExclusionPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.ASSETS.SETTINGS} element={<EthernetAssetsSettingsPage />}/>
 
                                 { /* Ethernet/DNS. */}
@@ -616,6 +703,16 @@ function App() {
                                 { /* Ethernet/Tunnels. */}
                                 <Route path={ApiRoutes.ETHERNET.TUNNELS.SOCKS.INDEX} element={<SOCKSTunnelsPage />}/>
                                 <Route path={ApiRoutes.ETHERNET.TUNNELS.SOCKS.TUNNEL_DETAILS(':sessionId')} element={<SOCKSTunnelDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.TUNNELS.VPN.INDEX} element={<VPNTunnelsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.TUNNELS.VPN.TUNNEL_DETAILS(':sessionId')} element={<VPNTunnelDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.TUNNELS.VPN.SETTINGS} element={<VPNSettingsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.INDEX} element={<DnsTunnelsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.DETAILS(':uuid')} element={<DnsTunnelFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.SETTINGS} element={<DnsTunnelSettingsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.EXCLUSIONS.INDEX} element={<DnsTunnelExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.EXCLUSIONS.CREATE} element={<CreateDnsTunnelExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.EXCLUSIONS.DETAILS(':uuid')} element={<DnsTunnelExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.DNS.TUNNELS.EXCLUSIONS.EDIT(':uuid')} element={<EditDnsTunnelExclusionPage />}/>
 
                                 { /* Ethernet/Streams. */}
                                 <Route path={ApiRoutes.ETHERNET.STREAMS.WEBRTC.INDEX} element={<WebRTCSessionsPage />}/>
@@ -634,9 +731,56 @@ function App() {
 
                                 { /* Ethernet/Beacons. */}
                                 <Route path={ApiRoutes.ETHERNET.BEACONS.INDEX} element={<BeaconsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.BEACONS.DETAILS(':uuid')} element={<BeaconDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.BEACONS.SETTINGS} element={<BeaconsSettingsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.BEACONS.EXCLUSIONS.INDEX} element={<BeaconExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.BEACONS.EXCLUSIONS.CREATE} element={<CreateBeaconExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.BEACONS.EXCLUSIONS.DETAILS(':uuid')} element={<BeaconExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.BEACONS.EXCLUSIONS.EDIT(':uuid')} element={<EditBeaconExclusionPage />}/>
 
                                 { /* Ethernet/Recon. */}
-                                <Route path={ApiRoutes.ETHERNET.RECON.INDEX} element={<ReconPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.INDEX} element={<ReconScansPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.DETAILS(':uuid')} element={<ReconScanDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.SETTINGS} element={<ReconSettingsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.EXCLUSIONS.INDEX} element={<ReconExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.EXCLUSIONS.CREATE} element={<CreateReconExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.EXCLUSIONS.DETAILS(':uuid')} element={<ReconExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.SCANS.EXCLUSIONS.EDIT(':uuid')} element={<EditReconExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.FINGERPRINTING.INDEX} element={<ReconFingerprintingPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.FINGERPRINTING.DETAILS(':uuid')} element={<ReconScanDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.HOSTS.INDEX} element={<ReconProbedHostsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.RECON.HOSTS.DETAILS(':address')} element={<ReconProbedHostDetailsPage />}/>
+
+                                { /* Ethernet/Spoofing. */}
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.ARP.INDEX} element={<ArpSpoofingPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.ARP.DETAILS(':uuid')} element={<ArpSpoofingFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.DHCP.INDEX} element={<DhcpSpoofingPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.DHCP.DETAILS(':uuid')} element={<DhcpSpoofingFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.NAME_RESOLUTION.INDEX} element={<NameResolutionSpoofingPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.NAME_RESOLUTION.DETAILS(':uuid')} element={<NameResolutionSpoofingFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.DNS.INDEX} element={<DnsSpoofingPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.DNS.DETAILS(':uuid')} element={<DnsSpoofingFindingDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.SETTINGS} element={<SpoofingSettingsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.EXCLUSIONS.INDEX} element={<SpoofingExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.EXCLUSIONS.CREATE} element={<CreateSpoofingExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.EXCLUSIONS.DETAILS(':uuid')} element={<SpoofingExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.SPOOFING.EXCLUSIONS.EDIT(':uuid')} element={<EditSpoofingExclusionPage />}/>
+
+                                { /* Ethernet/ICMP. */}
+                                <Route path={ApiRoutes.ETHERNET.ICMP.OVERVIEW} element={<IcmpTrafficPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.REDIRECTS.INDEX} element={<IcmpRedirectsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.TRACEROUTES.INDEX} element={<IcmpTraceroutesPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.UNREACHABLES} element={<IcmpUnreachablesPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.UNREACHABLE_HOSTS} element={<IcmpUnreachableHostsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.TUNNELS.INDEX} element={<IcmpTunnelsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.REDIRECTS.DETAILS(':uuid')} element={<IcmpRedirectDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.TRACEROUTES.DETAILS(':uuid')} element={<IcmpTracerouteDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.TUNNELS.DETAILS(':uuid')} element={<IcmpTunnelDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.EXCLUSIONS.INDEX} element={<IcmpExclusionsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.EXCLUSIONS.CREATE} element={<CreateIcmpExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.EXCLUSIONS.DETAILS(':uuid')} element={<IcmpExclusionDetailsPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.EXCLUSIONS.EDIT(':uuid')} element={<EditIcmpExclusionPage />}/>
+                                <Route path={ApiRoutes.ETHERNET.ICMP.SETTINGS} element={<IcmpSettingsPage />}/>
 
                                 { /* Ethernet/Portal Integrity */ }
                                 <Route path={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX} element={<PortalIntegrityPage />}/>
@@ -669,7 +813,7 @@ function App() {
                                 <Route path={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX} element={<Dot11MonitorsPage />}/>
 
                                 { /* 802.11/Networks. */}
-                                <Route path={ApiRoutes.DOT11.OVERVIEW} element={<Dot11OverviewPage />}/>
+                                <Route path={ApiRoutes.DOT11.OVERVIEW} element={<BriefingPage type="DOT11" />}/>
                                 <Route path={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX} element={<BSSIDsPage />}/>
                                 <Route path={ApiRoutes.DOT11.NETWORKS.BSSIDS.DETAILS(':bssidParam')} element={<BSSIDDetailsPage />}/>
                                 <Route path={ApiRoutes.DOT11.NETWORKS.BSSIDS.TIMELIME(':bssidParam')} element={<BSSIDTimelinePage />}/>
@@ -688,6 +832,8 @@ function App() {
 
                               { /* Bluetooth. */ }
                               <Route element={<ProtectedRoute execute={userHasSubsystem(userInformation, "bluetooth")} />}>
+                                <Route path={ApiRoutes.BLUETOOTH.OVERVIEW} element={<BriefingPage type="BLUETOOTH" />}/>
+
                                 { /* Bluetooth Clients/Devices. */}
                                 <Route path={ApiRoutes.BLUETOOTH.DEVICES.INDEX} element={<BluetoothDevicesPage />}/>
                                 <Route path={ApiRoutes.BLUETOOTH.DEVICES.DETAILS(':macParam')} element={<BluetoothDeviceDetailsPage />}/>

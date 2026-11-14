@@ -50,13 +50,16 @@ public class TablesService {
                 .put("bluetooth", new BluetoothTable(this))
                 .put("uav", new UAVTable(this))
                 .put("arp", new ARPTable(this))
+                .put("icmp", new ICMPTable(this))
                 .put("dhcp", new DHCPTable(this))
                 .put("tcp", new TCPTable(this))
                 .put("udp", new UDPTable(this))
                 .put("dns", new DNSTable(this))
+                .put("nameres", new NameResolutionTable(this))
                 .put("ssh", new SSHTable(this))
                 .put("tls", new TLSTable(this))
                 .put("socks", new SOCKSTable(this))
+                .put("vpn", new VPNTable(this))
                 .put("ntp", new NTPTable(this))
                 .put("rtsp", new RTSPTable(this))
                 .put("nat", new NATTable(this))
@@ -96,6 +99,10 @@ public class TablesService {
         return (BluetoothTable) tables.get("bluetooth");
     }
 
+    public ICMPTable icmp() {
+        return (ICMPTable) tables.get("icmp");
+    }
+
     public ARPTable arp() {
         return (ARPTable) tables.get("arp");
     }
@@ -104,6 +111,10 @@ public class TablesService {
 
     public DNSTable dns() {
         return (DNSTable) tables.get("dns");
+    }
+
+    public NameResolutionTable nameres() {
+        return (NameResolutionTable) tables.get("nameres");
     }
 
     public TCPTable tcp() {
@@ -124,6 +135,10 @@ public class TablesService {
 
     public SOCKSTable socks() {
         return (SOCKSTable) tables.get("socks");
+    }
+
+    public VPNTable vpn() {
+        return (VPNTable) tables.get("vpn");
     }
 
     public NTPTable ntp() {

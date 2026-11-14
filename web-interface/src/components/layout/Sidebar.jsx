@@ -1,5 +1,6 @@
 import React, {useContext} from 'react'
 import ApiRoutes from '../../util/ApiRoutes'
+import {Link} from "react-router-dom";
 import NavigationLink from './NavigationLink'
 import SidebarSubmenu from './SidebarSubmenu'
 import UserProfileBlock from "./UserProfileBlock";
@@ -22,11 +23,11 @@ function Sidebar(props) {
       <nav className="fi-side" data-collapsed={collapsed ? "true" : undefined}>
         <div>
           <p className="fi-side-brand" style={{margin: 0}}>
-            <a href={ApiRoutes.DASHBOARD}>
+            <Link to={ApiRoutes.DASHBOARD}>
               {branding.sidebar_title_text === "nzyme"
                   ? <AssetImage filename="navlogo.png" filenameHover="navlogo_hover.png" />
                   : <span className="fi-side-brand-text">{branding.sidebar_title_text}</span>}
-            </a>
+            </Link>
           </p>
           {branding.sidebar_subtitle_text
               ? <p className="fi-side-subtitle">{branding.sidebar_subtitle_text}</p> : null}
@@ -37,8 +38,8 @@ function Sidebar(props) {
         <ul className="fi-nav" id="menu">
           <NavigationLink
               href={ApiRoutes.DASHBOARD}
-              title="Dashboard"
-              icon={<i className="fa-regular fa-map"/>}/>
+              title="Briefing"
+              icon={<i className="fa-regular fa-newspaper"/>}/>
 
           <NavigationLink
             href={ApiRoutes.LOCATIONS.INDEX}
@@ -51,12 +52,31 @@ function Sidebar(props) {
                           show={userHasSubsystem(user, "ethernet")}>
             <NavigationLink
                 href={ApiRoutes.ETHERNET.OVERVIEW}
-                title="Overview"
-                icon={<i className="fa-solid fa-ranking-star"/>}/>
+                title="Briefing"
+                icon={<i className="fa-regular fa-newspaper"/>}/>
+            <NavigationLink
+                href={ApiRoutes.ETHERNET.TOPOLOGY.INDEX}
+                title="Topology"
+                icon={<i className="fa-solid fa-diagram-project"/>}/>
             <NavigationLink
                 href={ApiRoutes.ETHERNET.ASSETS.INDEX}
                 title="Assets"
                 icon={<i className="fa-solid fa-list"/>}/>
+            <NavigationLink
+                href={ApiRoutes.ETHERNET.BEACONS.INDEX}
+                pathMatch="/ethernet/beacons"
+                title="Beacons"
+                icon={<i className="fa-solid fa-location-arrow"/>}/>
+            <NavigationLink
+                href={ApiRoutes.ETHERNET.SPOOFING.ARP.INDEX}
+                pathMatch="/ethernet/spoofing/"
+                title="Spoofing"
+                icon={<i className="fa-solid fa-masks-theater"/>}/>
+            <NavigationLink
+                href={ApiRoutes.ETHERNET.RECON.SCANS.INDEX}
+                pathMatch="/ethernet/recon/"
+                title="Recon"
+                icon={<i className="fa-solid fa-binoculars"/>}/>
             <NavigationLink
                 href={ApiRoutes.ETHERNET.L4.OVERVIEW}
                 title="TCP/UDP"
@@ -70,6 +90,12 @@ function Sidebar(props) {
                 href={ApiRoutes.ETHERNET.VLANS}
                 title="VLANs"
                 icon={<i className="fa-solid fa-layer-group"/>}/>
+
+            <NavigationLink
+                href={ApiRoutes.ETHERNET.ICMP.OVERVIEW}
+                pathMatch="/ethernet/icmp"
+                title="ICMP"
+                icon={<i className="fa-solid fa-satellite-dish"/>}/>
             <NavigationLink
                 href={ApiRoutes.ETHERNET.DNS.INDEX}
                 title="DNS"
@@ -111,15 +137,6 @@ function Sidebar(props) {
               title="Monitoring"
               icon={<i className="fa-solid fa-eye"/>}
               show={userHasPermission(user, "ethernet_monitoring_manage")}/>
-            {/*
-            <NavigationLink
-              href={ApiRoutes.ETHERNET.RECON.INDEX}
-              title="Recon"
-              icon={<i className="fa-solid fa-binoculars"/>}/>
-            <NavigationLink
-                href={ApiRoutes.ETHERNET.BEACONS.INDEX}
-                title="Beacons"
-                icon={<i className="fa-solid fa-location-arrow"/>}/> */}
           </SidebarSubmenu>
 
           <SidebarSubmenu title="WiFi"
@@ -128,8 +145,8 @@ function Sidebar(props) {
                           show={userHasSubsystem(user, "dot11")}>
             <NavigationLink
                 href={ApiRoutes.DOT11.OVERVIEW}
-                title="Overview"
-                icon={<i className="fa-solid fa-ranking-star"/>}/>
+                title="Briefing"
+                icon={<i className="fa-regular fa-newspaper"/>}/>
 
             <NavigationLink
                 href={ApiRoutes.DOT11.NETWORKS.BSSIDS.INDEX}
@@ -163,6 +180,11 @@ function Sidebar(props) {
                           subhref="/bluetooth"
                           icon={<i className="fa-brands fa-bluetooth"/>}
                           show={userHasSubsystem(user, "bluetooth")}>
+            <NavigationLink
+                href={ApiRoutes.BLUETOOTH.OVERVIEW}
+                title="Briefing"
+                icon={<i className="fa-regular fa-newspaper"/>}/>
+
             <NavigationLink
                 href={ApiRoutes.BLUETOOTH.DEVICES.INDEX}
                 title="Devices"

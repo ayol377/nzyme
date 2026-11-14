@@ -1,6 +1,6 @@
 import React, {useContext, useEffect, useState} from "react";
 import usePageTitle from "../../../util/UsePageTitle";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import {TapContext} from "../../../App";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 import {disableTapSelector, enableTapSelector} from "../../misc/TapSelector";
@@ -116,16 +116,16 @@ export default function PortalIntegrityReportDetailsPage() {
         <div className="fi-col-10">
           <nav aria-label="breadcrumb">
             <ol className="fi-breadcrumb">
-              <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX}>Portal Integrity</a></li>
+              <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX}>Portal Integrity</Link></li>
               <li className="fi-breadcrumb-item">Reports</li>
               <li className="fi-breadcrumb-item active" aria-current="page">{uuid}</li>
             </ol>
           </nav>
         </div>
         <div className="fi-col-2">
-          <a href={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX} className="fi-btn fi-btn-light fi-float-end">
+          <Link to={ApiRoutes.ETHERNET.PORTAL_INTEGRITY.INDEX} className="fi-btn fi-btn-light fi-float-end">
             Back
-          </a>
+          </Link>
         </div>
       </div>
 

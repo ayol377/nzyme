@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import {Link, useParams} from 'react-router-dom'
 import ApiRoutes from '../../../../../util/ApiRoutes'
 import TapInactiveWarning from '../TapInactiveWarning'
 import TapsService from '../../../../../services/TapsService'
@@ -37,9 +37,9 @@ function TapMetricsDetailsPage () {
                 <div className="fi-col-10">
                     <nav aria-label="breadcrumb">
                         <ol className="fi-breadcrumb">
-                            <li className="fi-breadcrumb-item"><a href={ApiRoutes.SYSTEM.TAPS.INDEX}>Taps</a></li>
+                            <li className="fi-breadcrumb-item"><Link to={ApiRoutes.SYSTEM.TAPS.INDEX}>Taps</Link></li>
                             <li className="fi-breadcrumb-item" aria-current="page">
-                                <a href={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>{tap.name}</a>
+                                <Link to={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>{tap.name}</Link>
                             </li>
                             <li className="fi-breadcrumb-item" aria-current="page">Metrics</li>
                             <li className="fi-breadcrumb-item active" aria-current="page">{metricName}</li>
@@ -47,7 +47,7 @@ function TapMetricsDetailsPage () {
                     </nav>
                 </div>
                 <div className="fi-col-2">
-                    <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>Back</a>
+                    <Link className="fi-btn fi-btn-light fi-float-end" to={ApiRoutes.SYSTEM.TAPS.DETAILS(tap.uuid)}>Back</Link>
                 </div>
             </div>
 

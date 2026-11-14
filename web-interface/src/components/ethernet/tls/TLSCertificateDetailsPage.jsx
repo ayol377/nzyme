@@ -1,5 +1,5 @@
 import React from "react";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import ApiRoutes from "../../../util/ApiRoutes";
 import usePageTitle from "../../../util/UsePageTitle";
 import TLSCertificateDetails from "./TLSCertificateDetails";
@@ -16,9 +16,9 @@ export default function TLSCertificateDetailsPage() {
           <div className="fi-col-12">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</Link></li>
                 <li className="fi-breadcrumb-item">TLS</li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.TLS.CERTIFICATES.INDEX}>Certificates</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.TLS.CERTIFICATES.INDEX}>Certificates</Link></li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{sha256}</li>
               </ol>
             </nav>

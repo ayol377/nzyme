@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::mem;
 use std::net::IpAddr;
 use std::sync::Mutex;
@@ -11,7 +11,7 @@ use crate::state::tables::tcp_table::TcpSession;
 use crate::state::tables::udp_table::UdpConversation;
 use crate::wired::traffic_direction::TrafficDirection;
 
-use crate::wired::types::{HardwareType, EtherType, ArpOpCode, DNSType, DNSClass, DNSDataType, Dhcpv4MessageType, Dhcpv4OpCode, Dhcp4TransactionType};
+use crate::wired::types::{HardwareType, EtherType, ArpOpCode, DNSType, DNSClass, DNSDataType, Dhcpv4MessageType, Dhcpv4OpCode, Dhcp4TransactionType, NameResolutionProtocol};
 
 #[derive(Debug)]
 pub struct EthernetData {
@@ -47,6 +47,44 @@ pub struct ArpPacket {
     pub timestamp: DateTime<Utc>
 }
 
+#[derive(Debug, Clone)]
+pub struct IcmpQuotedHeader {
+    pub protocol: u8,
+    pub source_address: IpAddr,
+    pub destination_address: IpAddr,
+    pub ttl: u8,
+    pub source_port: Option<u16>,
+    pub destination_port: Option<u16>
+}
+
+#[derive(Debug)]
+pub struct IcmpPacket {
+    pub source_mac: Option<String>,
+    pub destination_mac: Option<String>,
+    pub source_address: IpAddr,
+    pub destination_address: IpAddr,
+    pub ip_ttl: u8,
+    pub ip_tos: u8,
+    pub ip_df: bool,
+    pub icmp_type: u8,
+    pub icmp_code: u8,
+    // Echo, timestamp, information and address mask messages carry these. Errors do not.
+    pub identifier: Option<u16>,
+    pub sequence: Option<u16>,
+    pub redirect_gateway: Option<IpAddr>,
+    pub quoted: Option<IcmpQuotedHeader>,
+    // Bytes after the 8 byte ICMP header.
+    pub payload_size: u32,
+    pub size: u32,
+    pub timestamp: DateTime<Utc>
+}
+
+impl IcmpPacket {
+    pub fn is_error(&self) -> bool {
+        matches!(self.icmp_type, 3 | 4 | 5 | 11 | 12)
+    }
+}
+
 #[derive(Debug)]
 pub struct IPv4Packet {
     pub source_mac: Option<String>,
@@ -58,6 +96,9 @@ pub struct IPv4Packet {
     pub ttl: u8,
     pub ip_tos: u8,
     pub df: bool,
+    pub more_fragments: bool,
+    pub fragment_offset: u16,
+    pub identification: u16,
     pub protocol: u8,
     /// 802.1Q VLAN the frame carrying this packet was tagged with.
     pub vlan_id: Option<u16>,
@@ -84,10 +125,14 @@ pub struct TcpSegment {
     pub ip_ttl: u8,
     pub ip_tos: u8,
     pub ip_df: bool,
+    pub ip_id: u16,
     pub window_size: u16,
     pub maximum_segment_size: Option<u16>,
     pub window_scale_multiplier: Option<u8>,
     pub options: Vec<u8>,
+    pub options_truncated: bool,
+    pub timestamp_value: Option<u32>,
+    pub timestamp_echo: Option<u32>,
     pub size: u32,
     pub timestamp: DateTime<Utc>
 }
@@ -116,8 +161,17 @@ pub struct TcpFlags {
     pub reset: bool,
     pub syn: bool,
     pub fin: bool,
+    pub psh: bool,
+    pub urg: bool,
     pub ece: bool,
     pub cwr: bool
+}
+
+impl TcpFlags {
+    /// No flag set at all. Never sent by a real stack; the shape of NULL scans and the nmap T2 probe.
+    pub fn is_null(&self) -> bool {
+        !self.ack && !self.reset && !self.syn && !self.fin && !self.psh && !self.urg && !self.ece && !self.cwr
+    }
 }
 
 #[derive(Debug)]
@@ -169,6 +223,7 @@ pub struct DNSPacket {
     pub answer_count: u16,
     pub queries: Option<Vec<DNSData>>,
     pub responses: Option<Vec<DNSData>>,
+    pub response_code: Option<String>,
     pub size: u32,
     pub timestamp: DateTime<Utc>
 }
@@ -181,8 +236,7 @@ pub struct DNSData {
     pub class: DNSClass,
     pub value: Option<String>,
     pub value_etld: Option<String>,
-    pub ttl: Option<u32>,
-    pub entropy: Option<f32>
+    pub ttl: Option<u32>
 }
 
 #[derive(Debug)]
@@ -355,6 +409,92 @@ impl SshSession {
 }
 
 #[derive(Debug, Display, Clone, Copy, PartialEq, Eq)]
+pub enum VpnType {
+    WireGuard,
+    OpenVPN,
+    // Tailscale relay protocol: WireGuard carried over TLS to a DERP server.
+    DERP
+}
+
+#[derive(Debug, Display, Clone, Copy, PartialEq, Eq)]
+pub enum VpnTransport {
+    TCP,
+    UDP
+}
+
+#[derive(Debug, Display, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum VpnHandshakeStatus {
+    NotObserved,
+    Partial,
+    Complete
+}
+
+#[derive(Debug, Clone)]
+pub struct VpnTunnel {
+    pub vpn_type: VpnType,
+    pub transport: VpnTransport,
+    pub handshake_status: VpnHandshakeStatus,
+    pub message_types: Vec<String>,
+    pub provider: Option<String>,
+    pub server_name: Option<String>,
+    pub details: BTreeMap<String, String>,
+    pub initiation_ids: Vec<u64>,
+    pub response_to_ids: Vec<u64>,
+    pub connection_status: GenericConnectionStatus,
+    pub session_key: L4Key,
+    pub conversation_start_time: DateTime<Utc>,
+    pub conversation_bytes: u64,
+    pub source_mac: Option<String>,
+    pub destination_mac: Option<String>,
+    pub source_address: IpAddr,
+    pub destination_address: IpAddr,
+    pub source_port: u16,
+    pub destination_port: u16,
+    pub terminated_at: Option<DateTime<Utc>>,
+    pub most_recent_segment_time: DateTime<Utc>
+}
+
+impl VpnTunnel {
+
+    pub fn estimate_struct_size(&self) -> u32 {
+        let mut size = mem::size_of::<VpnType>() as u32
+            + mem::size_of::<VpnTransport>() as u32
+            + mem::size_of::<VpnHandshakeStatus>() as u32
+            + mem::size_of::<GenericConnectionStatus>() as u32
+            + mem::size_of::<L4Key>() as u32
+            + mem::size_of::<u64>() as u32
+            + mem::size_of::<u16>() as u32 * 2
+            + mem::size_of::<IpAddr>() as u32 * 2
+            + mem::size_of::<DateTime<Utc>>() as u32 * 2;
+
+        size += mem::size_of::<DateTime<Utc>>() as u32 * self.terminated_at.is_some() as u32;
+
+        for t in &self.message_types {
+            size += t.len() as u32;
+        }
+        if let Some(provider) = &self.provider {
+            size += provider.len() as u32
+        }
+        if let Some(server_name) = &self.server_name {
+            size += server_name.len() as u32
+        }
+        for (k, v) in &self.details {
+            size += (k.len() + v.len()) as u32;
+        }
+        size += mem::size_of::<u64>() as u32 * (self.initiation_ids.len() + self.response_to_ids.len()) as u32;
+        if let Some(source_mac) = &self.source_mac {
+            size += source_mac.len() as u32
+        }
+        if let Some(destination_mac) = &self.destination_mac {
+            size += destination_mac.len() as u32
+        }
+
+        size
+    }
+
+}
+
+#[derive(Debug, Display, Clone, Copy, PartialEq, Eq)]
 pub enum RtspState {
     Probing,
     Describing,
@@ -478,7 +618,18 @@ pub struct Dhcpv4Packet {
     pub message_type: Dhcpv4MessageType,
     pub requested_ip_address: Option<IpAddr>,
     pub hostname: Option<String>,
-    pub parameter_request_list: Vec<u8>
+    pub parameter_request_list: Vec<u8>,
+    // Option 61 as colon-separated hex bytes.
+    pub client_identifier: Option<String>,
+    pub fqdn: Option<String>,
+
+    // Option 54 is also set by clients in REQUEST messages to name the server whose offer they accept.
+    pub server_identifier: Option<IpAddr>,
+    pub subnet_mask: Option<IpAddr>,
+    pub routers: Vec<IpAddr>,
+    pub dns_servers: Vec<IpAddr>,
+    pub domain_name: Option<String>,
+    pub lease_time_seconds: Option<u32>
 }
 
 impl Dhcpv4Packet {
@@ -506,13 +657,46 @@ impl Dhcpv4Packet {
         size += mem::size_of::<IpAddr>() as u32 * self.assigned_address.is_some() as u32;
         size += mem::size_of::<IpAddr>() as u32 * self.requested_ip_address.is_some() as u32;
 
-        // Option<String> fields (hostname)
+        // Option<String> fields (hostname, client identifier, FQDN)
         if let Some(ref hostname) = self.hostname {
             size += hostname.len() as u32;
         }
+        if let Some(ref client_identifier) = self.client_identifier {
+            size += client_identifier.len() as u32;
+        }
+        if let Some(ref fqdn) = self.fqdn {
+            size += fqdn.len() as u32;
+        }
+        size += self.parameter_request_list.len() as u32;
+
+        size += mem::size_of::<IpAddr>() as u32 * self.server_identifier.is_some() as u32;
+        size += mem::size_of::<IpAddr>() as u32 * self.subnet_mask.is_some() as u32;
+        size += mem::size_of::<IpAddr>() as u32 * (self.routers.len() + self.dns_servers.len()) as u32;
+        if let Some(ref domain_name) = self.domain_name {
+            size += domain_name.len() as u32;
+        }
+        size += mem::size_of::<u32>() as u32 * self.lease_time_seconds.is_some() as u32;
 
         size
     }
+}
+
+// One entry per message type, server and offered address. Retransmissions increment the count.
+#[derive(Debug, Clone)]
+pub struct Dhcpv4ServerResponse {
+    pub message_type: Dhcpv4MessageType,
+    pub server_mac: Option<String>,
+    pub server_address: IpAddr,
+    pub server_identifier: Option<IpAddr>,
+    pub offered_address: Option<IpAddr>,
+    pub subnet_mask: Option<IpAddr>,
+    pub routers: Vec<IpAddr>,
+    pub dns_servers: Vec<IpAddr>,
+    pub domain_name: Option<String>,
+    pub lease_time_seconds: Option<u32>,
+    pub count: u32,
+    pub first_seen: DateTime<Utc>,
+    pub last_seen: DateTime<Utc>
 }
 
 #[derive(Debug)]
@@ -533,11 +717,61 @@ pub struct Dhcpv4Transaction {
     pub additional_options: HashSet<Vec<u8>>,
     pub vendor_class: Option<String>,
     pub additional_vendor_classes: HashSet<String>,
+    pub parameter_request_list: Vec<u8>,
+    pub client_identifier: Option<String>,
+    pub hostname: Option<String>,
+    pub fqdn: Option<String>,
+    pub server_responses: Vec<Dhcpv4ServerResponse>,
+    pub selected_server_address: Option<IpAddr>,
     pub successful: Option<bool>,
     pub complete: bool
 }
 
 impl Dhcpv4Transaction {
+    pub fn record_server_response(&mut self, dhcp: &Dhcpv4Packet) {
+        let server_mac = match &dhcp.source_mac {
+            Some(mac) if mac != "FF:FF:FF:FF:FF:FF" => Some(mac.clone()),
+            _ => None
+        };
+
+        let existing = self.server_responses.iter_mut().find(|r|
+            r.message_type == dhcp.message_type
+                && r.server_mac == server_mac
+                && r.server_address == dhcp.source_address
+                && r.offered_address == dhcp.assigned_address
+        );
+
+        match existing {
+            Some(r) => {
+                r.count += 1;
+                r.last_seen = dhcp.timestamp;
+                r.server_identifier = dhcp.server_identifier;
+                r.subnet_mask = dhcp.subnet_mask;
+                r.routers = dhcp.routers.clone();
+                r.dns_servers = dhcp.dns_servers.clone();
+                r.domain_name = dhcp.domain_name.clone();
+                r.lease_time_seconds = dhcp.lease_time_seconds;
+            },
+            None => {
+                self.server_responses.push(Dhcpv4ServerResponse {
+                    message_type: dhcp.message_type.clone(),
+                    server_mac,
+                    server_address: dhcp.source_address,
+                    server_identifier: dhcp.server_identifier,
+                    offered_address: dhcp.assigned_address,
+                    subnet_mask: dhcp.subnet_mask,
+                    routers: dhcp.routers.clone(),
+                    dns_servers: dhcp.dns_servers.clone(),
+                    domain_name: dhcp.domain_name.clone(),
+                    lease_time_seconds: dhcp.lease_time_seconds,
+                    count: 1,
+                    first_seen: dhcp.timestamp,
+                    last_seen: dhcp.timestamp
+                });
+            }
+        }
+    }
+
     // Handles `server_mac` and `additional_server_macs`.
     pub fn record_server_mac(&mut self, new_mac: Option<String>) {
         if new_mac == Some("FF:FF:FF:FF:FF:FF".to_string()) {
@@ -607,6 +841,25 @@ impl Dhcpv4Transaction {
             .entry(msg_type)
             .or_default()
             .push(time);
+    }
+
+    // The first value seen wins.
+    pub fn record_client_identity(&mut self, dhcp: &Dhcpv4Packet) {
+        if self.parameter_request_list.is_empty() && !dhcp.parameter_request_list.is_empty() {
+            self.parameter_request_list = dhcp.parameter_request_list.clone();
+        }
+
+        if self.client_identifier.is_none() && dhcp.client_identifier.is_some() {
+            self.client_identifier = dhcp.client_identifier.clone();
+        }
+
+        if self.hostname.is_none() && dhcp.hostname.is_some() {
+            self.hostname = dhcp.hostname.clone();
+        }
+
+        if self.fqdn.is_none() && dhcp.fqdn.is_some() {
+            self.fqdn = dhcp.fqdn.clone();
+        }
     }
 
 }
@@ -731,4 +984,61 @@ impl NtpPacket {
 
         size
     }
+}
+
+#[derive(Debug)]
+pub struct NameResolutionPacket {
+    pub protocol: NameResolutionProtocol,
+    pub source_mac: Option<String>,
+    pub destination_mac: Option<String>,
+    pub source_address: IpAddr,
+    pub destination_address: IpAddr,
+    pub is_response: bool,
+    pub queries: Vec<String>,
+    pub answers: Vec<NameResolutionAnswer>,
+    pub timestamp: DateTime<Utc>
+}
+
+#[derive(Debug, Clone)]
+pub struct NameResolutionAnswer {
+    pub name: String,
+    pub address: IpAddr
+}
+
+impl NameResolutionPacket {
+
+    // Only A and AAAA records matter: they are what a poisoner answers with. Service records are skipped.
+    pub fn from_dns(dns: &DNSPacket, protocol: NameResolutionProtocol) -> Self {
+        let queries = dns.queries.as_ref()
+            .map(|q| q.iter().map(|d| d.name.clone()).collect())
+            .unwrap_or_default();
+
+        let mut answers = Vec::new();
+        if let Some(responses) = &dns.responses {
+            for r in responses {
+                if r.dns_type != DNSDataType::A && r.dns_type != DNSDataType::AAAA {
+                    continue;
+                }
+
+                if let Some(value) = &r.value {
+                    if let Ok(address) = value.parse::<IpAddr>() {
+                        answers.push(NameResolutionAnswer { name: r.name.clone(), address });
+                    }
+                }
+            }
+        }
+
+        NameResolutionPacket {
+            protocol,
+            source_mac: dns.source_mac.clone(),
+            destination_mac: dns.destination_mac.clone(),
+            source_address: dns.source_address,
+            destination_address: dns.destination_address,
+            is_response: dns.dns_type == DNSType::QueryResponse,
+            queries,
+            answers,
+            timestamp: dns.timestamp
+        }
+    }
+
 }

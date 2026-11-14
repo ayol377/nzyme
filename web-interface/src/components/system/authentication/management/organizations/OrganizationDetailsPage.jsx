@@ -1,5 +1,5 @@
 import React, {useContext, useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import Routes from "../../../../../util/ApiRoutes";
 import AuthenticationManagementService from "../../../../../services/AuthenticationManagementService";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
@@ -56,7 +56,7 @@ function OrganizationDetailsPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">
-                  <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
+                  <Link to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</Link>
                 </li>
                 <li className="fi-breadcrumb-item">Organizations</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{organization.name}</li>
@@ -67,14 +67,14 @@ function OrganizationDetailsPage() {
           <div className="fi-col-3">
             <span className="fi-float-end">
               {user.is_superadmin ?
-                  <a className="fi-btn fi-btn-ghost" href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Back</a>
+                  <Link className="fi-btn fi-btn-ghost" to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Back</Link>
                   : null}{' '}
 
               {user.is_superadmin ?
-                  <a className="fi-btn fi-btn-light"
-                     href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EDIT(organization.id)}>
+                  <Link className="fi-btn fi-btn-light"
+                     to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.EDIT(organization.id)}>
                     Edit Organization
-                  </a> : null}
+                  </Link> : null}
             </span>
           </div>
         </div>

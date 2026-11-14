@@ -9499,4 +9499,3146 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="create_beacons_tables" author="lennartkoopmann">
+        <createTable tableName="beacons">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="type" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_key" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_host" type="text">
+                <constraints nullable="true" />
+            </column>
+            <column name="destination_address" type="inet">
+                <constraints nullable="true" />
+            </column>
+            <column name="destination_port" type="integer">
+                <constraints nullable="true" />
+            </column>
+            <column name="destination_is_site_local" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text">
+                <constraints nullable="true" />
+            </column>
+            <column name="classification" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="classification_changed_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+            <column name="source_count" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="checkin_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="interval_seconds" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="interval_jitter" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="enrichment" type="jsonb">
+                <constraints nullable="true" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="beacons" indexName="beacons_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+
+        <createIndex tableName="beacons" indexName="beacons_destination" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="type" />
+            <column name="destination_key" />
+        </createIndex>
+
+        <createIndex tableName="beacons" indexName="beacons_tenant_name" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="name" />
+        </createIndex>
+
+        <createTable tableName="beacon_sources">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="beacon_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="beacon_sources_beacon_id" references="beacons(id)" deleteCascade="true" />
+            </column>
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="varchar(17)">
+                <constraints nullable="true" />
+            </column>
+            <column name="checkin_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="interval_seconds" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="interval_jitter" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="regularity" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="beacon_sources" indexName="beacon_sources_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+
+        <createIndex tableName="beacon_sources" indexName="beacon_sources_beacon">
+            <column name="beacon_id" />
+        </createIndex>
+
+        <sql>CREATE UNIQUE INDEX beacon_sources_identity ON beacon_sources (beacon_id, source_address, COALESCE(source_mac, ''))</sql>
+
+        <createTable tableName="beacon_checkins">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="beacon_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="beacon_checkins_beacon_id" references="beacons(id)" deleteCascade="true" />
+            </column>
+            <column name="beacon_source_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="beacon_checkins_source_id" references="beacon_sources(id)" deleteCascade="true" />
+            </column>
+            <column name="timestamp" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_address" type="inet">
+                <constraints nullable="true" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="true" />
+            </column>
+        </createTable>
+        <createIndex tableName="beacon_checkins" indexName="beacon_checkins_source_timestamp" unique="true">
+            <column name="beacon_source_id" />
+            <column name="timestamp" />
+        </createIndex>
+        <createIndex tableName="beacon_checkins" indexName="beacon_checkins_beacon_timestamp">
+            <column name="beacon_id" />
+            <column name="timestamp" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_analysis_columns_to_beacon_checkins" author="lennartkoopmann">
+        <addColumn tableName="beacon_checkins">
+            <column name="session_key" type="text" />
+            <column name="l4_type" type="varchar(3)" />
+            <column name="session_count" type="integer" defaultValueNumeric="1" />
+            <column name="bytes_rx" type="bigint" />
+            <column name="bytes_tx" type="bigint" />
+            <column name="bytes_total" type="bigint" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_beacon_notes_table" author="lennartkoopmann">
+        <createTable tableName="beacon_notes">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="beacon_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="beacon_notes_beacon_id_fk" references="beacons(id)" deleteCascade="true" />
+            </column>
+            <column name="author_user_id" type="uuid" />
+            <column name="author_name" type="text" />
+            <column name="author_email" type="text" />
+            <column name="note" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="beacon_notes" indexName="beacon_notes_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="beacon_notes" indexName="beacon_notes_beacon_id">
+            <column name="beacon_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_destination_mac_to_beacon_checkins" author="lennartkoopmann">
+        <addColumn tableName="beacon_checkins">
+            <column name="destination_mac" type="text" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="rename_beacon_classification_ok_to_benign" author="lennartkoopmann">
+        <update tableName="beacons">
+            <column name="classification" value="BENIGN" />
+            <where>classification = 'OK'</where>
+        </update>
+    </changeSet>
+
+    <changeSet id="create_beacon_exclusions_table" author="lennartkoopmann">
+        <createTable tableName="beacon_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_cidr" type="text" />
+            <column name="destination_host" type="text" />
+            <column name="destination_ports" type="text" />
+            <column name="beacon_types" type="text" />
+            <column name="source_cidr" type="text" />
+            <column name="source_mac" type="text" />
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="beacon_exclusions" indexName="beacon_exclusions_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="beacon_exclusions" indexName="beacon_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_recon_tables" author="lennartkoopmann">
+        <createTable tableName="recon_scans">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="type" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address" type="inet" />
+            <column name="source_mac" type="varchar(17)" />
+            <column name="target_address" type="inet" />
+            <column name="host_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="port_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="probe_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="open_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="closed_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unanswered_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="targets_truncated" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="enrichment" type="jsonb" />
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="recon_scans" indexName="recon_scans_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="recon_scans" indexName="recon_scans_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="recon_scan_targets">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="scan_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="recon_scan_targets_scan_id" references="recon_scans(id)" deleteCascade="true" />
+            </column>
+            <column name="target_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_port" type="integer" />
+            <column name="outcome" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="outcome_rank" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="probe_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="recon_scan_targets" indexName="recon_scan_targets_scan">
+            <column name="scan_id" />
+        </createIndex>
+        <sql>CREATE UNIQUE INDEX recon_scan_targets_identity ON recon_scan_targets (scan_id, target_address, COALESCE(target_port, -1))</sql>
+
+        <createTable tableName="recon_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="scan_types" type="text" />
+            <column name="source_cidr" type="text" />
+            <column name="source_mac" type="text" />
+            <column name="target_cidr" type="text" />
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="recon_exclusions" indexName="recon_exclusions_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="recon_exclusions" indexName="recon_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_icmp_tables" author="lennartkoopmann">
+        <createTable tableName="icmp_packets">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="varchar(17)" />
+            <column name="destination_mac" type="varchar(17)" />
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="icmp_type" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="icmp_code" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="packet_count" type="bigint" defaultValueNumeric="1">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes_min" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes_max" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ip_ttl" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ip_tos" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ip_df" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="redirect_gateway" type="inet" />
+            <column name="quoted_protocol" type="integer" />
+            <column name="quoted_source_address" type="inet" />
+            <column name="quoted_destination_address" type="inet" />
+            <column name="quoted_source_port" type="integer" />
+            <column name="quoted_destination_port" type="integer" />
+            <column name="quoted_ttl" type="integer" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="icmp_packets" indexName="icmp_packets_tap_last_seen">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="icmp_packets" indexName="icmp_packets_source_last_seen">
+            <column name="source_address" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="icmp_packets" indexName="icmp_packets_type_code_last_seen">
+            <column name="icmp_type" />
+            <column name="icmp_code" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="icmp_packets" indexName="icmp_packets_quoted_destination">
+            <column name="quoted_destination_address" />
+            <column name="quoted_destination_port" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_icmp_detection_tables" author="lennartkoopmann">
+        <createTable tableName="icmp_redirects">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="sender_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="sender_mac" type="varchar(17)" />
+            <column name="gateway_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_mac" type="varchar(17)" />
+            <column name="redirected_destinations" type="jsonb" />
+            <column name="packet_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="icmp_redirects" indexName="icmp_redirects_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="icmp_redirects" indexName="icmp_redirects_identity" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="sender_address" />
+            <column name="gateway_address" />
+            <column name="target_address" />
+        </createIndex>
+
+        <createTable tableName="icmp_traceroutes">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="varchar(17)" />
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="protocol" type="integer" />
+            <column name="routers" type="jsonb" />
+            <column name="packet_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_reached" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="icmp_traceroutes" indexName="icmp_traceroutes_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="icmp_traceroutes" indexName="icmp_traceroutes_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_icmp_exclusions_table" author="lennartkoopmann">
+        <createTable tableName="icmp_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="detection_types" type="text" />
+            <column name="source_cidr" type="text" />
+            <column name="source_mac" type="text" />
+            <column name="gateway_cidr" type="text" />
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="icmp_exclusions" indexName="icmp_exclusions_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="icmp_exclusions" indexName="icmp_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_icmp_tunnels_table" author="lennartkoopmann">
+        <createTable tableName="icmp_tunnels">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="varchar(17)" />
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_mac" type="varchar(17)" />
+            <column name="max_payload_bytes" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="packet_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="icmp_tunnels" indexName="icmp_tunnels_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="icmp_tunnels" indexName="icmp_tunnels_identity" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="source_address" />
+            <column name="destination_address" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_tcp_probes_table" author="lennartkoopmann">
+        <createTable tableName="tcp_probes">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="varchar(17)" />
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address_is_site_local" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_mac" type="varchar(17)" />
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_address_is_site_local" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_port" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_syn" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_ack" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_fin" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_rst" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_psh" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_urg" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_ece" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="flag_cwr" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="window_size" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="maximum_segment_size" type="integer" />
+            <column name="window_scale_multiplier" type="integer" />
+            <column name="options" type="jsonb" />
+            <column name="ip_ttl" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ip_tos" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ip_df" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="packet_count" type="bigint" defaultValueNumeric="1">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="tcp_probes" indexName="tcp_probes_tap_last_seen">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="tcp_probes" indexName="tcp_probes_source_target">
+            <column name="source_address" />
+            <column name="destination_address" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_recon_probe_history_table" author="lennartkoopmann">
+        <createTable tableName="recon_probe_history">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="varchar(17)" />
+            <column name="l4_type" type="varchar(3)">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_port" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="outcome" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="attributed" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <sql>
+            CREATE UNIQUE INDEX recon_probe_history_identity ON recon_probe_history
+                (organization_id, tenant_id, source_address, (COALESCE(source_mac, '')), l4_type, target_address, target_port);
+        </sql>
+        <createIndex tableName="recon_probe_history" indexName="recon_probe_history_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="recon_probe_history" indexName="recon_probe_history_target">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="target_address" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_tcp_probes_reply_count" author="lennartkoopmann">
+        <addColumn tableName="tcp_probes">
+            <column name="reply_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_spoofing_tables" author="lennartkoopmann">
+        <createTable tableName="spoofing_arp_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="spoofer_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="owner_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="claim_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="reply_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unsolicited_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="broadcast_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="owner_claim_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="victim_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_arp_findings" indexName="spoofing_arp_findings_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="spoofing_arp_findings" indexName="spoofing_arp_findings_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="spoofing_arp_victims">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="finding_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="spoofing_arp_victims_finding_id" references="spoofing_arp_findings(id)" deleteCascade="true" />
+            </column>
+            <column name="mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="address" type="inet" />
+            <column name="packet_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unsolicited_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_arp_victims" indexName="spoofing_arp_victims_identity" unique="true">
+            <column name="finding_id" />
+            <column name="mac" />
+        </createIndex>
+
+        <createTable tableName="spoofing_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="types" type="text" />
+            <column name="address_cidr" type="text" />
+            <column name="mac" type="text" />
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_exclusions" indexName="spoofing_exclusions_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="spoofing_exclusions" indexName="spoofing_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+
+        <createIndex tableName="arp_packets" indexName="arp_sender_address_timestamp">
+            <column name="arp_sender_address" />
+            <column name="timestamp" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_dhcp_server_responses_and_spoofing_dhcp_tables" author="lennartkoopmann">
+        <addColumn tableName="dhcp_transactions">
+            <column name="server_responses" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="selected_server_address" type="inet" />
+        </addColumn>
+        <createIndex tableName="dhcp_transactions" indexName="dhcptx_tap_latest_packet">
+            <column name="tap_uuid" />
+            <column name="latest_packet" />
+        </createIndex>
+
+        <createTable tableName="spoofing_dhcp_servers">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="server_identifier" type="inet" />
+            <column name="trusted" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="trust_source" type="text" />
+            <column name="baseline" type="jsonb" />
+            <column name="baseline_updated_at" type="timestamp with time zone" />
+            <column name="latest" type="jsonb" />
+            <column name="response_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="offer_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ack_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="transaction_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_dhcp_servers" indexName="spoofing_dhcp_servers_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="spoofing_dhcp_servers" indexName="spoofing_dhcp_servers_identity" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="mac" />
+            <column name="address" />
+        </createIndex>
+
+        <createTable tableName="spoofing_dhcp_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="server_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="server_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="server_identifier" type="inet" />
+            <column name="offered" type="jsonb" />
+            <column name="expected" type="jsonb" />
+            <column name="response_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="offer_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="ack_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="transaction_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="victim_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_dhcp_findings" indexName="spoofing_dhcp_findings_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="spoofing_dhcp_findings" indexName="spoofing_dhcp_findings_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="spoofing_dhcp_victims">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="finding_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="spoofing_dhcp_victims_finding_id" references="spoofing_dhcp_findings(id)" deleteCascade="true" />
+            </column>
+            <column name="mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="assigned_address" type="inet" />
+            <column name="transaction_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="lease_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_dhcp_victims" indexName="spoofing_dhcp_victims_identity" unique="true">
+            <column name="finding_id" />
+            <column name="mac" />
+        </createIndex>
+
+        <createTable tableName="spoofing_dhcp_detection_state">
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="processed_until" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="spoofing_dhcp_detection_state" columnNames="organization_id, tenant_id" constraintName="spoofing_dhcp_detection_state_pk" />
+    </changeSet>
+
+    <changeSet id="add_spoofing_dhcp_learning_started_at" author="lennartkoopmann">
+        <addColumn tableName="spoofing_dhcp_detection_state">
+            <column name="learning_started_at" type="timestamp with time zone" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_spoofing_dhcp_learning_ended_at" author="lennartkoopmann">
+        <addColumn tableName="spoofing_dhcp_detection_state">
+            <column name="learning_ended_at" type="timestamp with time zone" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_name_resolution_spoofing_tables" author="lennartkoopmann">
+        <createTable tableName="name_resolution_responses">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="protocol" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="responder_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="responder_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="answer_addresses" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="response_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unicast_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="victims" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="name_resolution_responses" indexName="nameres_responses_tap_last_seen">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="name_resolution_responses" indexName="nameres_responses_responder_last_seen">
+            <column name="responder_mac" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="spoofing_nameres_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="responder_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="responder_addresses" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="protocols" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="names" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="name_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="response_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unicast_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="victim_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_nameres_findings" indexName="spoofing_nameres_findings_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="spoofing_nameres_findings" indexName="spoofing_nameres_findings_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="spoofing_nameres_victims">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="finding_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="spoofing_nameres_victims_finding_id" references="spoofing_nameres_findings(id)" deleteCascade="true" />
+            </column>
+            <column name="mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="address" type="inet" />
+            <column name="names" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="response_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_nameres_victims" indexName="spoofing_nameres_victims_identity" unique="true">
+            <column name="finding_id" />
+            <column name="mac" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="dns_log_response_code" author="lennartkoopmann">
+        <dropNotNullConstraint tableName="dns_log" columnName="data_value" />
+        <addColumn tableName="dns_log">
+            <column name="response_code" type="varchar(16)" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_spoofing_dns_tables" author="lennartkoopmann">
+        <createTable tableName="spoofing_dns_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="server_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="spoofer_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="owner_mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="forged_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="won_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unanswered_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="names" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="name_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="answers" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="victim_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_dns_findings" indexName="spoofing_dns_findings_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="spoofing_dns_findings" indexName="spoofing_dns_findings_tenant_last_seen">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="spoofing_dns_victims">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="finding_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="spoofing_dns_victims_finding_id" references="spoofing_dns_findings(id)" deleteCascade="true" />
+            </column>
+            <column name="mac" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="address" type="inet" />
+            <column name="names" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="forged_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="won_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="unanswered_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="spoofing_dns_victims" indexName="spoofing_dns_victims_identity" unique="true">
+            <column name="finding_id" />
+            <column name="mac" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="dns_tunnel_detection" author="lennartkoopmann">
+        <dropTable tableName="dns_entropy_log" />
+
+        <addColumn tableName="dns_log">
+            <column name="data_value_entropy" type="real" />
+        </addColumn>
+
+        <createTable tableName="dns_tunnel_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="client_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="client_mac" type="varchar(17)" />
+            <column name="domain" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="server_addresses" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="indicators" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="query_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="distinct_name_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="negative_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="average_entropy" type="double precision" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="maximum_entropy" type="double precision" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="average_name_length" type="double precision" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="maximum_name_length" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="record_types" type="jsonb" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+            <column name="names" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="name_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" />
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="dns_tunnel_findings" indexName="dns_tunnel_findings_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="dns_tunnel_findings" indexName="dns_tunnel_findings_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="dns_tunnel_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="domain" type="text" />
+            <column name="client_address_cidr" type="text" />
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="dns_tunnel_exclusions" indexName="dns_tunnel_exclusions_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="dns_tunnel_exclusions" indexName="dns_tunnel_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
+    <!--
+        The vpn_tunnels table intentionally stores its own endpoint columns (MACs, addresses, ports, address
+        flags and geo data) instead of joining l4_sessions like socks_tunnels, ssh_sessions or rtsp_streams do.
+
+        Reasons:
+          * A VPN tunnel over UDP is split by the tap into a new UDP conversation after a few seconds of
+            silence, so one tunnel maps to many l4_sessions rows. The tunnel session_key only matches the
+            first conversation. (untimed_session_key matches all of them.)
+          * Tunnels are long-lived. The first l4_sessions row is cleaned up or retention-expired long before
+            the tunnel ends, which would leave the tunnel without a join partner.
+          * The tap re-orients client and server once it observes a handshake. The corresponding l4_sessions
+            row keeps the first sender as source, so a join could label the two sides backwards.
+          * Asset pages and the top clients/servers histograms filter and group by MAC and address directly.
+
+        Rows are identified by (tap_uuid, session_key) and upserted by the report processor as the tap keeps
+        reporting the merged tunnel state.
+    -->
+    <changeSet id="add_vpn_tunnels" author="lennartkoopmann">
+        <createTable tableName="vpn_tunnels">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="session_key" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="untimed_session_key" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="l4_type" type="varchar(3)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="vpn_type" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="handshake_status" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="message_types" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="provider" type="varchar(32)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="server_name" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="details" type="jsonb" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="connection_status" type="varchar(24)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tunneled_bytes" type="bigint">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_mac" type="varchar(17)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_port" type="integer">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_is_site_local" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_is_loopback" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_is_multicast" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_geo_asn_number" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_asn_name" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_asn_domain" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_city" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_country_code" type="varchar(2)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_latitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_longitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_mac" type="varchar(17)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_port" type="integer">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_is_site_local" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_is_loopback" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_is_multicast" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_geo_asn_number" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_asn_name" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_asn_domain" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_city" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_country_code" type="varchar(2)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_latitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_longitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="established_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="terminated_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="most_recent_segment_time" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="vpn_tunnels"
+                             columnNames="tap_uuid, session_key"
+                             constraintName="vpn_tunnels_unique_session_key" />
+        <createIndex tableName="vpn_tunnels" indexName="vpn_tunnels_lookup_timestamp">
+            <column name="most_recent_segment_time" />
+        </createIndex>
+        <createIndex tableName="vpn_tunnels" indexName="vpn_tunnels_lookup_untimed_session_key">
+            <column name="untimed_session_key" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_user_login_timestamps" author="lennartkoopmann">
+        <addColumn tableName="auth_users">
+            <column name="last_login_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+        <addColumn tableName="auth_users">
+            <column name="previous_login_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_user_previous_session_end" author="lennartkoopmann">
+        <addColumn tableName="auth_users">
+            <column name="previous_session_ended_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_briefing_visits" author="lennartkoopmann">
+        <createTable tableName="briefing_visits">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="user_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="briefing_type" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="last_visit_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="previous_visit_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="briefing_visits"
+                             columnNames="user_id, briefing_type"
+                             constraintName="briefing_visits_unique_user_type" />
+    </changeSet>
+
+    <changeSet id="create_dhcp_fingerprint_exclusions" author="lennartkoopmann">
+        <createTable tableName="dhcp_fingerprint_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="transaction_types" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="dhcp_fingerprint_exclusions" indexName="dhcp_fingerprint_exclusions_uuid" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="dhcp_fingerprint_exclusions" indexName="dhcp_fingerprint_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_assets_activity" author="lennartkoopmann">
+        <createTable tableName="assets_activity">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="bucket" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="arp_packets" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="dhcp_transactions" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="dns_queries" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tcp_sessions" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="udp_sessions" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes_rx" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes_tx" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_activity" indexName="assets_activity_bucket_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="mac" />
+            <column name="tap_uuid" />
+            <column name="bucket" />
+        </createIndex>
+        <createIndex tableName="assets_activity" indexName="assets_activity_bucket">
+            <column name="bucket" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_assets_attributes" author="lennartkoopmann">
+        <createTable tableName="assets_attributes">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="dimension" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="value" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_attributes" indexName="assets_attributes_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="mac" />
+            <column name="dimension" />
+            <column name="value" />
+        </createIndex>
+        <createIndex tableName="assets_attributes" indexName="assets_attributes_dimension_value">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="dimension" />
+            <column name="value" />
+        </createIndex>
+        <createIndex tableName="assets_attributes" indexName="assets_attributes_last_seen">
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_assets_communication" author="lennartkoopmann">
+        <createTable tableName="assets_communication">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="direction" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="l4_type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="peer_type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="peer_key" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="peer_mac" type="text" />
+            <column name="peer_address" type="inet" />
+            <column name="peer_asn_number" type="integer" />
+            <column name="peer_asn_name" type="text" />
+            <column name="peer_country_code" type="text" />
+            <column name="bucket" type="date">
+                <constraints nullable="false" />
+            </column>
+            <column name="sessions" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes_rx" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes_tx" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_communication" indexName="assets_communication_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="mac" />
+            <column name="direction" />
+            <column name="l4_type" />
+            <column name="peer_type" />
+            <column name="peer_key" />
+            <column name="bucket" />
+        </createIndex>
+        <createIndex tableName="assets_communication" indexName="assets_communication_bucket">
+            <column name="bucket" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_assets_attributes_bytes" author="lennartkoopmann">
+        <addColumn tableName="assets_attributes">
+            <column name="bytes" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_assets_communication_port_protocol" author="lennartkoopmann">
+        <addColumn tableName="assets_communication">
+            <column name="port" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="protocol" type="text" defaultValue="">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+        <dropIndex tableName="assets_communication" indexName="assets_communication_key" />
+        <createIndex tableName="assets_communication" indexName="assets_communication_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="mac" />
+            <column name="direction" />
+            <column name="l4_type" />
+            <column name="peer_type" />
+            <column name="peer_key" />
+            <column name="port" />
+            <column name="protocol" />
+            <column name="bucket" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_assets_communication_peer_location" author="lennartkoopmann">
+        <addColumn tableName="assets_communication">
+            <column name="peer_city" type="text" />
+            <column name="peer_latitude" type="double" />
+            <column name="peer_longitude" type="double" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_asset_identity_detection" author="lennartkoopmann">
+        <modifyDataType tableName="l4_sessions" columnName="fingerprint" newDataType="text" />
+        <addColumn tableName="l4_sessions">
+            <column name="signature" type="text" />
+            <column name="ip_hop_distance" type="smallint" />
+            <column name="ip_id" type="integer" />
+            <column name="ip_id_behavior" type="text" />
+            <column name="tcp_syn_timestamp_value" type="bigint" />
+            <column name="tcp_syn_timestamp_echo" type="bigint" />
+            <column name="tcp_client_timestamp_value" type="bigint" />
+            <column name="tcp_client_timestamp_time" type="timestamptz" />
+            <column name="tcp_client_ip_id" type="integer" />
+            <column name="tcp_timestamp_rate" type="integer" />
+            <column name="segments_count_client_to_server" type="bigint" />
+            <column name="server_fingerprint" type="text" />
+            <column name="server_signature" type="text" />
+            <column name="server_ip_hop_distance" type="smallint" />
+            <column name="tcp_synack_ip_ttl" type="smallint" />
+            <column name="tcp_synack_ip_tos" type="smallint" />
+            <column name="tcp_synack_ip_df" type="boolean" />
+            <column name="tcp_synack_ip_id" type="integer" />
+            <column name="tcp_synack_cwr" type="boolean" />
+            <column name="tcp_synack_ece" type="boolean" />
+            <column name="tcp_synack_window_size" type="integer" />
+            <column name="tcp_synack_maximum_segment_size" type="integer" />
+            <column name="tcp_synack_window_scale_multiplier" type="smallint" />
+            <column name="tcp_synack_options" type="jsonb" />
+            <column name="tcp_synack_timestamp_value" type="bigint" />
+            <column name="tcp_synack_timestamp_echo" type="bigint" />
+        </addColumn>
+        <createIndex tableName="l4_sessions" indexName="l4_sessions_identity_lookup">
+            <column name="source_mac" />
+            <column name="fingerprint" />
+            <column name="start_time" />
+        </createIndex>
+
+        <addColumn tableName="dhcp_transactions">
+            <column name="parameter_request_list" type="jsonb" />
+            <column name="client_identifier" type="text" />
+            <column name="hostname" type="text" />
+            <column name="fqdn" type="text" />
+        </addColumn>
+
+        <createTable tableName="assets_identity_duplicate_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="stacks" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="stack_count" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="session_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_identity_duplicate_findings" indexName="assets_identity_duplicate_findings_uuid">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="assets_identity_duplicate_findings" indexName="assets_identity_duplicate_findings_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="assets_identity_duplicate_findings" indexName="assets_identity_duplicate_findings_mac">
+            <column name="mac" />
+        </createIndex>
+
+        <createTable tableName="assets_identity_change_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="score" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="changes" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="previous_fingerprint" type="text" />
+            <column name="new_fingerprint" type="text" />
+            <column name="first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_identity_change_findings" indexName="assets_identity_change_findings_uuid">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="assets_identity_change_findings" indexName="assets_identity_change_findings_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="assets_identity_change_findings" indexName="assets_identity_change_findings_mac">
+            <column name="mac" />
+        </createIndex>
+
+        <createTable tableName="assets_links">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="predecessor_mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="successor_mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="kind" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="confidence" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="evidence" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="status" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="predecessor_last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="successor_first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="detected_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="assets_links" constraintName="assets_links_pair"
+                             columnNames="organization_id, tenant_id, predecessor_mac, successor_mac" />
+        <createIndex tableName="assets_links" indexName="assets_links_uuid">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="assets_links" indexName="assets_links_successor">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="successor_mac" />
+        </createIndex>
+        <createIndex tableName="assets_links" indexName="assets_links_predecessor">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="predecessor_mac" />
+        </createIndex>
+
+        <createTable tableName="assets_identity_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false" />
+            </column>
+            <column name="types" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamptz" />
+            <column name="created_by_user_id" type="uuid" />
+            <column name="created_by_name" type="text" />
+            <column name="created_by_email" type="text" />
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_identity_exclusions" indexName="assets_identity_exclusions_uuid">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="assets_identity_exclusions" indexName="assets_identity_exclusions_tenant">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+        <createTable tableName="assets_identity_successor_checks">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="mac" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="asset_first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="checks_done" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="next_check_at" type="timestamptz" />
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="assets_identity_successor_checks"
+                             constraintName="assets_identity_successor_checks_asset"
+                             columnNames="organization_id, tenant_id, mac" />
+        <createIndex tableName="assets_identity_successor_checks" indexName="assets_identity_successor_checks_due">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="next_check_at" />
+        </createIndex>
+        <createIndex tableName="assets_identity_successor_checks" indexName="assets_identity_successor_checks_backlog">
+            <column name="next_check_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="clean_legacy_tcp_fingerprints" author="lennartkoopmann">
+        <sql>
+            DELETE FROM assets_attributes WHERE dimension IN ('TCP_STACK', 'TCP_FINGERPRINT', 'TCP_SIGNATURE',
+                'TCP_FINGERPRINT_FORWARDED', 'TCP_SERVER_FINGERPRINT', 'TCP_SERVER_SIGNATURE');
+            DELETE FROM assets_identity_change_findings;
+            DELETE FROM assets_identity_duplicate_findings;
+            UPDATE l4_sessions SET fingerprint = NULL, signature = NULL, server_fingerprint = NULL,
+                server_signature = NULL WHERE fingerprint IS NOT NULL OR server_fingerprint IS NOT NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_beacon_detection_indexes" author="lennartkoopmann">
+        <createIndex tableName="l4_sessions" indexName="l4_sessions_tap_start_time">
+            <column name="tap_uuid" />
+            <column name="start_time" />
+        </createIndex>
+        <createIndex tableName="l4_sessions" indexName="l4_sessions_pair_lookup">
+            <column name="source_address" />
+            <column name="destination_address" />
+            <column name="destination_port" />
+            <column name="start_time" />
+        </createIndex>
+        <sql>
+            CREATE INDEX dns_log_client_domain
+                ON dns_log (client_address, (COALESCE(data_value_etld, data_value)), timestamp);
+        </sql>
+        <rollback>
+            <sql>DROP INDEX IF EXISTS dns_log_client_domain;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="create_database_maintenance_log" author="lennartkoopmann">
+        <createTable tableName="database_maintenance_log">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="node_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="action" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+            <column name="target" type="varchar(255)" />
+            <column name="initiator" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+            <column name="details" type="text" />
+            <column name="success" type="boolean" />
+            <column name="started_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="finished_at" type="timestamptz" />
+            <column name="size_before_bytes" type="bigint" />
+            <column name="size_after_bytes" type="bigint" />
+        </createTable>
+        <createIndex tableName="database_maintenance_log" indexName="database_maintenance_log_started_at_idx">
+            <column name="started_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="tune_table_storage_parameters_20261108" author="lennartkoopmann">
+        <sql>
+            -- upsert tables
+            ALTER TABLE l4_sessions SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE tls_sessions SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE nat_traversal_discoveries SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE nat_stun_negotiation_flows SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE vpn_tunnels SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE ssh_sessions SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE socks_tunnels SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE rtsp_streams SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE dhcp_transactions SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE webrtc_conversations SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE tcp_probes SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE assets_attributes SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE assets_communication SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE assets_activity SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE beacon_checkins SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE tasks_queue SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            ALTER TABLE recon_probe_history SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+            -- append tables
+            ALTER TABLE database_maintenance_log SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE arp_packets SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE icmp_packets SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dns_log SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dns_pairs SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dns_statistics SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE l4_statistics SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE ntp_transactions SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE name_resolution_responses SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE portal_integrity_reports SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE portal_integrity_hops SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE portal_integrity_dhcp_leases SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE assets_statistics SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_ssids SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_bssids SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_channels SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_channel_histograms SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_bssid_clients SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_clients SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_client_probereq_ssids SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_disco_activity SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_disco_activity_receivers SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE dot11_timeline_events SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE bluetooth_devices SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE uavs SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE uavs_timelines SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE uavs_vectors SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE tap_metrics_gauges SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE tap_metrics_timers SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE node_metrics_gauges SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE node_metrics_timers SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE tap_captures_frequencies SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            ALTER TABLE events SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.05, fillfactor = 100);
+            -- hot tables
+            ALTER TABLE assets SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE assets_hostnames SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE assets_ip_addresses SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE nodes SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE taps SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE tap_buses SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE tap_captures SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE bus_channels SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE health_indicators SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE registry SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE context_mac_addresses SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE context_mac_addresses_transparent SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE auth_users SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE dot11_known_networks SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE monitors SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE beacons SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE beacon_sources SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE beacon_exclusions SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE recon_scan_targets SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE recon_scans SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE detection_alerts SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE detection_alert_attributes SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE detection_alert_timeline SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE certificates SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+            ALTER TABLE spoofing_dhcp_detection_state SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 50, autovacuum_analyze_scale_factor = 0.10, fillfactor = 50);
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE l4_sessions RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tls_sessions RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE nat_traversal_discoveries RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE nat_stun_negotiation_flows RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE vpn_tunnels RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE ssh_sessions RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE socks_tunnels RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE rtsp_streams RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dhcp_transactions RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE webrtc_conversations RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tcp_probes RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets_attributes RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets_communication RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets_activity RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE beacon_checkins RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tasks_queue RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE recon_probe_history RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE database_maintenance_log RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE arp_packets RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE icmp_packets RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dns_log RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dns_pairs RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dns_statistics RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE l4_statistics RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE ntp_transactions RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE name_resolution_responses RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE portal_integrity_reports RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE portal_integrity_hops RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE portal_integrity_dhcp_leases RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets_statistics RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_ssids RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_bssids RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_channels RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_channel_histograms RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_bssid_clients RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_clients RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_client_probereq_ssids RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_disco_activity RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_disco_activity_receivers RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_timeline_events RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE bluetooth_devices RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE uavs RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE uavs_timelines RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE uavs_vectors RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tap_metrics_gauges RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tap_metrics_timers RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE node_metrics_gauges RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE node_metrics_timers RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tap_captures_frequencies RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE events RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets_hostnames RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE assets_ip_addresses RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE nodes RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE taps RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tap_buses RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE tap_captures RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE bus_channels RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE health_indicators RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE registry RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE context_mac_addresses RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE context_mac_addresses_transparent RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE auth_users RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE dot11_known_networks RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE monitors RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE beacons RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE beacon_sources RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE beacon_exclusions RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE recon_scan_targets RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE recon_scans RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE detection_alerts RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE detection_alert_attributes RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE detection_alert_timeline RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE certificates RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+                ALTER TABLE spoofing_dhcp_detection_state RESET (autovacuum_vacuum_scale_factor, autovacuum_vacuum_threshold, autovacuum_analyze_scale_factor, autovacuum_vacuum_cost_delay, autovacuum_vacuum_insert_scale_factor, fillfactor);
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="drop_unused_indexes_20261108" author="lennartkoopmann">
+        <dropPrimaryKey tableName="dot11_channel_histograms" />
+        <dropPrimaryKey tableName="dot11_channels" />
+        <dropPrimaryKey tableName="dns_log" />
+        <dropPrimaryKey tableName="dot11_timeline_events" />
+        <dropPrimaryKey tableName="arp_packets" />
+        <dropPrimaryKey tableName="tap_metrics_gauges" />
+        <dropPrimaryKey tableName="tap_metrics_timers" />
+        <dropIndex tableName="arp_packets" indexName="arp_ethsource_mac" />
+        <dropIndex tableName="tls_sessions" indexName="tls_sessions_client_leaf" />
+        <dropIndex tableName="tls_sessions" indexName="tls_sessions_untrusted" />
+        <rollback>
+            <addPrimaryKey tableName="dot11_channel_histograms" columnNames="id" />
+            <addPrimaryKey tableName="dot11_channels" columnNames="id" />
+            <addPrimaryKey tableName="dns_log" columnNames="id" />
+            <addPrimaryKey tableName="dot11_timeline_events" columnNames="id" />
+            <addPrimaryKey tableName="arp_packets" columnNames="id" />
+            <addPrimaryKey tableName="tap_metrics_gauges" columnNames="id" />
+            <addPrimaryKey tableName="tap_metrics_timers" columnNames="id" />
+            <createIndex tableName="arp_packets" indexName="arp_ethsource_mac">
+                <column name="ethernet_source_mac" />
+            </createIndex>
+            <createIndex tableName="tls_sessions" indexName="tls_sessions_client_leaf">
+                <column name="client_leaf_sha256" />
+            </createIndex>
+            <sql>CREATE INDEX tls_sessions_untrusted ON tls_sessions (chain_trusted) WHERE chain_trusted = false</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="rename_indexes_to_naming_schema_20261108" author="lennartkoopmann">
+        <sql>
+            ALTER INDEX arp_sender_address_timestamp RENAME TO arp_packets_arp_sender_address_timestamp_idx;
+            ALTER INDEX arp_tap RENAME TO arp_packets_tap_uuid_idx;
+            ALTER INDEX arp_timestamp RENAME TO arp_packets_timestamp_idx;
+            ALTER INDEX assets_mac_lookup RENAME TO assets_mac_idx;
+            ALTER INDEX assets_org_lookup RENAME TO assets_organization_id_idx;
+            ALTER INDEX assets_single_lookup RENAME TO assets_uuid_idx;
+            ALTER INDEX assets_tenant_lookup RENAME TO assets_tenant_id_idx;
+            ALTER INDEX assets_activity_bucket RENAME TO assets_activity_bucket_idx;
+            ALTER INDEX assets_activity_bucket_key RENAME TO assets_activity_org_tenant_id_mac_tap_uuid_bucket_key;
+            ALTER INDEX assets_attributes_dimension_value RENAME TO assets_attributes_organization_id_tenant_id_dimension_value_idx;
+            ALTER INDEX assets_attributes_key RENAME TO assets_attributes_org_tenant_id_mac_dimension_value_key;
+            ALTER INDEX assets_attributes_last_seen RENAME TO assets_attributes_last_seen_idx;
+            ALTER INDEX assets_communication_bucket RENAME TO assets_communication_bucket_idx;
+            ALTER INDEX assets_communication_key RENAME TO assets_communication_org_tenant_mac_direction_l4_type_key;
+            ALTER INDEX assets_identity_change_findings_mac RENAME TO assets_identity_change_findings_mac_idx;
+            ALTER INDEX assets_identity_change_findings_tenant RENAME TO assets_identity_change_findings_org_tenant_id_last_seen_idx;
+            ALTER INDEX assets_identity_change_findings_uuid RENAME TO assets_identity_change_findings_uuid_idx;
+            ALTER INDEX assets_identity_duplicate_findings_mac RENAME TO assets_identity_duplicate_findings_mac_idx;
+            ALTER INDEX assets_identity_duplicate_findings_tenant RENAME TO assets_identity_duplicate_findings_org_tenant_id_last_seen_idx;
+            ALTER INDEX assets_identity_duplicate_findings_uuid RENAME TO assets_identity_duplicate_findings_uuid_idx;
+            ALTER INDEX assets_identity_exclusions_tenant RENAME TO assets_identity_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX assets_identity_exclusions_uuid RENAME TO assets_identity_exclusions_uuid_idx;
+            ALTER TABLE assets_identity_successor_checks RENAME CONSTRAINT assets_identity_successor_checks_asset TO assets_identity_successor_checks_org_tenant_id_mac_key;
+            ALTER INDEX assets_identity_successor_checks_backlog RENAME TO assets_identity_successor_checks_next_check_at_idx;
+            ALTER INDEX assets_identity_successor_checks_due RENAME TO assets_identity_successor_checks_org_tenant_next_check_at_idx;
+            ALTER TABLE assets_links RENAME CONSTRAINT assets_links_pair TO assets_links_org_tenant_id_predecessor_mac_successor_mac_key;
+            ALTER INDEX assets_links_predecessor RENAME TO assets_links_organization_id_tenant_id_predecessor_mac_idx;
+            ALTER INDEX assets_links_successor RENAME TO assets_links_organization_id_tenant_id_successor_mac_idx;
+            ALTER INDEX assets_links_uuid RENAME TO assets_links_uuid_idx;
+            ALTER INDEX assets_statistics_lookup RENAME TO assets_statistics_timestamp_organization_id_tenant_id_idx;
+            ALTER INDEX apikeys_user_id RENAME TO auth_users_api_keys_user_id_idx;
+            ALTER INDEX beacon_checkins_beacon_timestamp RENAME TO beacon_checkins_beacon_id_timestamp_idx;
+            ALTER INDEX beacon_checkins_source_timestamp RENAME TO beacon_checkins_beacon_source_id_timestamp_key;
+            ALTER INDEX beacon_exclusions_tenant RENAME TO beacon_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX beacon_exclusions_uuid RENAME TO beacon_exclusions_uuid_key;
+            ALTER INDEX beacon_notes_beacon_id RENAME TO beacon_notes_beacon_id_idx;
+            ALTER INDEX beacon_notes_uuid RENAME TO beacon_notes_uuid_key;
+            ALTER INDEX beacon_sources_beacon RENAME TO beacon_sources_beacon_id_idx;
+            ALTER INDEX beacon_sources_identity RENAME TO beacon_sources_beacon_id_source_address_source_mac_key;
+            ALTER INDEX beacon_sources_uuid RENAME TO beacon_sources_uuid_key;
+            ALTER INDEX beacons_destination RENAME TO beacons_organization_id_tenant_id_type_destination_key_key;
+            ALTER INDEX beacons_tenant_name RENAME TO beacons_organization_id_tenant_id_name_key;
+            ALTER INDEX beacons_uuid RENAME TO beacons_uuid_key;
+            ALTER INDEX bluetooth_devices_filter_tap RENAME TO bluetooth_devices_tap_uuid_idx;
+            ALTER INDEX bluetooth_devices_lookup_timestamp RENAME TO bluetooth_devices_last_seen_idx;
+            ALTER TABLE briefing_visits RENAME CONSTRAINT briefing_visits_unique_user_type TO briefing_visits_user_id_briefing_type_key;
+            ALTER INDEX certificates_aki RENAME TO certificates_authority_key_identifier_idx;
+            ALTER INDEX certificates_issuer RENAME TO certificates_issuer_idx;
+            ALTER INDEX certificates_not_after RENAME TO certificates_not_after_idx;
+            ALTER INDEX certificates_not_before RENAME TO certificates_not_before_idx;
+            ALTER INDEX certificates_san_array RENAME TO certificates_subject_alternative_names_idx;
+            ALTER INDEX certificates_sha1 RENAME TO certificates_sha1_idx;
+            ALTER INDEX certificates_unparsed RENAME TO certificates_parsed_at_idx;
+            ALTER INDEX direct_uuid RENAME TO context_mac_addresses_uuid_idx;
+            ALTER INDEX organization RENAME TO context_mac_addresses_organization_id_idx;
+            ALTER INDEX tenant RENAME TO context_mac_addresses_tenant_id_idx;
+            ALTER INDEX context_mac_addresses_transparent_context_lookup RENAME TO context_mac_addresses_transparent_context_id_idx;
+            ALTER INDEX context_networks_directlookup RENAME TO context_networks_organization_id_tenant_id_uuid_idx;
+            ALTER INDEX context_networks_stdlookup RENAME TO context_networks_organization_id_tenant_id_network_idx;
+            ALTER INDEX compound_active_uuid_lookup RENAME TO detection_alerts_uuid_last_seen_idx;
+            ALTER INDEX detectionalerts_type RENAME TO detection_alerts_detection_type_idx;
+            ALTER INDEX dhcp_fingerprint_exclusions_tenant RENAME TO dhcp_fingerprint_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX dhcp_fingerprint_exclusions_uuid RENAME TO dhcp_fingerprint_exclusions_uuid_key;
+            ALTER INDEX dhcptx_first_packet RENAME TO dhcp_transactions_first_packet_idx;
+            ALTER INDEX dhcptx_tap RENAME TO dhcp_transactions_tap_uuid_idx;
+            ALTER INDEX dhcptx_tap_latest_packet RENAME TO dhcp_transactions_tap_uuid_latest_packet_idx;
+            ALTER INDEX dhcptx_ts RENAME TO dhcp_transactions_latest_packet_idx;
+            ALTER INDEX dhcptx_tx_id RENAME TO dhcp_transactions_transaction_id_idx;
+            ALTER INDEX dns_log_client_domain RENAME TO dns_log_client_address_data_value_etld_timestamp_idx;
+            ALTER INDEX dns_log_filter_tap RENAME TO dns_log_tap_uuid_idx;
+            ALTER INDEX dns_log_lookup_timestamp RENAME TO dns_log_timestamp_idx;
+            ALTER INDEX dns_log_lookup_transaction RENAME TO dns_log_transaction_id_idx;
+            ALTER INDEX dns_tunnel_exclusions_tenant RENAME TO dns_tunnel_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX dns_tunnel_exclusions_uuid RENAME TO dns_tunnel_exclusions_uuid_key;
+            ALTER INDEX dns_tunnel_findings_tenant RENAME TO dns_tunnel_findings_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX dns_tunnel_findings_uuid RENAME TO dns_tunnel_findings_uuid_key;
+            ALTER INDEX bssidclients_bssid_lookup RENAME TO dot11_bssid_clients_bssid_id_idx;
+            ALTER INDEX bssids_bssid_timestamp RENAME TO dot11_bssids_created_at_idx;
+            ALTER INDEX bssids_single_lookup RENAME TO dot11_bssids_bssid_created_at_idx;
+            ALTER INDEX bssids_table_lookup RENAME TO dot11_bssids_tap_uuid_created_at_idx;
+            ALTER INDEX channelhistos_rellookup RENAME TO dot11_channel_histograms_ssid_id_frequency_idx;
+            ALTER INDEX channel_ssid_id_lookup RENAME TO dot11_channels_ssid_id_idx;
+            ALTER INDEX probereq_client_id_lookup RENAME TO dot11_client_probereq_ssids_client_id_idx;
+            ALTER INDEX clients_directlookup RENAME TO dot11_clients_tap_uuid_client_mac_created_at_idx;
+            ALTER INDEX clients_stdlookup RENAME TO dot11_clients_tap_uuid_created_at_idx;
+            ALTER INDEX default_lookup RENAME TO dot11_disco_activity_tap_uuid_bssid_created_at_idx;
+            ALTER INDEX discotype RENAME TO dot11_disco_activity_disco_type_idx;
+            ALTER INDEX known_clients_mac RENAME TO dot11_known_clients_mac_idx;
+            ALTER INDEX ssids_bssid_direct_lookup RENAME TO dot11_ssids_tap_uuid_bssid_ssid_created_at_idx;
+            ALTER INDEX ssids_bssid_lookup RENAME TO dot11_ssids_bssid_id_idx;
+            ALTER INDEX ssids_by_bssid_lookup RENAME TO dot11_ssids_created_at_bssid_id_idx;
+            ALTER INDEX ssids_join_distinct RENAME TO dot11_ssids_bssid_id_ssid_idx;
+            ALTER INDEX d11tle_backcompare RENAME TO dot11_timeline_events_org_tenant_addr_type_addr_timestamp_idx;
+            ALTER INDEX idx_healthindicators_indicatorid RENAME TO health_indicators_indicator_id_key;
+            ALTER INDEX icmp_exclusions_tenant RENAME TO icmp_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX icmp_exclusions_uuid RENAME TO icmp_exclusions_uuid_key;
+            ALTER INDEX icmp_packets_quoted_destination RENAME TO icmp_packets_quoted_dst_addr_quoted_destination_port_idx;
+            ALTER INDEX icmp_packets_source_last_seen RENAME TO icmp_packets_source_address_last_seen_idx;
+            ALTER INDEX icmp_packets_tap_last_seen RENAME TO icmp_packets_tap_uuid_last_seen_idx;
+            ALTER INDEX icmp_packets_type_code_last_seen RENAME TO icmp_packets_icmp_type_icmp_code_last_seen_idx;
+            ALTER INDEX icmp_redirects_identity RENAME TO icmp_redirects_org_tenant_sender_addr_gateway_addr_key;
+            ALTER INDEX icmp_redirects_uuid RENAME TO icmp_redirects_uuid_key;
+            ALTER INDEX icmp_traceroutes_tenant_last_seen RENAME TO icmp_traceroutes_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX icmp_traceroutes_uuid RENAME TO icmp_traceroutes_uuid_key;
+            ALTER INDEX icmp_tunnels_identity RENAME TO icmp_tunnels_org_tenant_source_address_destination_address_key;
+            ALTER INDEX icmp_tunnels_uuid RENAME TO icmp_tunnels_uuid_key;
+            ALTER INDEX idx_l4_sessions_join RENAME TO l4_sessions_session_key_idx;
+            ALTER INDEX idx_l4_sessions_tap_mrst RENAME TO l4_sessions_tap_uuid_most_recent_segment_time_idx;
+            ALTER INDEX l4_sessions_destination_address_mrst RENAME TO l4_sessions_destination_address_most_recent_segment_time_idx;
+            ALTER INDEX l4_sessions_filter_type RENAME TO l4_sessions_l4_type_idx;
+            ALTER INDEX l4_sessions_identity_lookup RENAME TO l4_sessions_source_mac_fingerprint_start_time_idx;
+            ALTER INDEX l4_sessions_lookup_timestamp RENAME TO l4_sessions_most_recent_segment_time_idx;
+            ALTER INDEX l4_sessions_lookup_untimed_session_key RENAME TO l4_sessions_untimed_session_key_idx;
+            ALTER INDEX l4_sessions_pair_lookup RENAME TO l4_sessions_src_addr_dst_addr_destination_port_start_time_idx;
+            ALTER INDEX l4_sessions_source_address_mrst RENAME TO l4_sessions_source_address_most_recent_segment_time_idx;
+            ALTER INDEX l4_sessions_tap_start_time RENAME TO l4_sessions_tap_uuid_start_time_idx;
+            ALTER TABLE l4_sessions RENAME CONSTRAINT l4_sessions_unique_session_key TO l4_sessions_tap_uuid_l4_type_session_key_key;
+            ALTER INDEX l4_statistics_lookup RENAME TO l4_statistics_tap_uuid_timestamp_idx;
+            ALTER INDEX idx_msgbus_nack_lookup RENAME TO message_bus_messages_status_idx;
+            ALTER INDEX idx_msgbus_std_lookup RENAME TO message_bus_messages_receiver_node_id_status_cycle_limiter_idx;
+            ALTER INDEX nameres_responses_responder_last_seen RENAME TO name_resolution_responses_responder_mac_last_seen_idx;
+            ALTER INDEX nameres_responses_tap_last_seen RENAME TO name_resolution_responses_tap_uuid_last_seen_idx;
+            ALTER INDEX nat_stun_neg_negotiation_key RENAME TO nat_stun_negotiation_flows_negotiation_key_idx;
+            ALTER INDEX nat_stun_neg_tap_first_seen RENAME TO nat_stun_negotiation_flows_tap_uuid_first_seen_idx;
+            ALTER TABLE nat_stun_negotiation_flows RENAME CONSTRAINT uniq_nat_neg_tap_session_seen TO nat_stun_negotiation_flows_tap_uuid_l4_skey_first_seen_key;
+            ALTER TABLE nat_stun_negotiation_flows RENAME CONSTRAINT uniq_nat_stun_neg_tap_l4session TO nat_stun_negotiation_flows_tap_uuid_l4_session_key_key;
+            ALTER INDEX nat_disc_time_tap RENAME TO nat_traversal_discoveries_most_recent_segment_time_tap_uuid_idx;
+            ALTER TABLE nat_traversal_discoveries RENAME CONSTRAINT uniq_nat_disc_tap_session_seen TO nat_traversal_discoveries_tap_uuid_l4_skey_first_seen_key;
+            ALTER INDEX idx_nodemetrics_std_lookup RENAME TO node_metrics_gauges_metric_name_node_id_created_at_idx;
+            ALTER INDEX idx_nodemetricstimers_std_lookup RENAME TO node_metrics_timers_metric_name_node_id_created_at_idx;
+            ALTER INDEX idx_node_uuid RENAME TO nodes_uuid_key;
+            ALTER INDEX ntp_transactions_session_key RENAME TO ntp_transactions_transaction_key_idx;
+            ALTER INDEX ntp_transactions_tap_lookup RENAME TO ntp_transactions_tap_uuid_idx;
+            ALTER INDEX ntp_transactions_ts_lookup RENAME TO ntp_transactions_ts_client_transmit_ts_server_receive_idx;
+            ALTER INDEX portal_integrity_dhcp_leases_lookup RENAME TO portal_integrity_dhcp_leases_report_uuid_idx;
+            ALTER INDEX portal_integrity_hops_lookup RENAME TO portal_integrity_hops_report_uuid_idx;
+            ALTER INDEX portal_integrity_reports_portal_lookup RENAME TO portal_integrity_reports_tap_uuid_control_url_probed_at_idx;
+            ALTER INDEX portal_integrity_reports_retention RENAME TO portal_integrity_reports_tap_uuid_probed_at_idx;
+            ALTER INDEX recon_exclusions_tenant RENAME TO recon_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX recon_exclusions_uuid RENAME TO recon_exclusions_uuid_key;
+            ALTER INDEX recon_probe_history_identity RENAME TO recon_probe_history_org_tenant_src_addr_source_mac_l4_type_key;
+            ALTER INDEX recon_probe_history_target RENAME TO recon_probe_history_org_tenant_id_target_address_last_seen_idx;
+            ALTER INDEX recon_probe_history_tenant_last_seen RENAME TO recon_probe_history_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX recon_scan_targets_identity RENAME TO recon_scan_targets_scan_id_target_address_target_port_key;
+            ALTER INDEX recon_scan_targets_scan RENAME TO recon_scan_targets_scan_id_idx;
+            ALTER INDEX recon_scans_tenant_last_seen RENAME TO recon_scans_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX recon_scans_uuid RENAME TO recon_scans_uuid_key;
+            ALTER TABLE rtsp_streams RENAME CONSTRAINT rtsp_sessions_pkey TO rtsp_streams_pkey;
+            ALTER INDEX socks_tunnels_filter_tap RENAME TO socks_tunnels_tap_uuid_idx;
+            ALTER INDEX socks_tunnels_lookup_timestamp RENAME TO socks_tunnels_most_recent_segment_time_idx;
+            ALTER INDEX spoofing_arp_findings_tenant_last_seen RENAME TO spoofing_arp_findings_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX spoofing_arp_findings_uuid RENAME TO spoofing_arp_findings_uuid_key;
+            ALTER INDEX spoofing_arp_victims_identity RENAME TO spoofing_arp_victims_finding_id_mac_key;
+            ALTER TABLE spoofing_dhcp_detection_state RENAME CONSTRAINT spoofing_dhcp_detection_state_pk TO spoofing_dhcp_detection_state_pkey;
+            ALTER INDEX spoofing_dhcp_findings_tenant_last_seen RENAME TO spoofing_dhcp_findings_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX spoofing_dhcp_findings_uuid RENAME TO spoofing_dhcp_findings_uuid_key;
+            ALTER INDEX spoofing_dhcp_servers_identity RENAME TO spoofing_dhcp_servers_organization_id_tenant_id_mac_address_key;
+            ALTER INDEX spoofing_dhcp_servers_uuid RENAME TO spoofing_dhcp_servers_uuid_key;
+            ALTER INDEX spoofing_dhcp_victims_identity RENAME TO spoofing_dhcp_victims_finding_id_mac_key;
+            ALTER INDEX spoofing_dns_findings_tenant_last_seen RENAME TO spoofing_dns_findings_organization_id_tenant_id_last_seen_idx;
+            ALTER INDEX spoofing_dns_findings_uuid RENAME TO spoofing_dns_findings_uuid_key;
+            ALTER INDEX spoofing_dns_victims_identity RENAME TO spoofing_dns_victims_finding_id_mac_key;
+            ALTER INDEX spoofing_exclusions_tenant RENAME TO spoofing_exclusions_organization_id_tenant_id_idx;
+            ALTER INDEX spoofing_exclusions_uuid RENAME TO spoofing_exclusions_uuid_key;
+            ALTER INDEX spoofing_nameres_findings_tenant_last_seen RENAME TO spoofing_nameres_findings_org_tenant_id_last_seen_idx;
+            ALTER INDEX spoofing_nameres_findings_uuid RENAME TO spoofing_nameres_findings_uuid_key;
+            ALTER INDEX spoofing_nameres_victims_identity RENAME TO spoofing_nameres_victims_finding_id_mac_key;
+            ALTER INDEX ssh_sessions_filter_tap RENAME TO ssh_sessions_tap_uuid_idx;
+            ALTER INDEX ssh_sessions_lookup_timestamp RENAME TO ssh_sessions_most_recent_segment_time_idx;
+            ALTER INDEX std_lookup RENAME TO tap_engagement_logs_tap_uuid_idx;
+            ALTER INDEX ts_order RENAME TO tap_engagement_logs_timestamp_idx;
+            ALTER INDEX idx_tap_metrics_gauges_lookup RENAME TO tap_metrics_gauges_tap_uuid_created_at_metric_name_idx;
+            ALTER INDEX timers_stdlookup RENAME TO tap_metrics_timers_metric_name_tap_uuid_created_at_idx;
+            ALTER INDEX idx_taps_active_lookup RENAME TO taps_name_updated_at_idx;
+            ALTER INDEX idx_tskque_status_lookup RENAME TO tasks_queue_status_idx;
+            ALTER INDEX tcp_probes_source_target RENAME TO tcp_probes_source_address_destination_address_last_seen_idx;
+            ALTER INDEX tcp_probes_tap_last_seen RENAME TO tcp_probes_tap_uuid_last_seen_idx;
+            ALTER INDEX tls_sessions_client_chain RENAME TO tls_sessions_client_chain_sha256_idx;
+            ALTER INDEX tls_sessions_destination RENAME TO tls_sessions_destination_address_idx;
+            ALTER INDEX tls_sessions_ja4 RENAME TO tls_sessions_ja4_idx;
+            ALTER INDEX tls_sessions_recent RENAME TO tls_sessions_most_recent_segment_time_idx;
+            ALTER INDEX tls_sessions_server_chain RENAME TO tls_sessions_server_chain_sha256_idx;
+            ALTER INDEX tls_sessions_server_leaf RENAME TO tls_sessions_server_leaf_sha256_idx;
+            ALTER INDEX tls_sessions_server_name RENAME TO tls_sessions_server_name_idx;
+            ALTER INDEX tls_sessions_source RENAME TO tls_sessions_source_address_idx;
+            ALTER INDEX tls_sessions_tap_key RENAME TO tls_sessions_tap_uuid_tcp_session_key_key;
+            ALTER INDEX tls_sessions_tap_time RENAME TO tls_sessions_tap_uuid_established_at_idx;
+            ALTER INDEX uavs_detection_source RENAME TO uavs_detection_source_idx;
+            ALTER INDEX uavs_identifier RENAME TO uavs_identifier_idx;
+            ALTER INDEX uavs_last_seen RENAME TO uavs_last_seen_idx;
+            ALTER INDEX uavs_classifications_identifier RENAME TO uavs_classifications_uav_identifier_idx;
+            ALTER TABLE uavs_classifications RENAME CONSTRAINT uavs_classifications_uav_identifier_organization_id_tenant__key TO uavs_classifications_uav_identifier_org_tenant_id_key;
+            ALTER INDEX uavs_timelines_identifier_lookup RENAME TO uavs_timelines_uav_identifier_idx;
+            ALTER INDEX uavs_timelines_tenant_lookup RENAME TO uavs_timelines_organization_id_tenant_id_idx;
+            ALTER INDEX uavs_vectors_timestamp RENAME TO uavs_vectors_timestamp_idx;
+            ALTER INDEX vpn_tunnels_lookup_timestamp RENAME TO vpn_tunnels_most_recent_segment_time_idx;
+            ALTER INDEX vpn_tunnels_lookup_untimed_session_key RENAME TO vpn_tunnels_untimed_session_key_idx;
+            ALTER TABLE vpn_tunnels RENAME CONSTRAINT vpn_tunnels_unique_session_key TO vpn_tunnels_tap_uuid_session_key_key;
+            ALTER TABLE webrtc_conversations RENAME CONSTRAINT uniq_webrtc_tap_session_seen TO webrtc_conversations_tap_uuid_l4_session_key_first_seen_key;
+            ALTER INDEX webrtc_l4_session_key RENAME TO webrtc_conversations_l4_session_key_idx;
+            ALTER INDEX webrtc_negotiation_key RENAME TO webrtc_conversations_negotiation_key_idx;
+            ALTER INDEX webrtc_tap_last_activity RENAME TO webrtc_conversations_tap_uuid_last_activity_idx;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER INDEX arp_packets_arp_sender_address_timestamp_idx RENAME TO arp_sender_address_timestamp;
+                ALTER INDEX arp_packets_tap_uuid_idx RENAME TO arp_tap;
+                ALTER INDEX arp_packets_timestamp_idx RENAME TO arp_timestamp;
+                ALTER INDEX assets_mac_idx RENAME TO assets_mac_lookup;
+                ALTER INDEX assets_organization_id_idx RENAME TO assets_org_lookup;
+                ALTER INDEX assets_uuid_idx RENAME TO assets_single_lookup;
+                ALTER INDEX assets_tenant_id_idx RENAME TO assets_tenant_lookup;
+                ALTER INDEX assets_activity_bucket_idx RENAME TO assets_activity_bucket;
+                ALTER INDEX assets_activity_org_tenant_id_mac_tap_uuid_bucket_key RENAME TO assets_activity_bucket_key;
+                ALTER INDEX assets_attributes_organization_id_tenant_id_dimension_value_idx RENAME TO assets_attributes_dimension_value;
+                ALTER INDEX assets_attributes_org_tenant_id_mac_dimension_value_key RENAME TO assets_attributes_key;
+                ALTER INDEX assets_attributes_last_seen_idx RENAME TO assets_attributes_last_seen;
+                ALTER INDEX assets_communication_bucket_idx RENAME TO assets_communication_bucket;
+                ALTER INDEX assets_communication_org_tenant_mac_direction_l4_type_key RENAME TO assets_communication_key;
+                ALTER INDEX assets_identity_change_findings_mac_idx RENAME TO assets_identity_change_findings_mac;
+                ALTER INDEX assets_identity_change_findings_org_tenant_id_last_seen_idx RENAME TO assets_identity_change_findings_tenant;
+                ALTER INDEX assets_identity_change_findings_uuid_idx RENAME TO assets_identity_change_findings_uuid;
+                ALTER INDEX assets_identity_duplicate_findings_mac_idx RENAME TO assets_identity_duplicate_findings_mac;
+                ALTER INDEX assets_identity_duplicate_findings_org_tenant_id_last_seen_idx RENAME TO assets_identity_duplicate_findings_tenant;
+                ALTER INDEX assets_identity_duplicate_findings_uuid_idx RENAME TO assets_identity_duplicate_findings_uuid;
+                ALTER INDEX assets_identity_exclusions_organization_id_tenant_id_idx RENAME TO assets_identity_exclusions_tenant;
+                ALTER INDEX assets_identity_exclusions_uuid_idx RENAME TO assets_identity_exclusions_uuid;
+                ALTER TABLE assets_identity_successor_checks RENAME CONSTRAINT assets_identity_successor_checks_org_tenant_id_mac_key TO assets_identity_successor_checks_asset;
+                ALTER INDEX assets_identity_successor_checks_next_check_at_idx RENAME TO assets_identity_successor_checks_backlog;
+                ALTER INDEX assets_identity_successor_checks_org_tenant_next_check_at_idx RENAME TO assets_identity_successor_checks_due;
+                ALTER TABLE assets_links RENAME CONSTRAINT assets_links_org_tenant_id_predecessor_mac_successor_mac_key TO assets_links_pair;
+                ALTER INDEX assets_links_organization_id_tenant_id_predecessor_mac_idx RENAME TO assets_links_predecessor;
+                ALTER INDEX assets_links_organization_id_tenant_id_successor_mac_idx RENAME TO assets_links_successor;
+                ALTER INDEX assets_links_uuid_idx RENAME TO assets_links_uuid;
+                ALTER INDEX assets_statistics_timestamp_organization_id_tenant_id_idx RENAME TO assets_statistics_lookup;
+                ALTER INDEX auth_users_api_keys_user_id_idx RENAME TO apikeys_user_id;
+                ALTER INDEX beacon_checkins_beacon_id_timestamp_idx RENAME TO beacon_checkins_beacon_timestamp;
+                ALTER INDEX beacon_checkins_beacon_source_id_timestamp_key RENAME TO beacon_checkins_source_timestamp;
+                ALTER INDEX beacon_exclusions_organization_id_tenant_id_idx RENAME TO beacon_exclusions_tenant;
+                ALTER INDEX beacon_exclusions_uuid_key RENAME TO beacon_exclusions_uuid;
+                ALTER INDEX beacon_notes_beacon_id_idx RENAME TO beacon_notes_beacon_id;
+                ALTER INDEX beacon_notes_uuid_key RENAME TO beacon_notes_uuid;
+                ALTER INDEX beacon_sources_beacon_id_idx RENAME TO beacon_sources_beacon;
+                ALTER INDEX beacon_sources_beacon_id_source_address_source_mac_key RENAME TO beacon_sources_identity;
+                ALTER INDEX beacon_sources_uuid_key RENAME TO beacon_sources_uuid;
+                ALTER INDEX beacons_organization_id_tenant_id_type_destination_key_key RENAME TO beacons_destination;
+                ALTER INDEX beacons_organization_id_tenant_id_name_key RENAME TO beacons_tenant_name;
+                ALTER INDEX beacons_uuid_key RENAME TO beacons_uuid;
+                ALTER INDEX bluetooth_devices_tap_uuid_idx RENAME TO bluetooth_devices_filter_tap;
+                ALTER INDEX bluetooth_devices_last_seen_idx RENAME TO bluetooth_devices_lookup_timestamp;
+                ALTER TABLE briefing_visits RENAME CONSTRAINT briefing_visits_user_id_briefing_type_key TO briefing_visits_unique_user_type;
+                ALTER INDEX certificates_authority_key_identifier_idx RENAME TO certificates_aki;
+                ALTER INDEX certificates_issuer_idx RENAME TO certificates_issuer;
+                ALTER INDEX certificates_not_after_idx RENAME TO certificates_not_after;
+                ALTER INDEX certificates_not_before_idx RENAME TO certificates_not_before;
+                ALTER INDEX certificates_subject_alternative_names_idx RENAME TO certificates_san_array;
+                ALTER INDEX certificates_sha1_idx RENAME TO certificates_sha1;
+                ALTER INDEX certificates_parsed_at_idx RENAME TO certificates_unparsed;
+                ALTER INDEX context_mac_addresses_uuid_idx RENAME TO direct_uuid;
+                ALTER INDEX context_mac_addresses_organization_id_idx RENAME TO organization;
+                ALTER INDEX context_mac_addresses_tenant_id_idx RENAME TO tenant;
+                ALTER INDEX context_mac_addresses_transparent_context_id_idx RENAME TO context_mac_addresses_transparent_context_lookup;
+                ALTER INDEX context_networks_organization_id_tenant_id_uuid_idx RENAME TO context_networks_directlookup;
+                ALTER INDEX context_networks_organization_id_tenant_id_network_idx RENAME TO context_networks_stdlookup;
+                ALTER INDEX detection_alerts_uuid_last_seen_idx RENAME TO compound_active_uuid_lookup;
+                ALTER INDEX detection_alerts_detection_type_idx RENAME TO detectionalerts_type;
+                ALTER INDEX dhcp_fingerprint_exclusions_organization_id_tenant_id_idx RENAME TO dhcp_fingerprint_exclusions_tenant;
+                ALTER INDEX dhcp_fingerprint_exclusions_uuid_key RENAME TO dhcp_fingerprint_exclusions_uuid;
+                ALTER INDEX dhcp_transactions_first_packet_idx RENAME TO dhcptx_first_packet;
+                ALTER INDEX dhcp_transactions_tap_uuid_idx RENAME TO dhcptx_tap;
+                ALTER INDEX dhcp_transactions_tap_uuid_latest_packet_idx RENAME TO dhcptx_tap_latest_packet;
+                ALTER INDEX dhcp_transactions_latest_packet_idx RENAME TO dhcptx_ts;
+                ALTER INDEX dhcp_transactions_transaction_id_idx RENAME TO dhcptx_tx_id;
+                ALTER INDEX dns_log_client_address_data_value_etld_timestamp_idx RENAME TO dns_log_client_domain;
+                ALTER INDEX dns_log_tap_uuid_idx RENAME TO dns_log_filter_tap;
+                ALTER INDEX dns_log_timestamp_idx RENAME TO dns_log_lookup_timestamp;
+                ALTER INDEX dns_log_transaction_id_idx RENAME TO dns_log_lookup_transaction;
+                ALTER INDEX dns_tunnel_exclusions_organization_id_tenant_id_idx RENAME TO dns_tunnel_exclusions_tenant;
+                ALTER INDEX dns_tunnel_exclusions_uuid_key RENAME TO dns_tunnel_exclusions_uuid;
+                ALTER INDEX dns_tunnel_findings_organization_id_tenant_id_last_seen_idx RENAME TO dns_tunnel_findings_tenant;
+                ALTER INDEX dns_tunnel_findings_uuid_key RENAME TO dns_tunnel_findings_uuid;
+                ALTER INDEX dot11_bssid_clients_bssid_id_idx RENAME TO bssidclients_bssid_lookup;
+                ALTER INDEX dot11_bssids_created_at_idx RENAME TO bssids_bssid_timestamp;
+                ALTER INDEX dot11_bssids_bssid_created_at_idx RENAME TO bssids_single_lookup;
+                ALTER INDEX dot11_bssids_tap_uuid_created_at_idx RENAME TO bssids_table_lookup;
+                ALTER INDEX dot11_channel_histograms_ssid_id_frequency_idx RENAME TO channelhistos_rellookup;
+                ALTER INDEX dot11_channels_ssid_id_idx RENAME TO channel_ssid_id_lookup;
+                ALTER INDEX dot11_client_probereq_ssids_client_id_idx RENAME TO probereq_client_id_lookup;
+                ALTER INDEX dot11_clients_tap_uuid_client_mac_created_at_idx RENAME TO clients_directlookup;
+                ALTER INDEX dot11_clients_tap_uuid_created_at_idx RENAME TO clients_stdlookup;
+                ALTER INDEX dot11_disco_activity_tap_uuid_bssid_created_at_idx RENAME TO default_lookup;
+                ALTER INDEX dot11_disco_activity_disco_type_idx RENAME TO discotype;
+                ALTER INDEX dot11_known_clients_mac_idx RENAME TO known_clients_mac;
+                ALTER INDEX dot11_ssids_tap_uuid_bssid_ssid_created_at_idx RENAME TO ssids_bssid_direct_lookup;
+                ALTER INDEX dot11_ssids_bssid_id_idx RENAME TO ssids_bssid_lookup;
+                ALTER INDEX dot11_ssids_created_at_bssid_id_idx RENAME TO ssids_by_bssid_lookup;
+                ALTER INDEX dot11_ssids_bssid_id_ssid_idx RENAME TO ssids_join_distinct;
+                ALTER INDEX dot11_timeline_events_org_tenant_addr_type_addr_timestamp_idx RENAME TO d11tle_backcompare;
+                ALTER INDEX health_indicators_indicator_id_key RENAME TO idx_healthindicators_indicatorid;
+                ALTER INDEX icmp_exclusions_organization_id_tenant_id_idx RENAME TO icmp_exclusions_tenant;
+                ALTER INDEX icmp_exclusions_uuid_key RENAME TO icmp_exclusions_uuid;
+                ALTER INDEX icmp_packets_quoted_dst_addr_quoted_destination_port_idx RENAME TO icmp_packets_quoted_destination;
+                ALTER INDEX icmp_packets_source_address_last_seen_idx RENAME TO icmp_packets_source_last_seen;
+                ALTER INDEX icmp_packets_tap_uuid_last_seen_idx RENAME TO icmp_packets_tap_last_seen;
+                ALTER INDEX icmp_packets_icmp_type_icmp_code_last_seen_idx RENAME TO icmp_packets_type_code_last_seen;
+                ALTER INDEX icmp_redirects_org_tenant_sender_addr_gateway_addr_key RENAME TO icmp_redirects_identity;
+                ALTER INDEX icmp_redirects_uuid_key RENAME TO icmp_redirects_uuid;
+                ALTER INDEX icmp_traceroutes_organization_id_tenant_id_last_seen_idx RENAME TO icmp_traceroutes_tenant_last_seen;
+                ALTER INDEX icmp_traceroutes_uuid_key RENAME TO icmp_traceroutes_uuid;
+                ALTER INDEX icmp_tunnels_org_tenant_source_address_destination_address_key RENAME TO icmp_tunnels_identity;
+                ALTER INDEX icmp_tunnels_uuid_key RENAME TO icmp_tunnels_uuid;
+                ALTER INDEX l4_sessions_session_key_idx RENAME TO idx_l4_sessions_join;
+                ALTER INDEX l4_sessions_tap_uuid_most_recent_segment_time_idx RENAME TO idx_l4_sessions_tap_mrst;
+                ALTER INDEX l4_sessions_destination_address_most_recent_segment_time_idx RENAME TO l4_sessions_destination_address_mrst;
+                ALTER INDEX l4_sessions_l4_type_idx RENAME TO l4_sessions_filter_type;
+                ALTER INDEX l4_sessions_source_mac_fingerprint_start_time_idx RENAME TO l4_sessions_identity_lookup;
+                ALTER INDEX l4_sessions_most_recent_segment_time_idx RENAME TO l4_sessions_lookup_timestamp;
+                ALTER INDEX l4_sessions_untimed_session_key_idx RENAME TO l4_sessions_lookup_untimed_session_key;
+                ALTER INDEX l4_sessions_src_addr_dst_addr_destination_port_start_time_idx RENAME TO l4_sessions_pair_lookup;
+                ALTER INDEX l4_sessions_source_address_most_recent_segment_time_idx RENAME TO l4_sessions_source_address_mrst;
+                ALTER INDEX l4_sessions_tap_uuid_start_time_idx RENAME TO l4_sessions_tap_start_time;
+                ALTER TABLE l4_sessions RENAME CONSTRAINT l4_sessions_tap_uuid_l4_type_session_key_key TO l4_sessions_unique_session_key;
+                ALTER INDEX l4_statistics_tap_uuid_timestamp_idx RENAME TO l4_statistics_lookup;
+                ALTER INDEX message_bus_messages_status_idx RENAME TO idx_msgbus_nack_lookup;
+                ALTER INDEX message_bus_messages_receiver_node_id_status_cycle_limiter_idx RENAME TO idx_msgbus_std_lookup;
+                ALTER INDEX name_resolution_responses_responder_mac_last_seen_idx RENAME TO nameres_responses_responder_last_seen;
+                ALTER INDEX name_resolution_responses_tap_uuid_last_seen_idx RENAME TO nameres_responses_tap_last_seen;
+                ALTER INDEX nat_stun_negotiation_flows_negotiation_key_idx RENAME TO nat_stun_neg_negotiation_key;
+                ALTER INDEX nat_stun_negotiation_flows_tap_uuid_first_seen_idx RENAME TO nat_stun_neg_tap_first_seen;
+                ALTER TABLE nat_stun_negotiation_flows RENAME CONSTRAINT nat_stun_negotiation_flows_tap_uuid_l4_skey_first_seen_key TO uniq_nat_neg_tap_session_seen;
+                ALTER TABLE nat_stun_negotiation_flows RENAME CONSTRAINT nat_stun_negotiation_flows_tap_uuid_l4_session_key_key TO uniq_nat_stun_neg_tap_l4session;
+                ALTER INDEX nat_traversal_discoveries_most_recent_segment_time_tap_uuid_idx RENAME TO nat_disc_time_tap;
+                ALTER TABLE nat_traversal_discoveries RENAME CONSTRAINT nat_traversal_discoveries_tap_uuid_l4_skey_first_seen_key TO uniq_nat_disc_tap_session_seen;
+                ALTER INDEX node_metrics_gauges_metric_name_node_id_created_at_idx RENAME TO idx_nodemetrics_std_lookup;
+                ALTER INDEX node_metrics_timers_metric_name_node_id_created_at_idx RENAME TO idx_nodemetricstimers_std_lookup;
+                ALTER INDEX nodes_uuid_key RENAME TO idx_node_uuid;
+                ALTER INDEX ntp_transactions_transaction_key_idx RENAME TO ntp_transactions_session_key;
+                ALTER INDEX ntp_transactions_tap_uuid_idx RENAME TO ntp_transactions_tap_lookup;
+                ALTER INDEX ntp_transactions_ts_client_transmit_ts_server_receive_idx RENAME TO ntp_transactions_ts_lookup;
+                ALTER INDEX portal_integrity_dhcp_leases_report_uuid_idx RENAME TO portal_integrity_dhcp_leases_lookup;
+                ALTER INDEX portal_integrity_hops_report_uuid_idx RENAME TO portal_integrity_hops_lookup;
+                ALTER INDEX portal_integrity_reports_tap_uuid_control_url_probed_at_idx RENAME TO portal_integrity_reports_portal_lookup;
+                ALTER INDEX portal_integrity_reports_tap_uuid_probed_at_idx RENAME TO portal_integrity_reports_retention;
+                ALTER INDEX recon_exclusions_organization_id_tenant_id_idx RENAME TO recon_exclusions_tenant;
+                ALTER INDEX recon_exclusions_uuid_key RENAME TO recon_exclusions_uuid;
+                ALTER INDEX recon_probe_history_org_tenant_src_addr_source_mac_l4_type_key RENAME TO recon_probe_history_identity;
+                ALTER INDEX recon_probe_history_org_tenant_id_target_address_last_seen_idx RENAME TO recon_probe_history_target;
+                ALTER INDEX recon_probe_history_organization_id_tenant_id_last_seen_idx RENAME TO recon_probe_history_tenant_last_seen;
+                ALTER INDEX recon_scan_targets_scan_id_target_address_target_port_key RENAME TO recon_scan_targets_identity;
+                ALTER INDEX recon_scan_targets_scan_id_idx RENAME TO recon_scan_targets_scan;
+                ALTER INDEX recon_scans_organization_id_tenant_id_last_seen_idx RENAME TO recon_scans_tenant_last_seen;
+                ALTER INDEX recon_scans_uuid_key RENAME TO recon_scans_uuid;
+                ALTER TABLE rtsp_streams RENAME CONSTRAINT rtsp_streams_pkey TO rtsp_sessions_pkey;
+                ALTER INDEX socks_tunnels_tap_uuid_idx RENAME TO socks_tunnels_filter_tap;
+                ALTER INDEX socks_tunnels_most_recent_segment_time_idx RENAME TO socks_tunnels_lookup_timestamp;
+                ALTER INDEX spoofing_arp_findings_organization_id_tenant_id_last_seen_idx RENAME TO spoofing_arp_findings_tenant_last_seen;
+                ALTER INDEX spoofing_arp_findings_uuid_key RENAME TO spoofing_arp_findings_uuid;
+                ALTER INDEX spoofing_arp_victims_finding_id_mac_key RENAME TO spoofing_arp_victims_identity;
+                ALTER TABLE spoofing_dhcp_detection_state RENAME CONSTRAINT spoofing_dhcp_detection_state_pkey TO spoofing_dhcp_detection_state_pk;
+                ALTER INDEX spoofing_dhcp_findings_organization_id_tenant_id_last_seen_idx RENAME TO spoofing_dhcp_findings_tenant_last_seen;
+                ALTER INDEX spoofing_dhcp_findings_uuid_key RENAME TO spoofing_dhcp_findings_uuid;
+                ALTER INDEX spoofing_dhcp_servers_organization_id_tenant_id_mac_address_key RENAME TO spoofing_dhcp_servers_identity;
+                ALTER INDEX spoofing_dhcp_servers_uuid_key RENAME TO spoofing_dhcp_servers_uuid;
+                ALTER INDEX spoofing_dhcp_victims_finding_id_mac_key RENAME TO spoofing_dhcp_victims_identity;
+                ALTER INDEX spoofing_dns_findings_organization_id_tenant_id_last_seen_idx RENAME TO spoofing_dns_findings_tenant_last_seen;
+                ALTER INDEX spoofing_dns_findings_uuid_key RENAME TO spoofing_dns_findings_uuid;
+                ALTER INDEX spoofing_dns_victims_finding_id_mac_key RENAME TO spoofing_dns_victims_identity;
+                ALTER INDEX spoofing_exclusions_organization_id_tenant_id_idx RENAME TO spoofing_exclusions_tenant;
+                ALTER INDEX spoofing_exclusions_uuid_key RENAME TO spoofing_exclusions_uuid;
+                ALTER INDEX spoofing_nameres_findings_org_tenant_id_last_seen_idx RENAME TO spoofing_nameres_findings_tenant_last_seen;
+                ALTER INDEX spoofing_nameres_findings_uuid_key RENAME TO spoofing_nameres_findings_uuid;
+                ALTER INDEX spoofing_nameres_victims_finding_id_mac_key RENAME TO spoofing_nameres_victims_identity;
+                ALTER INDEX ssh_sessions_tap_uuid_idx RENAME TO ssh_sessions_filter_tap;
+                ALTER INDEX ssh_sessions_most_recent_segment_time_idx RENAME TO ssh_sessions_lookup_timestamp;
+                ALTER INDEX tap_engagement_logs_tap_uuid_idx RENAME TO std_lookup;
+                ALTER INDEX tap_engagement_logs_timestamp_idx RENAME TO ts_order;
+                ALTER INDEX tap_metrics_gauges_tap_uuid_created_at_metric_name_idx RENAME TO idx_tap_metrics_gauges_lookup;
+                ALTER INDEX tap_metrics_timers_metric_name_tap_uuid_created_at_idx RENAME TO timers_stdlookup;
+                ALTER INDEX taps_name_updated_at_idx RENAME TO idx_taps_active_lookup;
+                ALTER INDEX tasks_queue_status_idx RENAME TO idx_tskque_status_lookup;
+                ALTER INDEX tcp_probes_source_address_destination_address_last_seen_idx RENAME TO tcp_probes_source_target;
+                ALTER INDEX tcp_probes_tap_uuid_last_seen_idx RENAME TO tcp_probes_tap_last_seen;
+                ALTER INDEX tls_sessions_client_chain_sha256_idx RENAME TO tls_sessions_client_chain;
+                ALTER INDEX tls_sessions_destination_address_idx RENAME TO tls_sessions_destination;
+                ALTER INDEX tls_sessions_ja4_idx RENAME TO tls_sessions_ja4;
+                ALTER INDEX tls_sessions_most_recent_segment_time_idx RENAME TO tls_sessions_recent;
+                ALTER INDEX tls_sessions_server_chain_sha256_idx RENAME TO tls_sessions_server_chain;
+                ALTER INDEX tls_sessions_server_leaf_sha256_idx RENAME TO tls_sessions_server_leaf;
+                ALTER INDEX tls_sessions_server_name_idx RENAME TO tls_sessions_server_name;
+                ALTER INDEX tls_sessions_source_address_idx RENAME TO tls_sessions_source;
+                ALTER INDEX tls_sessions_tap_uuid_tcp_session_key_key RENAME TO tls_sessions_tap_key;
+                ALTER INDEX tls_sessions_tap_uuid_established_at_idx RENAME TO tls_sessions_tap_time;
+                ALTER INDEX uavs_detection_source_idx RENAME TO uavs_detection_source;
+                ALTER INDEX uavs_identifier_idx RENAME TO uavs_identifier;
+                ALTER INDEX uavs_last_seen_idx RENAME TO uavs_last_seen;
+                ALTER INDEX uavs_classifications_uav_identifier_idx RENAME TO uavs_classifications_identifier;
+                ALTER TABLE uavs_classifications RENAME CONSTRAINT uavs_classifications_uav_identifier_org_tenant_id_key TO uavs_classifications_uav_identifier_organization_id_tenant__key;
+                ALTER INDEX uavs_timelines_uav_identifier_idx RENAME TO uavs_timelines_identifier_lookup;
+                ALTER INDEX uavs_timelines_organization_id_tenant_id_idx RENAME TO uavs_timelines_tenant_lookup;
+                ALTER INDEX uavs_vectors_timestamp_idx RENAME TO uavs_vectors_timestamp;
+                ALTER INDEX vpn_tunnels_most_recent_segment_time_idx RENAME TO vpn_tunnels_lookup_timestamp;
+                ALTER INDEX vpn_tunnels_untimed_session_key_idx RENAME TO vpn_tunnels_lookup_untimed_session_key;
+                ALTER TABLE vpn_tunnels RENAME CONSTRAINT vpn_tunnels_tap_uuid_session_key_key TO vpn_tunnels_unique_session_key;
+                ALTER TABLE webrtc_conversations RENAME CONSTRAINT webrtc_conversations_tap_uuid_l4_session_key_first_seen_key TO uniq_webrtc_tap_session_seen;
+                ALTER INDEX webrtc_conversations_l4_session_key_idx RENAME TO webrtc_l4_session_key;
+                ALTER INDEX webrtc_conversations_negotiation_key_idx RENAME TO webrtc_negotiation_key;
+                ALTER INDEX webrtc_conversations_tap_uuid_last_activity_idx RENAME TO webrtc_tap_last_activity;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="create_database_usage_snapshots" author="lennartkoopmann">
+        <createTable tableName="database_usage_snapshots">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="scope" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid" />
+            <column name="tenant_id" type="uuid" />
+            <column name="category" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+            <column name="bytes" type="bigint" />
+            <column name="rows" type="bigint" />
+            <column name="calculated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="database_usage_snapshots" indexName="database_usage_snapshots_scope_organization_id_tenant_id_idx">
+            <column name="scope" />
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_dot11_disco_frames" author="lennartkoopmann">
+        <dropTable tableName="dot11_disco_activity_receivers" />
+        <dropTable tableName="dot11_disco_activity" />
+
+        <createTable tableName="dot11_disco_frames">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="disco_type" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="transmitter" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="receiver" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="reason_code" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="frequency" type="integer" />
+            <column name="signal_strength_min" type="integer" />
+            <column name="signal_strength_max" type="integer" />
+            <column name="signal_strength_average" type="float" />
+            <column name="frame_count" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_disco_frames" indexName="dot11_disco_frames_tap_uuid_created_at_idx">
+            <column name="tap_uuid" />
+            <column name="created_at" />
+        </createIndex>
+        <createIndex tableName="dot11_disco_frames" indexName="dot11_disco_frames_transmitter_created_at_idx">
+            <column name="transmitter" />
+            <column name="created_at" />
+        </createIndex>
+        <createIndex tableName="dot11_disco_frames" indexName="dot11_disco_frames_receiver_created_at_idx">
+            <column name="receiver" />
+            <column name="created_at" />
+        </createIndex>
+        <createIndex tableName="dot11_disco_frames" indexName="dot11_disco_frames_bssid_created_at_idx">
+            <column name="bssid" />
+            <column name="created_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="clean_broadcast_assets_communication" author="lennartkoopmann">
+        <sql>
+            DELETE FROM assets_communication AS c USING (
+                SELECT DISTINCT t.organization_id, t.tenant_id, s.destination_address
+                FROM l4_sessions AS s JOIN taps AS t ON t.uuid = s.tap_uuid
+                WHERE s.destination_mac = 'FF:FF:FF:FF:FF:FF'
+            ) AS b
+            WHERE c.organization_id = b.organization_id AND c.tenant_id = b.tenant_id
+            AND c.direction = 'OUTBOUND' AND c.peer_type = 'INTERNAL' AND c.peer_address = b.destination_address;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

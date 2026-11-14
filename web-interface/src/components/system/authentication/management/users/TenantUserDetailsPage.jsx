@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import AuthenticationManagementService from "../../../../../services/AuthenticationManagementService";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
 import Routes from "../../../../../util/ApiRoutes";
@@ -125,28 +125,28 @@ function TenantUserDetailsPage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">
-                  <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
+                  <Link to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</Link>
                 </li>
                 <li className="fi-breadcrumb-item">Organizations</li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                     {organization.name}
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                     Tenants
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DETAILS(organization.id, tenant.id)}>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DETAILS(organization.id, tenant.id)}>
                   {tenant.name}
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.USERS_PAGE(organization.id, tenant.id)}>
+                  <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.USERS_PAGE(organization.id, tenant.id)}>
                     Users
-                  </a>
+                  </Link>
                 </li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{user.email}</li>
               </ol>
@@ -155,13 +155,13 @@ function TenantUserDetailsPage() {
 
           <div className="fi-col-3">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-ghost"
-                 href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.USERS_PAGE(organization.id, tenant.id)}>
+              <Link className="fi-btn fi-btn-ghost"
+                 to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.USERS_PAGE(organization.id, tenant.id)}>
                 Back
-              </a>{' '}
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.USERS.EDIT(organization.id, tenant.id, user.id)}>
+              </Link>{' '}
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.USERS.EDIT(organization.id, tenant.id, user.id)}>
                 Edit User
-              </a>
+              </Link>
             </span>
           </div>
         </div>
@@ -225,12 +225,20 @@ function TenantUserDetailsPage() {
                       features &amp; functionality description below, because not all features restrict tap data access.
                     </p>
 
+                    <p>
+                      Assets are not restricted by tap. A user sees all assets of the tenant, whichever tap recorded
+                      them. An asset holds its MAC address, IP addresses, hostnames, DHCP and TCP fingerprints, roles,
+                      inbound ports, protocols, activity over time, the internal and external peers it communicated
+                      with, its alerts and its identity findings. Asset names, their active state and links to assets
+                      also appear next to MAC and IP addresses on other pages.
+                    </p>
+
                     <TenantUserTaps taps={taps} user={user} onTapPermissionsUpdated={onTapPermissionsUpdated} />
 
                     <h4 className="fi-mt-4">Features &amp; Functionality</h4>
 
                     <p>
-                      On top of tap data access, a user can be restricted to certain features and functionality in nzyme.
+                      On top of tap data access, a user can be restricted to certain features and functionality in Nzyme.
                       While the user will always be limited to seeing data from taps that belong to their tenant, some
                       functionality will not be limited to the taps selected above. For example, if a user is allowed to
                       view alerts, they might see alerts referencing data of taps that are not selected above. Any such

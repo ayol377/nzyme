@@ -27,7 +27,24 @@ function NodeTimers(props) {
           <TimerRow title="Report Processing: DNS" timer={timers.report_processing_dns} />
           <TimerRow title="Report Processing: SSH" timer={timers.report_processing_ssh} />
           <TimerRow title="Report Processing: SOCKS" timer={timers.report_processing_socks} />
+          <TimerRow title="Report Processing: VPN" timer={timers.report_processing_vpn} />
           <TimerRow title="Report Processing: 802.11 / WiFi" timer={timers.report_processing_dot11} />
+          <TimerRow title="Beacon Detection: Run per Tenant" timer={timers.beacon_detection_run} />
+          <TimerRow title="Beacon Detection: Candidate Discovery" timer={timers.beacon_candidate_discovery} />
+          <TimerRow title="Recon Detection: Run per Tenant" timer={timers.recon_detection_run} />
+          <TimerRow title="Recon Detection: Candidate Discovery" timer={timers.recon_candidate_discovery} />
+          <TimerRow title="ARP Spoofing Detection: Run per Tenant" timer={timers.spoofing_arp_detection_run} />
+          <TimerRow title="DHCP Spoofing Detection: Run per Tenant" timer={timers.spoofing_dhcp_detection_run} />
+          <TimerRow title="Name Resolution Poisoning Detection: Run per Tenant" timer={timers.spoofing_nameres_detection_run} />
+          <TimerRow title="DNS Spoofing Detection: Run per Tenant" timer={timers.spoofing_dns_detection_run} />
+          {timers.dns_tunnel_detection_run ?
+            <TimerRow title="DNS Tunnel Detection: Run per Tenant" timer={timers.dns_tunnel_detection_run} /> : null}
+          {timers.identity_duplicate_mac_detection_run ?
+            <TimerRow title="Duplicate MAC Address Detection: Run per Tenant" timer={timers.identity_duplicate_mac_detection_run} /> : null}
+          {timers.identity_change_detection_run ?
+            <TimerRow title="Identity Change Detection: Run per Tenant" timer={timers.identity_change_detection_run} /> : null}
+          {timers.identity_successor_detection_run ?
+            <TimerRow title="MAC Address Change Detection: Run per Tenant" timer={timers.identity_successor_detection_run} /> : null}
         </tbody>
       </table>
   )

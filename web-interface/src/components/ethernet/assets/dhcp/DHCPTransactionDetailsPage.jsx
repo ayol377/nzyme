@@ -4,7 +4,7 @@ import {disableTapSelector, enableTapSelector} from "../../../misc/TapSelector";
 import SectionMenuBar from "../../../shared/SectionMenuBar";
 import {ASSETS_MENU_ITEMS} from "../AssetsMenuItems";
 import ApiRoutes from "../../../../util/ApiRoutes";
-import {useLocation, useParams} from "react-router-dom";
+import {Link, useLocation, useParams} from "react-router-dom";
 import AssetsService from "../../../../services/ethernet/AssetsService";
 import moment from "moment";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
@@ -17,6 +17,7 @@ import DHCPOfferedIpAddresses from "./DHCPOfferedIpAddresses";
 import useSelectedTenant from "../../../system/tenantselector/useSelectedTenant";
 import L4Address from "../../shared/L4Address";
 import usePageTitle from "../../../../util/UsePageTitle";
+import DHCPServerResponses from "./DHCPServerResponses";
 
 const useQuery = () => {
   return new URLSearchParams(useLocation().search);
@@ -34,9 +35,7 @@ export default function DHCPTransactionDetailsPage() {
   const { transactionId } = useParams();
   const selectedTaps = tapContext.taps;
 
-  const [transactionTime, ignored] = useState(
-      urlQuery.get("transaction_time") ? urlQuery.get("transaction_time") : null
-  );
+  const transactionTime = urlQuery.get("transaction_time") ? urlQuery.get("transaction_time") : null;
 
   const [tx, setTx] = useState(null);
 
@@ -78,7 +77,7 @@ export default function DHCPTransactionDetailsPage() {
           </div>
 
           <div className="fi-col-4 fi-text-end">
-            <a href={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} className="fi-btn fi-btn-light">Back to Transactions</a>
+            <Link to={ApiRoutes.ETHERNET.ASSETS.DHCP.INDEX} className="fi-btn fi-btn-light">Back to Transactions</Link>
           </div>
         </div>
 
@@ -174,6 +173,24 @@ export default function DHCPTransactionDetailsPage() {
                   <dd>{tx.vendor_class ? <span className="machine-data">{tx.vendor_class}</span>
                       : <span className="fi-text-muted">None</span>}</dd>
                 </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Server Responses" />
+
+                <p className="fi-text-muted">
+                  Every server that answered this transaction and the configuration it handed out. More than one
+                  server answering is normal with redundant DHCP servers, but a server you do not recognize may be
+                  a rogue server. The spoofing detection on the <em>Spoofing</em> page keeps track of this.
+                </p>
+
+                <DHCPServerResponses responses={tx.server_responses} selectedServerAddress={tx.selected_server_address} />
               </div>
             </div>
           </div>

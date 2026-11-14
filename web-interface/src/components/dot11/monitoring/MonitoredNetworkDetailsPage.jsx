@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import LoadingSpinner from "../../misc/LoadingSpinner";
 import Dot11Service from "../../../services/Dot11Service";
 import ApiRoutes from "../../../util/ApiRoutes";
@@ -66,7 +66,7 @@ function MonitoredNetworkDetailsPage() {
       setNewBSSID("");
       setBSSIDFormSubmitting(false);
     }, function () {
-      toast.error("Could not add monitored BSSID. Please check nzyme log file.");
+      toast.error("Could not add monitored BSSID. Please check Nzyme log file.");
       setBSSIDFormSubmitting(false);
     })
   }
@@ -79,7 +79,7 @@ function MonitoredNetworkDetailsPage() {
       setNewChannel("");
       setChannelFormSubmitting(false);
     }, function () {
-      toast.error("Could not add monitored channel. Please check nzyme log file.");
+      toast.error("Could not add monitored channel. Please check Nzyme log file.");
       setChannelFormSubmitting(false);
     })
   }
@@ -92,7 +92,7 @@ function MonitoredNetworkDetailsPage() {
       setNewSecuritySuite("");
       setSecuritySuiteFormSubmitting(false);
     }, function () {
-      toast.error("Could not add monitored security suite. Please check nzyme log file.");
+      toast.error("Could not add monitored security suite. Please check Nzyme log file.");
       setSecuritySuiteFormSubmitting(false);
     })
   }
@@ -170,8 +170,8 @@ function MonitoredNetworkDetailsPage() {
           <div className="fi-col-7">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
                 <li className="fi-breadcrumb-item">Monitored Networks</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{ssid.ssid}</li>
               </ol>
@@ -180,12 +180,12 @@ function MonitoredNetworkDetailsPage() {
 
           <div className="fi-col-5">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-ghost" href={ApiRoutes.DOT11.MONITORING.CONFIGURATION_IMPORT(ssid.uuid)}>
+              <Link className="fi-btn fi-btn-ghost" to={ApiRoutes.DOT11.MONITORING.CONFIGURATION_IMPORT(ssid.uuid)}>
                 Import Configuration
-              </a>{' '}
+              </Link>{' '}
               <ToggleMonitoringStatusButton ssid={ssid} bumpRevision={bumpRevision}/>{' '}
               <a className="fi-btn fi-btn-danger" href="#" onClick={onDelete}>Delete</a>{' '}
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.DOT11.MONITORING.INDEX}>Back</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.DOT11.MONITORING.INDEX}>Back</Link>
             </span>
           </div>
 

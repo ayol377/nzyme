@@ -2,6 +2,7 @@ use std::{sync::{Arc}};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicU64, Ordering};
 use chrono::{DateTime, Duration, Utc};
 use log::{debug, error, trace, warn};
 use strum_macros::Display;
@@ -12,7 +13,7 @@ use crate::protocols::parsers::l4_key::L4Key;
 use crate::wired::traffic_direction::TrafficDirection;
 use crate::helpers::timer::{record_timer, Timer};
 use crate::link::leaderlink::Leaderlink;
-use crate::link::reports::tcp_sessions_report;
+use crate::link::reports::{tcp_probes_report, tcp_sessions_report};
 use crate::messagebus::bus::Bus;
 use crate::metrics::Metrics;
 
@@ -21,9 +22,78 @@ pub struct TcpTable {
     ethernet_bus: Arc<Bus>,
     metrics: Arc<Mutex<Metrics>>,
     sessions: Mutex<HashMap<L4Key, TcpSession>>,
+    probes: Mutex<HashMap<TcpProbeKey, TcpProbe>>,
+    probe_triples: Mutex<HashMap<TcpProbeTriple, DateTime<Utc>>>,
+    probe_replies: Mutex<HashMap<TcpProbeTriple, TcpProbeReply>>,
+    probes_dropped: AtomicU64,
     reassembly_buffer_size: i32,
-    session_timeout_seconds: i32
+    session_timeout_seconds: i32,
+    handshake_timeout_seconds: i32
 }
+
+// Default for `protocols.tcp.handshake_timeout_seconds`. Real stacks stop retransmitting a SYN after ~1 minute.
+pub const DEFAULT_HANDSHAKE_TIMEOUT_SECONDS: i32 = 60;
+
+// Upper bound of distinct probe shapes held between two reports. A stealth scan of every port produces one
+// shape per port, so this caps memory and report size under a flood. Overflow is counted in a metric.
+pub const MAX_PROBES: usize = 25_000;
+
+/*
+ * A stateless TCP probe: A segment that does not belong to a known session and cannot be the start of one,
+ * with a shape no real stack sends. These are what OS fingerprinting (nmap T2-T7) and stealth port scans
+ * (NULL, FIN, Xmas, ACK scans) look like on the wire.
+ */
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TcpProbeKey {
+    pub source_mac: Option<String>,
+    pub destination_mac: Option<String>,
+    pub source_address: IpAddr,
+    pub destination_address: IpAddr,
+    pub destination_port: u16,
+    pub flag_syn: bool,
+    pub flag_ack: bool,
+    pub flag_fin: bool,
+    pub flag_rst: bool,
+    pub flag_psh: bool,
+    pub flag_urg: bool,
+    pub flag_ece: bool,
+    pub flag_cwr: bool,
+    pub window_size: u16,
+    pub maximum_segment_size: Option<u16>,
+    pub window_scale_multiplier: Option<u8>,
+    pub options: Vec<u8>,
+    pub ip_ttl: u8,
+    pub ip_tos: u8,
+    pub ip_df: bool
+}
+
+#[derive(Debug, Clone)]
+pub struct TcpProbe {
+    pub packet_count: u64,
+    pub first_seen: DateTime<Utc>,
+    pub last_seen: DateTime<Utc>
+}
+
+/*
+ * A closed port answers a stateless probe with a reset, which arrives for an unknown session like the probe did.
+ * Resets are matched to the probes they answer by the (scanner, target, port) triple, which is remembered for a
+ * short while after the probe. The node joins replies to probes, so a reply landing in the next report still counts.
+ */
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TcpProbeTriple {
+    pub source_address: IpAddr,
+    pub destination_address: IpAddr,
+    pub destination_port: u16
+}
+
+#[derive(Debug, Clone)]
+pub struct TcpProbeReply {
+    pub packet_count: u64,
+    pub first_seen: DateTime<Utc>,
+    pub last_seen: DateTime<Utc>
+}
+
+pub const PROBE_TRIPLE_MEMORY_SECONDS: i64 = 60;
 
 #[derive(Debug)]
 pub struct TcpSession {
@@ -61,12 +131,58 @@ pub struct TcpSession {
     pub syn_maximum_segment_size: Option<u16>,
     pub syn_window_scale_multiplier: Option<u8>,
     pub syn_options: Vec<u8>,
+    pub syn_options_truncated: bool,
+    pub syn_ip_id: u16,
+    pub syn_timestamp_value: Option<u32>,
+    pub syn_timestamp_echo: Option<u32>,
+    pub latest_client_timestamp_value: Option<u32>,
+    pub latest_client_timestamp_time: Option<DateTime<Utc>>,
+    pub latest_client_ip_id: Option<u16>,
+    pub segments_count_client_to_server: u64,
+    pub syn_ack: Option<TcpSynAck>,
     pub tags: HashSet<L7Tag>,
     /*
      * Session attributes as seen by the L7 taggers at the last tagging run. Used to decide
      * if attributes changed and a new tagging run is required.
      */
     pub tagging_fingerprint: Option<TcpTaggingFingerprint>
+}
+
+#[derive(Debug, Clone)]
+pub struct TcpSynAck {
+    pub ip_ttl: u8,
+    pub ip_tos: u8,
+    pub ip_df: bool,
+    pub ip_id: u16,
+    pub cwr: bool,
+    pub ece: bool,
+    pub window_size: u16,
+    pub maximum_segment_size: Option<u16>,
+    pub window_scale_multiplier: Option<u8>,
+    pub options: Vec<u8>,
+    pub options_truncated: bool,
+    pub timestamp_value: Option<u32>,
+    pub timestamp_echo: Option<u32>
+}
+
+impl TcpSynAck {
+    pub fn from_segment(segment: &TcpSegment) -> Self {
+        TcpSynAck {
+            ip_ttl: segment.ip_ttl,
+            ip_tos: segment.ip_tos,
+            ip_df: segment.ip_df,
+            ip_id: segment.ip_id,
+            cwr: segment.flags.cwr,
+            ece: segment.flags.ece,
+            window_size: segment.window_size,
+            maximum_segment_size: segment.maximum_segment_size,
+            window_scale_multiplier: segment.window_scale_multiplier,
+            options: segment.options.clone(),
+            options_truncated: segment.options_truncated,
+            timestamp_value: segment.timestamp_value,
+            timestamp_echo: segment.timestamp_echo
+        }
+    }
 }
 
 impl TcpSession {
@@ -96,14 +212,20 @@ impl TcpTable {
                ethernet_bus: Arc<Bus>,
                metrics: Arc<Mutex<Metrics>>,
                reassembly_buffer_size: i32,
-               session_timeout_seconds: i32) -> Self {
+               session_timeout_seconds: i32,
+               handshake_timeout_seconds: i32) -> Self {
         Self {
             leaderlink,
             ethernet_bus,
             metrics,
             sessions: Mutex::new(HashMap::new()),
+            probes: Mutex::new(HashMap::new()),
+            probe_triples: Mutex::new(HashMap::new()),
+            probe_replies: Mutex::new(HashMap::new()),
+            probes_dropped: AtomicU64::new(0),
             reassembly_buffer_size,
-            session_timeout_seconds
+            session_timeout_seconds,
+            handshake_timeout_seconds
         }
     }
 
@@ -127,8 +249,26 @@ impl TcpTable {
                         session.bytes_count_rx_incremental += bytes_rx;
                         session.bytes_count_tx_incremental += bytes_tx;
 
-                        if session.end_time.is_none() && (session_state == ClosedFin || session_state == ClosedRst) {
+                        if session.end_time.is_none()
+                            && (session_state == ClosedFin || session_state == ClosedRst || session_state == Refused) {
                             session.end_time = Some(segment.timestamp);
+                        }
+
+                        match segment.determine_direction(session) {
+                            TrafficDirection::ClientToServer => {
+                                session.segments_count_client_to_server += 1;
+                                session.latest_client_ip_id = Some(segment.ip_id);
+
+                                if segment.timestamp_value.is_some() {
+                                    session.latest_client_timestamp_value = segment.timestamp_value;
+                                    session.latest_client_timestamp_time = Some(segment.timestamp);
+                                }
+                            },
+                            TrafficDirection::ServerToClient => {
+                                if segment.flags.syn && segment.flags.ack && session.syn_ack.is_none() {
+                                    session.syn_ack = Some(TcpSynAck::from_segment(segment));
+                                }
+                            }
                         }
 
                         if !segment.payload.is_empty() {
@@ -163,8 +303,9 @@ impl TcpTable {
 
                         let session_state = Self::determine_session_state(segment, None);
 
-                        // We only record new sessions, not mid-session.
-                        if session_state == SynSent {
+                        // We only record new sessions, not mid-session. A SYN with FIN is not a connection
+                        // attempt but a probe (nmap T3) and is recorded as such below.
+                        if session_state == SynSent && !segment.flags.fin {
                             /*
                              * This branch only runs for a bare SYN, which is by definition
                              * the client opening segment, so direction is always ClientToServer.
@@ -201,6 +342,15 @@ impl TcpTable {
                                 syn_maximum_segment_size: segment.maximum_segment_size,
                                 syn_window_scale_multiplier: segment.window_scale_multiplier,
                                 syn_options: segment.options.clone(),
+                                syn_options_truncated: segment.options_truncated,
+                                syn_ip_id: segment.ip_id,
+                                syn_timestamp_value: segment.timestamp_value,
+                                syn_timestamp_echo: segment.timestamp_echo,
+                                latest_client_timestamp_value: segment.timestamp_value,
+                                latest_client_timestamp_time: segment.timestamp_value.map(|_| segment.timestamp),
+                                latest_client_ip_id: Some(segment.ip_id),
+                                segments_count_client_to_server: 1,
+                                syn_ack: None,
                                 tags: HashSet::new(),
                                 tagging_fingerprint: None
                             };
@@ -216,6 +366,10 @@ impl TcpTable {
                                 "tables.tcp.sessions.timer.register_new",
                                 &self.metrics
                             );
+                        } else if is_probe_reply(segment) {
+                            self.register_probe_reply(segment);
+                        } else if is_probe_segment(segment) {
+                            self.register_probe(segment);
                         }
                     }
                 }
@@ -226,12 +380,120 @@ impl TcpTable {
         }
     }
 
+    fn register_probe(&self, segment: &Arc<TcpSegment>) {
+        let key = TcpProbeKey {
+            source_mac: segment.source_mac.clone(),
+            destination_mac: segment.destination_mac.clone(),
+            source_address: segment.source_address,
+            destination_address: segment.destination_address,
+            destination_port: segment.destination_port,
+            flag_syn: segment.flags.syn,
+            flag_ack: segment.flags.ack,
+            flag_fin: segment.flags.fin,
+            flag_rst: segment.flags.reset,
+            flag_psh: segment.flags.psh,
+            flag_urg: segment.flags.urg,
+            flag_ece: segment.flags.ece,
+            flag_cwr: segment.flags.cwr,
+            window_size: segment.window_size,
+            maximum_segment_size: segment.maximum_segment_size,
+            window_scale_multiplier: segment.window_scale_multiplier,
+            options: segment.options.clone(),
+            ip_ttl: segment.ip_ttl,
+            ip_tos: segment.ip_tos,
+            ip_df: segment.ip_df
+        };
+
+        match self.probes.lock() {
+            Ok(mut probes) => {
+                match probes.get_mut(&key) {
+                    Some(probe) => {
+                        probe.packet_count += 1;
+                        probe.last_seen = segment.timestamp;
+                    },
+                    None => {
+                        if probes.len() >= MAX_PROBES {
+                            trace!("TCP probe table is full. Dropping probe: {:?}", key);
+                            self.probes_dropped.fetch_add(1, Ordering::Relaxed);
+                            return;
+                        }
+
+                        trace!("New TCP probe: {:?}, Flags: {:?}", segment.session_key, segment.flags);
+
+                        probes.insert(key, TcpProbe {
+                            packet_count: 1,
+                            first_seen: segment.timestamp,
+                            last_seen: segment.timestamp
+                        });
+                    }
+                }
+            },
+            Err(e) => {
+                error!("Could not acquire TCP probes table mutex: {}", e);
+                return;
+            }
+        }
+
+        match self.probe_triples.lock() {
+            Ok(mut triples) => {
+                let triple = probe_triple(segment);
+                if triples.len() < MAX_PROBES || triples.contains_key(&triple) {
+                    triples.insert(triple, segment.timestamp);
+                }
+            },
+            Err(e) => error!("Could not acquire TCP probe triples mutex: {}", e)
+        }
+    }
+
+    fn register_probe_reply(&self, segment: &Arc<TcpSegment>) {
+        let triple = reply_probe_triple(segment);
+
+        match self.probe_triples.lock() {
+            Ok(triples) => {
+                if !triples.contains_key(&triple) {
+                    return;
+                }
+            },
+            Err(e) => {
+                error!("Could not acquire TCP probe triples mutex: {}", e);
+                return;
+            }
+        }
+
+        match self.probe_replies.lock() {
+            Ok(mut replies) => {
+                match replies.get_mut(&triple) {
+                    Some(reply) => {
+                        reply.packet_count += 1;
+                        reply.last_seen = segment.timestamp;
+                    },
+                    None => {
+                        if replies.len() >= MAX_PROBES {
+                            return;
+                        }
+
+                        replies.insert(triple, TcpProbeReply {
+                            packet_count: 1,
+                            first_seen: segment.timestamp,
+                            last_seen: segment.timestamp
+                        });
+                    }
+                }
+            },
+            Err(e) => error!("Could not acquire TCP probe replies mutex: {}", e)
+        }
+    }
+
     pub fn process_report(&self) {
         match self.sessions.lock() {
             Ok(mut sessions) => {
                 // Mark all timed out sessions in table as ClosedTimeout.
                 let mut timer = Timer::new();
-                timeout_sweep(&mut sessions, self.session_timeout_seconds as i64);
+                timeout_sweep(
+                    &mut sessions,
+                    self.session_timeout_seconds as i64,
+                    self.handshake_timeout_seconds as i64
+                );
                 timer.stop();
                 record_timer(
                     timer.elapsed_microseconds(),
@@ -275,7 +537,7 @@ impl TcpTable {
                     Err(e) => error!("Could not acquire leader link lock for TCP report submission: {}", e)
                 }
 
-                // Delete all timed out and closedfin/closedrst sessions in table.
+                // Delete all timed out, refused and closedfin/closedrst sessions in table.
                 retention_sweep(&mut sessions);
 
                 // Reset all incremental counters.
@@ -284,6 +546,63 @@ impl TcpTable {
             Err(e) => {
                 error!("Could not acquire TCP sessions table mutex for report generation: {}", e);
             }
+        }
+
+        self.process_probes_report();
+    }
+
+    // Probes are reported once and then forgotten.
+    fn process_probes_report(&self) {
+        let probes: Vec<(TcpProbeKey, TcpProbe)> = match self.probes.lock() {
+            Ok(mut probes) => probes.drain().collect(),
+            Err(e) => {
+                error!("Could not acquire TCP probes table mutex for report generation: {}", e);
+                return;
+            }
+        };
+
+        let replies: Vec<(TcpProbeTriple, TcpProbeReply)> = match self.probe_replies.lock() {
+            Ok(mut replies) => replies.drain().collect(),
+            Err(e) => {
+                error!("Could not acquire TCP probe replies mutex for report generation: {}", e);
+                return;
+            }
+        };
+
+        match self.probe_triples.lock() {
+            Ok(mut triples) => {
+                let cutoff = Utc::now() - Duration::seconds(PROBE_TRIPLE_MEMORY_SECONDS);
+                triples.retain(|_, seen| *seen > cutoff);
+            },
+            Err(e) => error!("Could not acquire TCP probe triples mutex for pruning: {}", e)
+        }
+
+        if probes.is_empty() && replies.is_empty() {
+            return;
+        }
+
+        let mut timer = Timer::new();
+        let report = match serde_json::to_string(&tcp_probes_report::generate(&probes, &replies)) {
+            Ok(report) => report,
+            Err(e) => {
+                error!("Could not serialize TCP probes report: {}", e);
+                return;
+            }
+        };
+        timer.stop();
+        record_timer(
+            timer.elapsed_microseconds(),
+            "tables.tcp.timer.probes_report_generation",
+            &self.metrics
+        );
+
+        match self.leaderlink.lock() {
+            Ok(link) => {
+                if let Err(e) = link.send_report("tcp/probes", report) {
+                    error!("Could not submit TCP probes report: {}", e);
+                }
+            },
+            Err(e) => error!("Could not acquire leader link lock for TCP probes report submission: {}", e)
         }
     }
 
@@ -301,10 +620,20 @@ impl TcpTable {
             }
         };
 
+        let probes_size: i128 = match self.probes.lock() {
+            Ok(probes) => probes.len() as i128,
+            Err(e) => {
+                error!("Could not acquire mutex to calculate TCP probes table size: {}", e);
+                -1
+            }
+        };
+
         match self.metrics.lock() {
             Ok(mut metrics) => {
                 metrics.set_gauge("tables.tcp.sessions.size", sessions_size);
                 metrics.set_gauge("tables.tcp.sessions.bytes", sessions_bytes);
+                metrics.set_gauge("tables.tcp.probes.size", probes_size);
+                metrics.set_gauge("tables.tcp.probes.dropped", self.probes_dropped.load(Ordering::Relaxed) as i128);
             },
             Err(e) => error!("Could not acquire metrics mutex: {}", e)
         }
@@ -379,6 +708,50 @@ impl TcpTable {
     }
 }
 
+pub fn is_probe_segment(segment: &TcpSegment) -> bool {
+    let flags = &segment.flags;
+
+    if flags.is_null() {
+        return true;
+    }
+
+    if flags.syn && flags.fin {
+        return true;
+    }
+
+    if (flags.fin || flags.urg) && !flags.ack {
+        return true;
+    }
+
+    if !flags.syn && segment.options.iter().any(|kind| *kind == 2 || *kind == 3 || *kind == 4) {
+        return true;
+    }
+
+    false
+}
+
+/// A reset without SYN to an unknown session. Only counts when it answers a probe that was seen shortly before.
+pub fn is_probe_reply(segment: &TcpSegment) -> bool {
+    segment.flags.reset && !segment.flags.syn
+}
+
+pub fn probe_triple(segment: &TcpSegment) -> TcpProbeTriple {
+    TcpProbeTriple {
+        source_address: segment.source_address,
+        destination_address: segment.destination_address,
+        destination_port: segment.destination_port
+    }
+}
+
+/// The triple of the probe a reply answers: the reply travels from the probed port back to the scanner.
+pub fn reply_probe_triple(segment: &TcpSegment) -> TcpProbeTriple {
+    TcpProbeTriple {
+        source_address: segment.destination_address,
+        destination_address: segment.source_address,
+        destination_port: segment.source_port
+    }
+}
+
 fn insert_session_segment(segment: &TcpSegment, segments: &mut BTreeMap<u32, Vec<u8>>) {
     match segments.get(&segment.sequence_number) {
         Some(_) => {
@@ -392,20 +765,41 @@ fn insert_session_segment(segment: &TcpSegment, segments: &mut BTreeMap<u32, Vec
     }
 }
 
-fn timeout_sweep(sessions: &mut MutexGuard<HashMap<L4Key, TcpSession>>, timeout: i64) {
-    for session in sessions.values_mut() {
-        if Utc::now() - session.most_recent_segment_time
-            > Duration::try_seconds(timeout).unwrap() {
+fn is_terminal_state(state: &TcpSessionState) -> bool {
+    matches!(state, ClosedFin | ClosedRst | ClosedTimeout | Refused)
+}
 
+fn timeout_sweep(sessions: &mut MutexGuard<HashMap<L4Key, TcpSession>>,
+                 session_timeout: i64,
+                 handshake_timeout: i64) {
+    let now = Utc::now();
+    let session_timeout = Duration::try_seconds(session_timeout).unwrap();
+    let handshake_timeout = Duration::try_seconds(handshake_timeout).unwrap();
+
+    for session in sessions.values_mut() {
+        // Never overwrite a state that is already final. (Would turn Refused into ClosedTimeout.)
+        if is_terminal_state(&session.state) {
+            continue;
+        }
+
+        let idle = now - session.most_recent_segment_time;
+
+        // Sessions that never completed the handshake time out early.
+        let timeout = match session.state {
+            SynSent | SynReceived => handshake_timeout,
+            _ => session_timeout
+        };
+
+        if idle > timeout {
             debug!("Timeout sweep for TCP session: {:?}", session);
             session.state = ClosedTimeout;
-            session.end_time = Some(Utc::now());
+            session.end_time = Some(now);
         }
     }
 }
 
 fn retention_sweep(sessions: &mut MutexGuard<HashMap<L4Key, TcpSession>>) {
-    sessions.retain(|_, s| s.state != ClosedTimeout && s.state != ClosedRst && s.state != ClosedFin)
+    sessions.retain(|_, s| !is_terminal_state(&s.state))
 }
 
 fn incremental_counter_sweep(sessions: &mut MutexGuard<HashMap<L4Key, TcpSession>>) {
@@ -413,5 +807,223 @@ fn incremental_counter_sweep(sessions: &mut MutexGuard<HashMap<L4Key, TcpSession
         session.segments_count_incremental = 0;
         session.bytes_count_rx_incremental = 0;
         session.bytes_count_tx_incremental = 0;
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wired::packets::TcpFlags;
+    use std::net::Ipv4Addr;
+
+    fn session(port: u16, state: TcpSessionState, idle_seconds: i64) -> (L4Key, TcpSession) {
+        let src = IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1));
+        let dst = IpAddr::V4(Ipv4Addr::new(10, 0, 0, 2));
+        let key = L4Key::new(src, 40000, dst, port);
+        let last = Utc::now() - Duration::try_seconds(idle_seconds).unwrap();
+
+        (key.clone(), TcpSession {
+            session_key: key,
+            state,
+            source_mac: None,
+            destination_mac: None,
+            source_address: src,
+            source_port: 40000,
+            destination_address: dst,
+            destination_port: port,
+            start_time: last,
+            end_time: None,
+            most_recent_segment_time: last,
+            segments_count: 1,
+            segments_count_incremental: 1,
+            bytes_count_rx: 0,
+            bytes_count_tx: 60,
+            bytes_count_rx_incremental: 0,
+            bytes_count_tx_incremental: 60,
+            segments_client_to_server: BTreeMap::new(),
+            segments_server_to_client: BTreeMap::new(),
+            syn_ip_ttl: 64,
+            syn_ip_tos: 0,
+            syn_ip_df: true,
+            syn_cwr: false,
+            syn_ece: false,
+            syn_window_size: 1024,
+            syn_maximum_segment_size: None,
+            syn_window_scale_multiplier: None,
+            syn_options: Vec::new(),
+            syn_options_truncated: false,
+            syn_ip_id: 0,
+            syn_timestamp_value: None,
+            syn_timestamp_echo: None,
+            latest_client_timestamp_value: None,
+            latest_client_timestamp_time: None,
+            latest_client_ip_id: None,
+            segments_count_client_to_server: 1,
+            syn_ack: None,
+            tags: HashSet::new(),
+            tagging_fingerprint: None
+        })
+    }
+
+    fn table(entries: Vec<(L4Key, TcpSession)>) -> Mutex<HashMap<L4Key, TcpSession>> {
+        Mutex::new(entries.into_iter().collect())
+    }
+
+    fn state_of(sessions: &MutexGuard<HashMap<L4Key, TcpSession>>, port: u16) -> TcpSessionState {
+        let key = L4Key::new(
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)), 40000,
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 2)), port
+        );
+        sessions.get(&key).unwrap().state.clone()
+    }
+
+    fn segment(flags: TcpFlags, options: Vec<u8>) -> TcpSegment {
+        TcpSegment {
+            sequence_number: 1,
+            ack_number: 0,
+            source_mac: None,
+            destination_mac: None,
+            source_address: "192.168.0.10".parse().unwrap(),
+            destination_address: "192.168.0.1".parse().unwrap(),
+            source_port: 40000,
+            destination_port: 22,
+            session_key: L4Key::new("192.168.0.10".parse().unwrap(), 40000, "192.168.0.1".parse().unwrap(), 22),
+            flags,
+            payload: Vec::new(),
+            ip_ttl: 64,
+            ip_tos: 0,
+            ip_df: true,
+            ip_id: 0,
+            window_size: 1024,
+            maximum_segment_size: None,
+            window_scale_multiplier: None,
+            options,
+            options_truncated: false,
+            timestamp_value: None,
+            timestamp_echo: None,
+            size: 54,
+            timestamp: Utc::now()
+        }
+    }
+
+    fn flags(syn: bool, ack: bool, fin: bool, reset: bool, psh: bool, urg: bool) -> TcpFlags {
+        TcpFlags { syn, ack, fin, reset, psh, urg, ece: false, cwr: false }
+    }
+
+    #[test]
+    fn probe_detection_matches_crafted_shapes() {
+        // nmap T2 / NULL scan.
+        assert!(is_probe_segment(&segment(flags(false, false, false, false, false, false), vec![3, 1, 2, 8, 4])));
+        // nmap T3.
+        assert!(is_probe_segment(&segment(flags(true, false, true, false, true, true), vec![3, 1, 2, 8, 4])));
+        // nmap T4 / T6: bare ACK with SYN-only options.
+        assert!(is_probe_segment(&segment(flags(false, true, false, false, false, false), vec![3, 1, 2, 8, 4])));
+        // nmap T7 / Xmas scan.
+        assert!(is_probe_segment(&segment(flags(false, false, true, false, true, true), vec![3, 1, 2, 8, 4])));
+        // FIN scan.
+        assert!(is_probe_segment(&segment(flags(false, false, true, false, false, false), vec![])));
+    }
+
+    #[test]
+    fn probe_replies_are_resets_matched_to_the_probe_they_answer() {
+        let probe = segment(flags(false, false, true, false, false, false), vec![]);
+        assert!(!is_probe_reply(&probe));
+
+        let mut reply = segment(flags(false, true, false, true, false, false), vec![]);
+        reply.source_address = probe.destination_address;
+        reply.source_port = probe.destination_port;
+        reply.destination_address = probe.source_address;
+        reply.destination_port = probe.source_port;
+        assert!(is_probe_reply(&reply));
+        assert_eq!(reply_probe_triple(&reply), probe_triple(&probe));
+
+        // A SYN/RST is not a reply, and a reset from somewhere else answers no probe.
+        assert!(!is_probe_reply(&segment(flags(true, false, false, true, false, false), vec![])));
+        assert_ne!(reply_probe_triple(&segment(flags(false, true, false, true, false, false), vec![])), probe_triple(&probe));
+    }
+
+    #[test]
+    fn probe_detection_ignores_regular_traffic() {
+        // Plain SYN: a session, not a probe.
+        assert!(!is_probe_segment(&segment(flags(true, false, false, false, false, false), vec![2, 4, 8, 1, 3])));
+        // SYN/ACK with options.
+        assert!(!is_probe_segment(&segment(flags(true, true, false, false, false, false), vec![2, 4, 8, 1, 3])));
+        // Mid-session data with timestamps and SACK blocks (kinds 8, 5), seen after capture start.
+        assert!(!is_probe_segment(&segment(flags(false, true, false, false, true, false), vec![1, 1, 8])));
+        assert!(!is_probe_segment(&segment(flags(false, true, false, false, false, false), vec![1, 1, 5])));
+        // Regular FIN/ACK and RST.
+        assert!(!is_probe_segment(&segment(flags(false, true, true, false, false, false), vec![1, 1, 8])));
+        assert!(!is_probe_segment(&segment(flags(false, false, false, true, false, false), vec![])));
+    }
+
+    #[test]
+    fn handshake_sessions_time_out_early() {
+        let t = table(vec![
+            session(1, SynSent, 90),
+            session(2, SynReceived, 90),
+            session(3, SynSent, 30),
+            session(4, Established, 90)
+        ]);
+        let mut sessions = t.lock().unwrap();
+
+        timeout_sweep(&mut sessions, 1800, 60);
+
+        assert_eq!(state_of(&sessions, 1), ClosedTimeout);
+        assert_eq!(state_of(&sessions, 2), ClosedTimeout);
+        assert_eq!(state_of(&sessions, 3), SynSent);
+        assert_eq!(state_of(&sessions, 4), Established);
+        assert!(sessions.get(&session(1, SynSent, 0).0).unwrap().end_time.is_some());
+    }
+
+    #[test]
+    fn established_sessions_use_session_timeout() {
+        let t = table(vec![
+            session(1, Established, 1700),
+            session(2, Established, 1900),
+            session(3, FinWait1, 1900)
+        ]);
+        let mut sessions = t.lock().unwrap();
+
+        timeout_sweep(&mut sessions, 1800, 60);
+
+        assert_eq!(state_of(&sessions, 1), Established);
+        assert_eq!(state_of(&sessions, 2), ClosedTimeout);
+        assert_eq!(state_of(&sessions, 3), ClosedTimeout);
+    }
+
+    #[test]
+    fn terminal_states_are_never_overwritten() {
+        let t = table(vec![
+            session(1, Refused, 5000),
+            session(2, ClosedFin, 5000),
+            session(3, ClosedRst, 5000)
+        ]);
+        let mut sessions = t.lock().unwrap();
+
+        timeout_sweep(&mut sessions, 1800, 60);
+
+        assert_eq!(state_of(&sessions, 1), Refused);
+        assert_eq!(state_of(&sessions, 2), ClosedFin);
+        assert_eq!(state_of(&sessions, 3), ClosedRst);
+    }
+
+    #[test]
+    fn retention_sweep_drops_refused_and_closed_sessions() {
+        let t = table(vec![
+            session(1, Refused, 0),
+            session(2, ClosedFin, 0),
+            session(3, ClosedRst, 0),
+            session(4, ClosedTimeout, 0),
+            session(5, SynSent, 0),
+            session(6, Established, 0),
+            session(7, FinWait2, 0)
+        ]);
+        let mut sessions = t.lock().unwrap();
+
+        retention_sweep(&mut sessions);
+
+        assert_eq!(sessions.len(), 3);
+        assert_eq!(state_of(&sessions, 5), SynSent);
+        assert_eq!(state_of(&sessions, 6), Established);
+        assert_eq!(state_of(&sessions, 7), FinWait2);
     }
 }

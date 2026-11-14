@@ -25,6 +25,16 @@ public class FilterFactory {
             case "signature_algorithm_equals":
             case "certificate_source_equals":
             case "ethernet_monitor_type_equals":
+            case "beacon_type_equals":
+            case "beacon_classification_equals":
+            case "recon_scan_type_equals":
+            case "spoofing_type_equals":
+            case "disco_type_equals":
+            case "dhcp_spoofing_finding_type_equals":
+            case "recon_target_outcome_equals":
+            case "icmp_type_equals":
+            case "protocol_equals":
+            case "asset_change_type_equals":
                 return Filter.create(
                         parameter.field(), FilterOperator.EQUALS, optionallyTransformedValue(parameter), parameter.value()
                 );
@@ -38,6 +48,16 @@ public class FilterFactory {
             case "signature_algorithm_not_equals":
             case "certificate_source_not_equals":
             case "ethernet_monitor_type_not_equals":
+            case "beacon_type_not_equals":
+            case "beacon_classification_not_equals":
+            case "recon_scan_type_not_equals":
+            case "spoofing_type_not_equals":
+            case "disco_type_not_equals":
+            case "dhcp_spoofing_finding_type_not_equals":
+            case "recon_target_outcome_not_equals":
+            case "icmp_type_not_equals":
+            case "protocol_not_equals":
+            case "asset_change_type_not_equals":
                 return Filter.create(
                         parameter.field(), FilterOperator.NOT_EQUALS, optionallyTransformedValue(parameter), parameter.value()
                 );
@@ -100,6 +120,14 @@ public class FilterFactory {
             case "is_not_private":
                 return Filter.create(
                         parameter.field(), FilterOperator.IS_NOT_PRIVATE, optionallyTransformedValue(parameter), parameter.value()
+                );
+            case "is_cgnat":
+                return Filter.create(
+                        parameter.field(), FilterOperator.IS_CGNAT, optionallyTransformedValue(parameter), parameter.value()
+                );
+            case "is_not_cgnat":
+                return Filter.create(
+                        parameter.field(), FilterOperator.IS_NOT_CGNAT, optionallyTransformedValue(parameter), parameter.value()
                 );
             case "contains":
             case "tls_alert_contains":

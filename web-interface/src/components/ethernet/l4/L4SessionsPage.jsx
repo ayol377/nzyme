@@ -1,27 +1,31 @@
-import React, {useState} from "react";
+import React, {useContext, useEffect, useState} from "react";
 import {Presets} from "../../shared/timerange/TimeRange";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import Filters from "../../shared/filtering/Filters";
-import {queryParametersToFilters} from "../../shared/filtering/FilterQueryParameters";
-import {useLocation} from "react-router-dom";
+import useUrlFilters from "../../shared/filtering/useUrlFilters";
 import L4SessionsTable from "./L4SessionsTable";
-import {L4_SESSIONS_FILTER_FIELDS} from "./L4SessionFilterFields";
+import {L4_SESSIONS_FILTER_FIELDS, L4_SESSIONS_QUICK_FILTERS} from "./L4SessionFilterFields";
 import L4SessionsLeastCommonNonEphemeralDestinationPortsHistogram from "./L4SessionsLeastCommonNonEphemeralDestinationPortsHistogram";
 import L4SessionsTopDestinationPortsHistogram from "./L4SessionsTopDestinationPortsHistogram";
 import L4SessionsTopTrafficSourceAddressesHistogram from "./L4SessionsTopTrafficSourceAddressesHistogram";
 import L4SessionsTopTrafficDestinationAddressesHistogram from "./L4SessionsTopTrafficDestinationAddressesHistogram";
 import usePageTitle from "../../../util/UsePageTitle";
-import {timeRangeFromURLOrDefault} from "../../shared/timerange/TimeRangeSelector";
+import {useUrlTimeRange} from "../../shared/timerange/TimeRangeSelector";
 import SectionMenuBar from "../../shared/SectionMenuBar";
 import ApiRoutes from "../../../util/ApiRoutes";
 import {L4_MENU_ITEMS} from "./L4MenuItems";
 import onSaveFiltersAsMonitor from "../../shared/filtering/monitors/SaveMonitorCallback";
 import RenderConditionally from "../../misc/RenderConditionally";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
+import {TapContext} from "../../../App";
+import L4Service from "../../../services/ethernet/L4Service";
+import L4SessionsTimelineSessionsChart from "./L4SessionsTimelineSessionsChart";
+import L4SessionsTimelineBytesChart from "./L4SessionsTimelineBytesChart";
+import L4SessionsDurationHistogram from "./L4SessionsDurationHistogram";
+import L4SessionsSourceFanOutHistogram from "./L4SessionsSourceFanOutHistogram";
 
-const useQuery = () => {
-  return new URLSearchParams(useLocation().search);
-}
+const l4Service = new L4Service();
+
 
 export default function L4SessionsPage() {
 
@@ -29,15 +33,26 @@ export default function L4SessionsPage() {
 
   const [organizationId, tenantId] = useSelectedTenant();
 
-  const urlQuery = useQuery();
-
-  const [timeRange, setTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24));
+  const [timeRange, setTimeRange] = useUrlTimeRange(Presets.RELATIVE_HOURS_24);
   const [revision, setRevision] = useState(new Date());
 
-  const [filters, setFilters] = useState(
-      queryParametersToFilters(urlQuery.get("filters"), L4_SESSIONS_FILTER_FIELDS)
-  );
+  const [filters, setFilters] = useUrlFilters(L4_SESSIONS_FILTER_FIELDS);
   const [monitorsReady, setMonitorsReady] = useState(false);
+
+  const tapContext = useContext(TapContext);
+  const selectedTaps = tapContext.taps;
+
+  // One request feeds both timeline charts.
+  const [timeline, setTimeline] = useState(null);
+
+  useEffect(() => {
+    if (!monitorsReady) {
+      return;
+    }
+
+    setTimeline(null);
+    l4Service.getSessionsTimeline(selectedTaps, filters, timeRange, setTimeline);
+  }, [monitorsReady, selectedTaps, filters, timeRange, revision]);
 
   return (
       <React.Fragment>
@@ -60,6 +75,7 @@ export default function L4SessionsPage() {
                 <Filters filters={filters}
                          setFilters={setFilters}
                          fields={L4_SESSIONS_FILTER_FIELDS}
+                         quickFilters={L4_SESSIONS_QUICK_FILTERS}
                          monitorType="ETHERNET_L4_SESSION"
                          onMonitorsReady={() => setMonitorsReady(true)}
                          onSaveAsMonitor={onSaveFiltersAsMonitor("ETHERNET_L4_SESSION", organizationId, tenantId)} />
@@ -69,6 +85,42 @@ export default function L4SessionsPage() {
         </div>
 
         <RenderConditionally render={monitorsReady}>
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
+                  <CardTitleWithControls title="Sessions"
+                                         timeRange={timeRange}
+                                         setTimeRange={setTimeRange}
+                                         refreshAction={() => setRevision(new Date())} />
+
+                  <p className="help-text">Placed at the time of last activity.</p>
+
+                  <L4SessionsTimelineSessionsChart timeline={timeline}
+                                                   timeRange={timeRange}
+                                                   setTimeRange={setTimeRange} />
+                </div>
+              </div>
+            </div>
+
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
+                  <CardTitleWithControls title="Traffic"
+                                         timeRange={timeRange}
+                                         setTimeRange={setTimeRange}
+                                         refreshAction={() => setRevision(new Date())} />
+
+                  <p className="help-text">Placed at the time of last activity.</p>
+
+                  <L4SessionsTimelineBytesChart timeline={timeline}
+                                                timeRange={timeRange}
+                                                setTimeRange={setTimeRange} />
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="fi-row fi-mt-3">
             <div className="fi-col-6">
               <div className="fi-card">
@@ -136,6 +188,44 @@ export default function L4SessionsPage() {
                                                                               setFilters={setFilters}
                                                                               timeRange={timeRange}
                                                                               revision={revision} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="fi-row fi-mt-3">
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
+                  <CardTitleWithControls title="Session Durations"
+                                         timeRange={timeRange}
+                                         setTimeRange={setTimeRange}
+                                         refreshAction={() => setRevision(new Date())} />
+
+                  <p className="help-text">The filter icon pre-fills the bucket boundary.</p>
+
+                  <L4SessionsDurationHistogram filters={filters}
+                                               setFilters={setFilters}
+                                               timeRange={timeRange}
+                                               revision={revision} />
+                </div>
+              </div>
+            </div>
+
+            <div className="fi-col-6">
+              <div className="fi-card">
+                <div className="fi-card-body">
+                  <CardTitleWithControls title="Source Fan-Out"
+                                         timeRange={timeRange}
+                                         setTimeRange={setTimeRange}
+                                         refreshAction={() => setRevision(new Date())} />
+
+                  <p className="help-text">Distinct destination addresses and ports per source address.</p>
+
+                  <L4SessionsSourceFanOutHistogram filters={filters}
+                                                   setFilters={setFilters}
+                                                   timeRange={timeRange}
+                                                   revision={revision} />
                 </div>
               </div>
             </div>

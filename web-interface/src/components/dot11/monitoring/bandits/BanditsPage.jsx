@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React from "react";
 import BuiltinBanditsTable from "./BuiltinBanditsTable";
 import SectionMenuBar from "../../../shared/SectionMenuBar";
@@ -31,7 +32,7 @@ export default function BanditsPage() {
                 <h3>Bandits</h3>
 
                 <p className="fi-text-muted fi-mb-0">
-                  All nzyme taps are constantly looking for known attack platforms, called <i>bandits</i>. Once a bandit
+                  All Nzyme taps are constantly looking for known attack platforms, called <i>bandits</i>. Once a bandit
                   is detected, an alarm is raised.
                 </p>
               </div>
@@ -46,7 +47,7 @@ export default function BanditsPage() {
                 <h3>Built-In Bandits</h3>
 
                 <p className="fi-text-muted">
-                  The built-in bandits ship with nzyme by default.
+                  The built-in bandits ship with Nzyme by default.
                 </p>
 
                 <BuiltinBanditsTable />
@@ -67,10 +68,10 @@ export default function BanditsPage() {
 
                 <CustomBanditsTable />
 
-                <a href={ApiRoutes.DOT11.MONITORING.BANDITS.CREATE}
+                <Link to={ApiRoutes.DOT11.MONITORING.BANDITS.CREATE}
                    className="fi-btn fi-btn-sm fi-btn-ghost">
                   Create Custom Bandit
-                </a>
+                </Link>
               </div>
             </div>
           </div>

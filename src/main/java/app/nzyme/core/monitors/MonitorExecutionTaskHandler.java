@@ -90,6 +90,8 @@ public class MonitorExecutionTaskHandler implements TaskHandler {
                         .countBSSIDClients(lookback, filters, taps);
                 case DOT11_CLIENT_DISCONNECTED -> nzyme.getDot11()
                         .countClients(lookback, filters, false, taps);
+                case DOT11_DISCO_FRAME -> nzyme.getDot11()
+                        .countDiscoFrames(lookback, filters, null, taps);
                 case BLUETOOTH_DEVICE -> nzyme.getBluetooth()
                         .countAllDevices(lookback, filters, taps);
                 case ETHERNET_ASSET -> nzyme.getAssetsManager()
@@ -105,6 +107,8 @@ public class MonitorExecutionTaskHandler implements TaskHandler {
                 case ETHERNET_SSH_SESSION -> nzyme.getEthernet().ssh()
                         .countAllSessions(lookback, filters, taps);
                 case ETHERNET_SOCKS_TUNNEL -> nzyme.getEthernet().socks()
+                        .countAllTunnels(lookback, filters, taps);
+                case ETHERNET_VPN_TUNNEL -> nzyme.getEthernet().vpn()
                         .countAllTunnels(lookback, filters, taps);
                 case ETHERNET_TLS_SESSION -> nzyme.getEthernet().tls()
                         .countAllSessions(lookback, filters, taps);

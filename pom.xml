@@ -11,7 +11,7 @@
 
     <groupId>app.nzyme.core</groupId>
     <artifactId>nzyme</artifactId>
-    <version>2.0.0-alpha.21+1</version>
+    <version>2.0.0-alpha.21+2</version>
 
     <properties>
         <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
@@ -21,6 +21,7 @@
 
         <!-- Default to x64. -->
         <jre.arch>x64</jre.arch>
+        <jre.release>jdk-25.0.5+8</jre.release>
 
         <log4j.version>2.26.1</log4j.version>
         <guava.version>33.5.0-jre</guava.version>
@@ -54,7 +55,7 @@
         <opencsv.version>5.12.0</opencsv.version>
         <cronutils.version>9.2.1</cronutils.version>
         <httpcomponents.version>4.5.14</httpcomponents.version>
-        <nzymeplugin.version>2.0.34</nzymeplugin.version>
+        <nzymeplugin.version>2.0.36</nzymeplugin.version>
         <bouncycastle.version>1.86</bouncycastle.version>
         <oshi.version>6.11.0</oshi.version>
         <commonsnet.version>3.9.0</commonsnet.version>
@@ -591,7 +592,7 @@
                         <phase>prepare-package</phase>
                         <goals><goal>wget</goal></goals>
                         <configuration>
-                            <url>https://api.adoptium.net/v3/binary/latest/25/ga/linux/${jre.arch}/jre/hotspot/normal/eclipse</url>
+                            <url>https://api.adoptium.net/v3/binary/version/${jre.release}/linux/${jre.arch}/jre/hotspot/normal/eclipse</url>
                             <outputFileName>jre.tar.gz</outputFileName>
                             <unpack>true</unpack>
                             <outputDirectory>${project.build.directory}/jvm/runtime</outputDirectory>
@@ -655,7 +656,7 @@
                                     <mapper>
                                         <type>perm</type>
                                         <prefix>/usr/local/bin</prefix>
-                                        <filemode>740</filemode>
+                                        <filemode>755</filemode>
                                         <user>root</user>
                                         <group>root</group>
                                     </mapper>

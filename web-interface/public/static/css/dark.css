@@ -285,6 +285,11 @@ a.btn-outline-primary:hover, button.btn-outline-primary:hover {
     color: #fff;
 }
 
+button.btn-outline-primary:disabled {
+    border-color: #7b93db;
+    color: #7b93db;
+}
+
 button.btn-outline-dark {
     background-color: transparent;
     border-color: #6b7280;
@@ -814,6 +819,14 @@ div.connect-status-pending {
     color: #ef4444;
 }
 
+.classification.classification-benign {
+    color: #34d399;
+}
+
+.classification.classification-suspicious {
+    color: #f59e0b;
+}
+
 i.signal-strength-good {
     color: #34d399;
 }
@@ -1256,6 +1269,15 @@ input.form-control[type="file"]::file-selector-button:hover {
     color: #fff;
 }
 
+.dropdown-item.disabled,
+.dropdown-item:disabled {
+    color: #80859a;
+}
+
+.dropdown-divider {
+    border-top-color: #33333d;
+}
+
 a.btn-outline-primary.show,
 button.btn-outline-primary.show,
 a.btn-outline-primary:active,
@@ -1268,4 +1290,66 @@ button.btn-outline-primary:active {
 a.btn-outline-primary:focus-visible,
 button.btn-outline-primary:focus-visible {
     box-shadow: 0 0 0 2px rgba(123, 147, 219, 0.25);
+}
+
+.classification-select.form-select-sm {
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+    font-weight: bold;
+}
+
+a.classification-edit {
+    font-size: 0.7rem;
+    color: #adb5bd;
+    text-decoration: none;
+    opacity: 0.5;
+}
+
+tr:hover a.classification-edit, a.classification-edit:hover {
+    opacity: 1;
+}
+
+.briefing {
+    --br-ink: #e8e8ed;
+    --br-muted: #9a9ab0;
+    --br-faint: #6b7280;
+    --br-line: #33333d;
+    --br-inset: #16161b;
+    --br-inset-2: #26262e;
+    --br-accent: #7b93db;
+    --br-accent-ink: #9baee5;
+    --br-accent-soft: rgba(123, 147, 219, 0.22);
+    --br-crit: #f13244;
+    --br-high: #ff7a1a;
+    --br-low: #8a9bd0;
+    --br-info: #7c8291;
+    --br-ok: #34d399;
+}
+.share-bar {
+    background-color: #33333d;
+}
+
+.share-bar > i {
+    background-color: #7b93db;
+}
+
+.asset-pivots-tab {
+    color: #c7c7d1;
+    background-color: #1c1c22;
+    border-color: #33333d;
+    box-shadow: -2px 0 8px rgba(0, 0, 0, 0.4);
+}
+
+.asset-pivots-tab:hover {
+    color: #ffffff;
+    background-color: #26262e;
+}
+
+/* Layers of a TCP fingerprint. */
+.tcp-fp-link {
+    color: #7aa2f7;
+}
+
+.tcp-fp-app {
+    color: #e0a458;
 }

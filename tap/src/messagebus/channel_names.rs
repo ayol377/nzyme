@@ -4,6 +4,7 @@ use strum_macros::{EnumIter, Display};
 pub enum WiredChannelName {
     EthernetBroker,
     ArpPipeline,
+    IcmpPipeline,
     TcpPipeline,
     UdpPipeline,
     DnsPipeline,
@@ -14,7 +15,8 @@ pub enum WiredChannelName {
     StunPipeline,
     Dhcpv4Pipeline,
     NtpPipeline,
-    WebRtcPipeline
+    WebRtcPipeline,
+    VpnPipeline
 }
 
 #[derive(Debug, Clone, EnumIter, Display)]

@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import {useLocation} from "react-router-dom";
 
 /** Collapsible sidebar section. Previously Bootstrap's collapse plugin;
  *  now plain React state, seeded open when the current path is inside the
@@ -6,10 +7,14 @@ import React, { useState } from 'react'
 function SidebarSubmenu (props) {
   const { show, subhref, icon, title, children } = props
 
-  const insideSection = (window.location.pathname === '/' && subhref === '/') ||
-    (subhref !== '/' && window.location.pathname.startsWith(subhref))
+  const location = useLocation()
+  const insideSection = (location.pathname === '/' && subhref === '/') ||
+    (subhref !== '/' && location.pathname.startsWith(subhref))
 
   const [open, setOpen] = useState(insideSection)
+
+  // Client-side navigation into the section opens it, as a full page load would.
+  useEffect(() => { if (insideSection) setOpen(true) }, [insideSection])
 
   if (!show) {
     return null

@@ -14,6 +14,7 @@ import app.nzyme.core.crypto.database.TLSWildcardKeyAndCertificateEntryMapper;
 import app.nzyme.core.database.generic.*;
 import app.nzyme.core.detection.alerts.db.DetectionAlertAttributeEntryMapper;
 import app.nzyme.core.detection.alerts.db.DetectionAlertEntryMapper;
+import app.nzyme.core.detection.alerts.db.DetectionAlertSearchEntryMapper;
 import app.nzyme.core.detection.alerts.db.DetectionAlertTimelineEntryMapper;
 import app.nzyme.core.distributed.database.NodeEntryMapper;
 import app.nzyme.core.distributed.database.metrics.GaugeHistogramBucketMapper;
@@ -28,6 +29,12 @@ import app.nzyme.core.dot11.db.monitoring.probereq.MonitoredProbeRequestEntryMap
 import app.nzyme.core.dot11.tracks.db.TrackDetectorConfigMapper;
 import app.nzyme.core.ethernet.arp.db.ARPStatisticsBucketMapper;
 import app.nzyme.core.ethernet.arp.db.ArpPacketEntryMapper;
+import app.nzyme.core.ethernet.dhcp.db.DHCPFingerprintExclusionEntryMapper;
+import app.nzyme.core.assets.identity.db.DuplicateMacFindingEntryMapper;
+import app.nzyme.core.assets.identity.db.IdentityChangeFindingEntryMapper;
+import app.nzyme.core.assets.identity.db.AssetLinkEntryMapper;
+import app.nzyme.core.assets.identity.db.AssetIdentityExclusionEntryMapper;
+import app.nzyme.core.ethernet.dhcp.db.DHCPFlakyFingerprintAssetMapper;
 import app.nzyme.core.ethernet.dhcp.db.DHCPStatisticsBucketMapper;
 import app.nzyme.core.ethernet.dhcp.db.DHCPTransactionMapper;
 import app.nzyme.core.ethernet.dns.db.*;
@@ -36,6 +43,7 @@ import app.nzyme.core.ethernet.l4.db.L4NumbersMapper;
 import app.nzyme.core.ethernet.l4.db.TrafficMapFlowMapper;
 import app.nzyme.core.ethernet.l4.db.TrafficMapSiteTotalsMapper;
 import app.nzyme.core.ethernet.l4.db.L4SessionMapper;
+import app.nzyme.core.ethernet.l4.db.L4SessionsTimelineBucketMapper;
 import app.nzyme.core.ethernet.l4.db.L4StatisticsBucketMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryEntryMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryHistogramBucketMapper;
@@ -44,6 +52,7 @@ import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportEntryMapp
 import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportHopEntryMapper;
 import app.nzyme.core.ethernet.rtsp.db.RTSPStreamEntryMapper;
 import app.nzyme.core.ethernet.socks.db.SocksTunnelEntryMapper;
+import app.nzyme.core.ethernet.vpn.db.VpnTunnelEntryMapper;
 import app.nzyme.core.ethernet.ssh.db.SSHSessionEntryMapper;
 import app.nzyme.core.ethernet.tls.db.TLSCertificateEntryMapper;
 import app.nzyme.core.ethernet.tls.db.TLSSessionEntryMapper;
@@ -64,6 +73,31 @@ import app.nzyme.core.monitoring.TimerEntryAverageMapper;
 import app.nzyme.core.monitoring.TimerEntryMapper;
 import app.nzyme.core.monitoring.health.db.IndicatorStatusMapper;
 import app.nzyme.core.monitors.db.MonitorEntryMapper;
+import app.nzyme.core.ethernet.beacons.db.BeaconEntryMapper;
+import app.nzyme.core.ethernet.beacons.db.BeaconSourceEntryMapper;
+import app.nzyme.core.ethernet.beacons.db.BeaconCheckinEntryMapper;
+import app.nzyme.core.ethernet.beacons.db.BeaconNoteEntryMapper;
+import app.nzyme.core.ethernet.beacons.db.BeaconExclusionEntryMapper;
+import app.nzyme.core.ethernet.recon.db.ReconScanEntryMapper;
+import app.nzyme.core.ethernet.recon.db.ReconScanTargetEntryMapper;
+import app.nzyme.core.ethernet.recon.db.ReconExclusionEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.ArpSpoofingFindingEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.ArpSpoofingVictimEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.SpoofingExclusionEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.DhcpSpoofingFindingEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.DhcpSpoofingServerEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.DhcpSpoofingVictimEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.DnsSpoofingFindingEntryMapper;
+import app.nzyme.core.ethernet.dns.tunnels.db.DnsTunnelFindingEntryMapper;
+import app.nzyme.core.ethernet.dns.tunnels.db.DnsTunnelExclusionEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.DnsSpoofingVictimEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.NameResolutionSpoofingFindingEntryMapper;
+import app.nzyme.core.ethernet.spoofing.db.NameResolutionSpoofingVictimEntryMapper;
+import app.nzyme.core.ethernet.icmp.db.IcmpPacketEntryMapper;
+import app.nzyme.core.ethernet.icmp.db.IcmpRedirectEntryMapper;
+import app.nzyme.core.ethernet.icmp.db.IcmpTracerouteEntryMapper;
+import app.nzyme.core.ethernet.icmp.db.IcmpTunnelEntryMapper;
+import app.nzyme.core.ethernet.icmp.db.IcmpExclusionEntryMapper;
 import app.nzyme.core.registry.RegistryEntryMapper;
 import app.nzyme.core.security.authentication.db.*;
 import app.nzyme.core.security.sessions.db.SessionEntryMapper;
@@ -81,6 +115,10 @@ import app.nzyme.core.crypto.database.PGPKeyFingerprintMapper;
 import app.nzyme.core.taps.db.*;
 import com.codahale.metrics.MetricRegistry;
 import com.google.common.collect.Lists;
+import java.util.Optional;
+import com.google.common.collect.Maps;
+import app.nzyme.core.database.maintenance.DatabaseMaintenanceRegistryKeys;
+import app.nzyme.core.database.maintenance.ServerSettingRecommendations;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import liquibase.*;
@@ -139,12 +177,19 @@ public class DatabaseImpl implements Database {
             }
         }
 
+        assertSupportedServerVersion(probe);
+
         HikariConfig poolConfig = new HikariConfig();
         poolConfig.setJdbcUrl("jdbc:" + configuration.databasePath());
         poolConfig.setPoolName(POOL_NAME);
         poolConfig.setMaximumPoolSize(configuration.performance().databasePoolSize());
         poolConfig.setConnectionTimeout(5_000);
         poolConfig.setValidationTimeout(3_000);
+
+        buildConnectionInitSql(probe).ifPresent(sql -> {
+            LOG.info("Applying session settings to all pooled database connections: [{}]", sql);
+            poolConfig.setConnectionInitSql(sql);
+        });
 
         LOG.info("Initializing database connection pool with <{}> maximum connections.",
                 configuration.performance().databasePoolSize());
@@ -206,11 +251,15 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new MonitoredSecuritySuiteMapper())
                 .registerRowMapper(new BSSIDWithTapMapper())
                 .registerRowMapper(new DetectionAlertEntryMapper())
+                .registerRowMapper(new DetectionAlertSearchEntryMapper())
                 .registerRowMapper(new DetectionAlertAttributeEntryMapper())
                 .registerRowMapper(new DetectionAlertTimelineEntryMapper())
                 .registerRowMapper(new TrackDetectorConfigMapper())
                 .registerRowMapper(new CustomBanditDescriptionMapper())
                 .registerRowMapper(new DiscoHistogramEntryMapper())
+                .registerRowMapper(new DiscoFrameEntryMapper())
+                .registerRowMapper(new DiscoReasonCodeCountMapper())
+                .registerRowMapper(new DiscoFrequencyCountMapper())
                 .registerRowMapper(new CustomBanditDescriptionMapper())
                 .registerRowMapper(new BSSIDFrameCountMapper())
                 .registerRowMapper(new BSSIDPairFrameCountMapper())
@@ -224,9 +273,9 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new TapMetricsTimerHistogramAggregationMapper())
                 .registerRowMapper(new Dot11FrequencyAndChannelWidthEntryMapper())
                 .registerRowMapper(new TcpSessionEntryMapper())
-                .registerRowMapper(new DNSEntropyLogEntryMapper())
                 .registerRowMapper(new DNSLogEntryMapper())
                 .registerRowMapper(new SocksTunnelEntryMapper())
+                .registerRowMapper(new VpnTunnelEntryMapper())
                 .registerRowMapper(new SSHSessionEntryMapper())
                 .registerRowMapper(new TLSSessionEntryMapper())
                 .registerRowMapper(new TLSCertificateEntryMapper())
@@ -262,6 +311,7 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new TapMetricsTimerAggregationMapper())
                 .registerRowMapper(new EngagementLogEntryMapper())
                 .registerRowMapper(new L4StatisticsBucketMapper())
+                .registerRowMapper(new L4SessionsTimelineBucketMapper())
                 .registerRowMapper(new L4NumbersMapper())
                 .registerRowMapper(new TrafficMapFlowMapper())
                 .registerRowMapper(new TrafficMapSiteTotalsMapper())
@@ -271,11 +321,42 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new StringNumberNumberAggregationResultMapper())
                 .registerRowMapper(new L4AddressDataAddressNumberNumberAggregationResultMapper())
                 .registerRowMapper(new DHCPStatisticsBucketMapper())
+                .registerRowMapper(new DHCPFlakyFingerprintAssetMapper())
+                .registerRowMapper(new DHCPFingerprintExclusionEntryMapper())
+                .registerRowMapper(new DuplicateMacFindingEntryMapper())
+                .registerRowMapper(new IdentityChangeFindingEntryMapper())
+                .registerRowMapper(new AssetLinkEntryMapper())
+                .registerRowMapper(new AssetIdentityExclusionEntryMapper())
                 .registerRowMapper(new NTPTransactionEntryMapper())
                 .registerRowMapper(new StringDoubleDoubleNumberAggregationResultMapper())
                 .registerRowMapper(new StringStringNumberAggregationResultMapper())
                 .registerRowMapper(new L4AddressDataMapper())
                 .registerRowMapper(new MonitorEntryMapper())
+                .registerRowMapper(new BeaconEntryMapper())
+                .registerRowMapper(new BeaconSourceEntryMapper())
+                .registerRowMapper(new BeaconCheckinEntryMapper())
+                .registerRowMapper(new BeaconNoteEntryMapper())
+                .registerRowMapper(new BeaconExclusionEntryMapper())
+                .registerRowMapper(new ReconScanEntryMapper())
+                .registerRowMapper(new ReconScanTargetEntryMapper())
+                .registerRowMapper(new ReconExclusionEntryMapper())
+                .registerRowMapper(new ArpSpoofingFindingEntryMapper())
+                .registerRowMapper(new ArpSpoofingVictimEntryMapper())
+                .registerRowMapper(new SpoofingExclusionEntryMapper())
+                .registerRowMapper(new DhcpSpoofingServerEntryMapper())
+                .registerRowMapper(new DhcpSpoofingFindingEntryMapper())
+                .registerRowMapper(new DhcpSpoofingVictimEntryMapper())
+                .registerRowMapper(new NameResolutionSpoofingFindingEntryMapper())
+                .registerRowMapper(new NameResolutionSpoofingVictimEntryMapper())
+                .registerRowMapper(new DnsSpoofingFindingEntryMapper())
+                .registerRowMapper(new DnsSpoofingVictimEntryMapper())
+                .registerRowMapper(new DnsTunnelFindingEntryMapper())
+                .registerRowMapper(new DnsTunnelExclusionEntryMapper())
+                .registerRowMapper(new IcmpPacketEntryMapper())
+                .registerRowMapper(new IcmpRedirectEntryMapper())
+                .registerRowMapper(new IcmpTracerouteEntryMapper())
+                .registerRowMapper(new IcmpTunnelEntryMapper())
+                .registerRowMapper(new IcmpExclusionEntryMapper())
                 .registerRowMapper(new TimelineEventEntryMapper())
                 .registerRowMapper(new RTSPStreamEntryMapper())
                 .registerRowMapper(new NATTraversalDiscoveryEntryMapper())
@@ -347,6 +428,8 @@ public class DatabaseImpl implements Database {
             }
         }
 
+        assertSupportedServerVersion(migrationJdbi);
+
         Liquibase liquibase = null;
         try {
             LOG.info("Running database migrations.");
@@ -368,6 +451,74 @@ public class DatabaseImpl implements Database {
                 migrationConnection.close();
             }
         }
+    }
+
+    private static void assertSupportedServerVersion(Jdbi jdbi) {
+        int versionNumber = jdbi.withHandle(handle ->
+                handle.createQuery("SELECT current_setting('server_version_num')::int").mapTo(Integer.class).one()
+        );
+        String version = jdbi.withHandle(handle ->
+                handle.createQuery("SELECT current_setting('server_version')").mapTo(String.class).one()
+        );
+
+        assertSupportedServerVersion(versionNumber, version);
+        LOG.info("Connected to PostgreSQL {}.", version);
+    }
+
+    static void assertSupportedServerVersion(int versionNumber, String version) {
+        if (versionNumber < ServerSettingRecommendations.REQUIRED_VERSION) {
+            String message = "PostgreSQL " + version + " is not supported. Nzyme needs PostgreSQL "
+                    + ServerSettingRecommendations.majorVersion(ServerSettingRecommendations.REQUIRED_VERSION)
+                    + " or newer, and recommends "
+                    + ServerSettingRecommendations.majorVersion(ServerSettingRecommendations.RECOMMENDED_VERSION)
+                    + " or newer. Upgrade the database server before starting Nzyme.";
+            LOG.fatal(message);
+            throw new RuntimeException(message);
+        }
+
+        if (versionNumber < ServerSettingRecommendations.RECOMMENDED_VERSION) {
+            LOG.warn("PostgreSQL {} is older than the recommended release {}. It still works, but is at or past "
+                            + "the end of its upstream support. The Database Configuration health indicator will "
+                            + "point this out.", version,
+                    ServerSettingRecommendations.majorVersion(ServerSettingRecommendations.RECOMMENDED_VERSION));
+        }
+    }
+
+    // Read with a plain connection: the registry service does not exist yet when the pool is built.
+    static Optional<String> buildConnectionInitSql(Jdbi probe) {
+        try {
+            Map<String, String> values = Maps.newHashMap();
+            probe.useHandle(handle -> handle.createQuery("SELECT key, value FROM registry WHERE key IN (<keys>) " +
+                            "AND organization_id IS NULL AND tenant_id IS NULL")
+                    .bindList("keys", List.of(
+                            "core." + DatabaseMaintenanceRegistryKeys.SESSION_TUNING_ENABLED.key(),
+                            "core." + DatabaseMaintenanceRegistryKeys.SESSION_WORK_MEM_MB.key()))
+                    .map((rs, ctx) -> values.put(rs.getString("key"), rs.getString("value")))
+                    .list());
+
+            boolean enabled = Boolean.parseBoolean(values.getOrDefault(
+                    "core." + DatabaseMaintenanceRegistryKeys.SESSION_TUNING_ENABLED.key(),
+                    DatabaseMaintenanceRegistryKeys.SESSION_TUNING_ENABLED.defaultValue().orElse("true")));
+
+            if (!enabled) {
+                return Optional.empty();
+            }
+
+            int workMemMb = Integer.parseInt(values.getOrDefault(
+                    "core." + DatabaseMaintenanceRegistryKeys.SESSION_WORK_MEM_MB.key(),
+                    DatabaseMaintenanceRegistryKeys.SESSION_WORK_MEM_MB.defaultValue().orElse("64")));
+
+            return Optional.of(buildConnectionInitSql(workMemMb));
+        } catch (Exception e) {
+            // The registry table does not exist before the first migration.
+            LOG.debug("Could not read session settings from registry. Using defaults.", e);
+            return Optional.of(buildConnectionInitSql(
+                    Integer.parseInt(DatabaseMaintenanceRegistryKeys.SESSION_WORK_MEM_MB.defaultValue().orElse("64"))));
+        }
+    }
+
+    static String buildConnectionInitSql(int workMemMb) {
+        return "SET work_mem = '" + Math.max(4, Math.min(4096, workMemMb)) + "MB'; SET jit = off";
     }
 
     public long getTotalSize() {
@@ -421,15 +572,9 @@ public class DatabaseImpl implements Database {
                 ));
 
                 tables.add(new DataTableInformation(
-                        "dot11_disco_activity",
-                        "SELECT COUNT(*) FROM dot11_disco_activity WHERE tap_uuid IN (<taps>)",
-                        "DELETE FROM dot11_disco_activity WHERE created_at < :since AND tap_uuid IN (<taps>)"
-                ));
-
-                tables.add(new DataTableInformation(
-                        "dot11_disco_activity_receivers",
-                        "SELECT COUNT(*) FROM dot11_disco_activity_receivers LEFT JOIN dot11_disco_activity ON dot11_disco_activity.id = dot11_disco_activity_receivers.disco_activity_id WHERE dot11_disco_activity.tap_uuid IN (<taps>)",
-                        null
+                        "dot11_disco_frames",
+                        "SELECT COUNT(*) FROM dot11_disco_frames WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM dot11_disco_frames WHERE created_at < :since AND tap_uuid IN (<taps>)"
                 ));
 
                 tables.add(new DataTableInformation(
@@ -458,6 +603,11 @@ public class DatabaseImpl implements Database {
                         "DELETE FROM arp_packets WHERE timestamp < :since AND tap_uuid IN (<taps>)"
                 ));
                 tables.add(new DataTableInformation(
+                        "icmp_packets",
+                        "SELECT COUNT(*) FROM icmp_packets WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM icmp_packets WHERE last_seen < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
                         "dhcp_transactions",
                         "SELECT COUNT(*) FROM dhcp_transactions WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM dhcp_transactions WHERE latest_packet < :since AND tap_uuid IN (<taps>)"
@@ -466,6 +616,11 @@ public class DatabaseImpl implements Database {
                         "l4_sessions",
                         "SELECT COUNT(*) FROM l4_sessions WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM l4_sessions WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "tcp_probes",
+                        "SELECT COUNT(*) FROM tcp_probes WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM tcp_probes WHERE last_seen < :since AND tap_uuid IN (<taps>)"
                 ));
                 tables.add(new DataTableInformation(
                         "l4_statistics",
@@ -481,6 +636,11 @@ public class DatabaseImpl implements Database {
                         "socks_tunnels",
                         "SELECT COUNT(*) FROM socks_tunnels WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM socks_tunnels WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "vpn_tunnels",
+                        "SELECT COUNT(*) FROM vpn_tunnels WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM vpn_tunnels WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
                 ));
                 tables.add(new DataTableInformation(
                         "ntp_transactions",
@@ -518,12 +678,6 @@ public class DatabaseImpl implements Database {
                         "dns_log",
                         "SELECT COUNT(*) FROM dns_log WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM dns_log WHERE timestamp < :since AND tap_uuid IN (<taps>)"
-                ));
-
-                tables.add(new DataTableInformation(
-                        "dns_entropy_log",
-                        "SELECT COUNT(*) FROM dns_entropy_log WHERE tap_uuid IN (<taps>)",
-                        "DELETE FROM dns_entropy_log WHERE timestamp < :since AND tap_uuid IN (<taps>)"
                 ));
 
                 tables.add(new DataTableInformation(
@@ -576,6 +730,64 @@ public class DatabaseImpl implements Database {
                         "uavs",
                         "SELECT COUNT(*) FROM uavs WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM uavs WHERE last_seen < :since AND tap_uuid IN (<taps>)"
+                ));
+            }
+            case ASSET_ACTIVITY -> {
+                tables.add(new DataTableInformation(
+                        "assets_activity",
+                        "SELECT COUNT(*) FROM assets_activity WHERE <scope>",
+                        "DELETE FROM assets_activity WHERE <scope> AND bucket < :since",
+                        true
+                ));
+            }
+            case ASSET_ATTRIBUTES -> {
+                tables.add(new DataTableInformation(
+                        "assets_attributes",
+                        "SELECT COUNT(*) FROM assets_attributes WHERE <scope>",
+                        "DELETE FROM assets_attributes WHERE <scope> AND last_seen < :since",
+                        true
+                ));
+            }
+            case ASSET_COMMUNICATION -> {
+                tables.add(new DataTableInformation(
+                        "assets_communication",
+                        "SELECT COUNT(*) FROM assets_communication WHERE <scope>",
+                        "DELETE FROM assets_communication WHERE <scope> AND bucket < :since",
+                        true
+                ));
+            }
+            case ASSET_STATISTICS -> {
+                tables.add(new DataTableInformation(
+                        "assets_statistics",
+                        "SELECT COUNT(*) FROM assets_statistics WHERE <scope>",
+                        "DELETE FROM assets_statistics WHERE <scope> AND timestamp < :since",
+                        true
+                ));
+            }
+            case ASSET_IDENTITY -> {
+                tables.add(new DataTableInformation(
+                        "assets_identity_duplicate_findings",
+                        "SELECT COUNT(*) FROM assets_identity_duplicate_findings WHERE <scope>",
+                        "DELETE FROM assets_identity_duplicate_findings WHERE <scope> AND last_seen < :since",
+                        true
+                ));
+                tables.add(new DataTableInformation(
+                        "assets_identity_change_findings",
+                        "SELECT COUNT(*) FROM assets_identity_change_findings WHERE <scope>",
+                        "DELETE FROM assets_identity_change_findings WHERE <scope> AND last_seen < :since",
+                        true
+                ));
+                tables.add(new DataTableInformation(
+                        "assets_links",
+                        "SELECT COUNT(*) FROM assets_links WHERE <scope>",
+                        "DELETE FROM assets_links WHERE <scope> AND status <> 'CONFIRMED' AND detected_at < :since",
+                        true
+                ));
+                tables.add(new DataTableInformation(
+                        "assets_identity_successor_checks",
+                        "SELECT COUNT(*) FROM assets_identity_successor_checks WHERE <scope>",
+                        "DELETE FROM assets_identity_successor_checks WHERE <scope> AND created_at < :since",
+                        true
                 ));
             }
             case TIMELINE_EVENTS_DOT11 -> {

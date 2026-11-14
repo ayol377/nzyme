@@ -7,12 +7,11 @@ import {Presets} from "../../shared/timerange/TimeRange";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import DNSService from "../../../services/ethernet/DNSService";
 import DNSContactAttemptsTable from "./DNSContactAttemptsTable";
-import DNSEntropyLogTable from "./entropy/DNSEntropyLogTable";
 import ApiRoutes from "../../../util/ApiRoutes";
 import SectionMenuBar from "../../shared/SectionMenuBar";
 import {DNS_MENU_ITEMS} from "./DNSMenuItems";
 import usePageTitle from "../../../util/UsePageTitle";
-import {timeRangeFromURLOrDefault} from "../../shared/timerange/TimeRangeUrl";
+import {useUrlTimeRange} from "../../shared/timerange/TimeRangeUrl";
 
 function byteConversion (x) {
   return x / 1024
@@ -31,11 +30,10 @@ function DNSOverviewPage () {
   const [responseStats, setResponseStats] = useState(null);
   const [nxdomainStats, setNxdomainStats] = useState(null);
 
-  const [queryStatsTimeRange, setQueryStatsTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24, "tr_query_traffic"));
-  const [responseStatsTimeRange, setResponseStatsTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24, "tr_resp_traffic"));
-  const [nxdomainStatsTimeRange, setNxdomainStatsTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24, "tr_nxdomain_traffic"));
+  const [queryStatsTimeRange, setQueryStatsTimeRange] = useUrlTimeRange(Presets.RELATIVE_HOURS_24, "tr_query_traffic");
+  const [responseStatsTimeRange, setResponseStatsTimeRange] = useUrlTimeRange(Presets.RELATIVE_HOURS_24, "tr_resp_traffic");
+  const [nxdomainStatsTimeRange, setNxdomainStatsTimeRange] = useUrlTimeRange(Presets.RELATIVE_HOURS_24, "tr_nxdomain_traffic");
   const [contactAttemptsTimeRange, setContactAttemptsTimeRange] = useState(Presets.RELATIVE_HOURS_24);
-  const [entropyLogTimeRange, setEntropyLogTimeRange] = useState(Presets.RELATIVE_HOURS_24);
 
   useEffect(() => {
     enableTapSelector(tapContext);
@@ -139,21 +137,6 @@ function DNSOverviewPage () {
                                        setTimeRange={setContactAttemptsTimeRange}/>
 
                 <DNSContactAttemptsTable timeRange={contactAttemptsTimeRange} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="fi-row fi-mt-3">
-          <div className="fi-col-12">
-            <div className="fi-card">
-              <div className="fi-card-body">
-                <CardTitleWithControls title="DNS Transactions with Entropy Outliers"
-                                       helpLink="https://go.nzyme.org/ethernet-dns-entropy"
-                                       timeRange={entropyLogTimeRange}
-                                       setTimeRange={setEntropyLogTimeRange}/>
-
-                <DNSEntropyLogTable timeRange={entropyLogTimeRange}  />
               </div>
             </div>
           </div>

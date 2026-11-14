@@ -1,14 +1,18 @@
 pub mod tcp_sessions_report;
+pub mod tcp_probes_report;
 pub mod udp_conversations_report;
 pub mod socks_tunnels_report;
+pub mod vpn_tunnels_report;
 pub mod ssh_sessions_report;
 pub mod bluetooth_devices_report;
 pub mod context_report;
 pub mod uavs_report;
 pub mod dhcp_transactions_report;
 pub mod arp_packets_report;
+pub mod icmp_report;
 pub mod ntp_transactions_report;
 pub mod rtsp_streams_report;
 pub mod nat_traversal_report;
 pub mod portal_integrity_report;
 pub mod webrtc_report;pub mod tls_sessions_report;
+pub mod name_resolution_responses_report;

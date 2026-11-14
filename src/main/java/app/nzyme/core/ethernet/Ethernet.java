@@ -2,19 +2,26 @@ package app.nzyme.core.ethernet;
 
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.ethernet.arp.ARP;
+import app.nzyme.core.ethernet.beacons.Beacons;
 import app.nzyme.core.ethernet.dhcp.DHCP;
 import app.nzyme.core.ethernet.dns.DNS;
+import app.nzyme.core.ethernet.dns.tunnels.DnsTunnels;
 import app.nzyme.core.ethernet.l4.L4;
 import app.nzyme.core.ethernet.l4.TrafficMap;
 import app.nzyme.core.ethernet.vlan.Vlans;
 import app.nzyme.core.ethernet.nat.NAT;
 import app.nzyme.core.ethernet.portalintegrity.PortalIntegrity;
+import app.nzyme.core.ethernet.recon.Recon;
+import app.nzyme.core.ethernet.spoofing.Spoofing;
+import app.nzyme.core.ethernet.icmp.ICMP;
 import app.nzyme.core.ethernet.rtsp.RTSP;
 import app.nzyme.core.ethernet.socks.SOCKS;
+import app.nzyme.core.ethernet.vpn.VPN;
 import app.nzyme.core.ethernet.ssh.SSH;
 import app.nzyme.core.ethernet.tls.TLS;
 import app.nzyme.core.ethernet.l4.tcp.TCP;
 import app.nzyme.core.ethernet.time.ntp.NTP;
+import app.nzyme.core.ethernet.topology.Topology;
 import app.nzyme.core.ethernet.webrtc.WebRTC;
 
 public class Ethernet {
@@ -28,14 +35,21 @@ public class Ethernet {
     private final Vlans vlans;
     private final TCP tcp;
     private final DNS dns;
+    private final DnsTunnels dnsTunnels;
     private final SSH ssh;
     private final TLS tls;
     private final SOCKS socks;
+    private final VPN vpn;
     private final NTP ntp;
     private final RTSP rtsp;
     private final NAT nat;
     private final WebRTC webRtc;
     private final PortalIntegrity portalIntegrity;
+    private final Beacons beacons;
+    private final Recon recon;
+    private final Spoofing spoofing;
+    private final ICMP icmp;
+    private final Topology topology;
 
     public Ethernet(NzymeNode nzyme) {
         this.nzyme = nzyme;
@@ -47,14 +61,21 @@ public class Ethernet {
         this.vlans = new Vlans(this);
         this.tcp = new TCP(this);
         this.dns = new DNS(this);
+        this.dnsTunnels = new DnsTunnels(nzyme);
         this.ssh = new SSH(this);
         this.tls = new TLS(this);
         this.socks = new SOCKS(this);
+        this.vpn = new VPN(this);
         this.ntp = new NTP(this);
         this.rtsp = new RTSP(this);
         this.nat = new NAT(this);
         this.webRtc = new WebRTC(this);
         this.portalIntegrity = new PortalIntegrity(this);
+        this.beacons = new Beacons(nzyme);
+        this.recon = new Recon(nzyme);
+        this.spoofing = new Spoofing(nzyme);
+        this.icmp = new ICMP(this);
+        this.topology = new Topology(this);
     }
 
     public NzymeNode getNzyme() {
@@ -101,6 +122,10 @@ public class Ethernet {
         return socks;
     }
 
+    public VPN vpn() {
+        return vpn;
+    }
+
     public NTP ntp() {
         return ntp;
     }
@@ -115,6 +140,30 @@ public class Ethernet {
 
     public WebRTC webRtc() {
         return webRtc;
+    }
+
+    public Beacons beacons() {
+        return beacons;
+    }
+
+    public Recon recon() {
+        return recon;
+    }
+
+    public Spoofing spoofing() {
+        return spoofing;
+    }
+
+    public DnsTunnels dnsTunnels() {
+        return dnsTunnels;
+    }
+
+    public ICMP icmp() {
+        return icmp;
+    }
+
+    public Topology topology() {
+        return topology;
     }
 
     public PortalIntegrity portalIntegrity() {

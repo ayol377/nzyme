@@ -1,5 +1,6 @@
 import React from 'react'
 import ApiRoutes from '../../util/ApiRoutes'
+import {Link} from "react-router-dom";
 
 function UserProfileBlock (props) {
   const user = props.user
@@ -15,7 +16,7 @@ function UserProfileBlock (props) {
       <span className="fi-avatar" aria-hidden="true">{initials}</span>
       <div style={{ minWidth: 0 }}>
         <div className="fi-side-user-name" title={user.name}>{user.name}</div>
-        <a href={ApiRoutes.USERPROFILE.PROFILE} className="fi-side-user-link">Settings</a>
+        <Link to={ApiRoutes.USERPROFILE.PROFILE} className="fi-side-user-link">Settings</Link>
       </div>
     </div>
   )

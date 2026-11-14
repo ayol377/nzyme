@@ -1,4 +1,5 @@
 import React, {useContext, useEffect, useState} from "react";
+import {Link} from "react-router-dom";
 import SectionMenuBar from "../../../shared/SectionMenuBar";
 import {ASSETS_MENU_ITEMS} from "../AssetsMenuItems";
 import ApiRoutes from "../../../../util/ApiRoutes";
@@ -7,35 +8,30 @@ import CardTitleWithControls from "../../../shared/CardTitleWithControls";
 import {TapContext} from "../../../../App";
 import {disableTapSelector, enableTapSelector} from "../../../misc/TapSelector";
 import DHCPTransactionsTable from "./DHCPTransactionsTable";
-import {queryParametersToFilters} from "../../../shared/filtering/FilterQueryParameters";
+import DHCPFlakyFingerprintAssetsTable from "./DHCPFlakyFingerprintAssetsTable";
+import useUrlFilters from "../../../shared/filtering/useUrlFilters";
 import {DHCP_FILTER_FIELDS} from "./DHCPFilterFields";
-import {useLocation} from "react-router-dom";
 import Filters from "../../../shared/filtering/Filters";
 import AssetsService from "../../../../services/ethernet/AssetsService";
 import useSelectedTenant from "../../../system/tenantselector/useSelectedTenant";
 import DHCPTransactionsChart from "./DHCPTransactionsChart";
 import usePageTitle from "../../../../util/UsePageTitle";
-import {timeRangeFromURLOrDefault} from "../../../shared/timerange/TimeRangeSelector";
+import {useUrlTimeRange} from "../../../shared/timerange/TimeRangeSelector";
 import onSaveFiltersAsMonitor from "../../../shared/filtering/monitors/SaveMonitorCallback";
 import RenderConditionally from "../../../misc/RenderConditionally";
 
 const assetsService = new AssetsService();
 
-const useQuery = () => {
-  return new URLSearchParams(useLocation().search);
-}
 
 export default function DHCPTransactionsPage() {
 
   usePageTitle("DHCP Transactions");
 
   const [organizationId, tenantId] = useSelectedTenant();
-
-  const urlQuery = useQuery();
   const tapContext = useContext(TapContext);
   const selectedTaps = tapContext.taps;
 
-  const [timeRange, setTimeRange] = useState(() => timeRangeFromURLOrDefault(Presets.RELATIVE_HOURS_24))
+  const [timeRange, setTimeRange] = useUrlTimeRange(Presets.RELATIVE_HOURS_24)
 
   const [data, setData] = useState(null);
 
@@ -47,11 +43,13 @@ export default function DHCPTransactionsPage() {
   const perPage = 25;
   const [page, setPage] = useState(1);
 
+  const [flakyAssets, setFlakyAssets] = useState(null);
+  const flakyPerPage = 10;
+  const [flakyPage, setFlakyPage] = useState(1);
+
   const [revision, setRevision] = useState(new Date());
 
-  const [filters, setFilters] = useState(
-      queryParametersToFilters(urlQuery.get("filters"), DHCP_FILTER_FIELDS)
-  );
+  const [filters, setFilters] = useUrlFilters(DHCP_FILTER_FIELDS);
   const [monitorsReady, setMonitorsReady] = useState(false);
 
   useEffect(() => {
@@ -85,6 +83,20 @@ export default function DHCPTransactionsPage() {
         setData
     );
   }, [selectedTaps, organizationId, tenantId, timeRange, orderColumn, orderDirection, filters, page, revision, monitorsReady]);
+
+  useEffect(() => {
+    setFlakyAssets(null);
+
+    assetsService.findDHCPFlakyFingerprintAssets(
+        organizationId,
+        tenantId,
+        timeRange,
+        selectedTaps,
+        flakyPerPage,
+        (flakyPage-1)*flakyPerPage,
+        setFlakyAssets
+    );
+  }, [selectedTaps, organizationId, tenantId, timeRange, flakyPage, revision]);
 
   return (
       <React.Fragment>
@@ -152,6 +164,32 @@ export default function DHCPTransactionsPage() {
             </div>
           </div>
         </RenderConditionally>
+
+        <div className="fi-row fi-mt-3">
+          <div className="fi-col-12">
+            <div className="fi-card">
+              <div className="fi-card-body">
+                <CardTitleWithControls title="Assets with Flaky DHCP Fingerprints"
+                                       timeRange={timeRange}
+                                       refreshAction={() => setRevision(new Date())} />
+
+                <p className="fi-text-muted">
+                  Assets that presented more than one DHCP fingerprint for the same transaction type during the
+                  selected time range. Each change triggers a <em>new DHCP fingerprint</em> alert, so these assets
+                  are candidates for investigation or for an{' '}
+                  <Link to={ApiRoutes.ETHERNET.ASSETS.DHCP.EXCLUSIONS.INDEX}>exclusion</Link> from that alert type.
+                  Filters do not apply to this table.
+                </p>
+
+                <DHCPFlakyFingerprintAssetsTable data={flakyAssets}
+                                                 page={flakyPage}
+                                                 setPage={setFlakyPage}
+                                                 perPage={flakyPerPage}
+                                                 setFilters={setFilters} />
+              </div>
+            </div>
+          </div>
+        </div>
       </React.Fragment>
   )
 

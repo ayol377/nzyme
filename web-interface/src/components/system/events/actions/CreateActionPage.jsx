@@ -1,5 +1,5 @@
 import React, {useState} from "react";
-import {Navigate, Routes} from "react-router-dom";
+import {Link, Navigate, Routes} from "react-router-dom";
 import ApiRoutes from "../../../../util/ApiRoutes";
 import CreateActionSelect from "../shared/forms/CreateActionSelect";
 import CreateActionProxy from "../shared/forms/CreateActionProxy";
@@ -24,7 +24,7 @@ function CreateActionPage() {
           <div className="fi-col-10">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.SYSTEM.EVENTS.INDEX}>Events &amp; Actions</Link></li>
                 <li className="fi-breadcrumb-item">Actions</li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Create</li>
               </ol>
@@ -32,7 +32,7 @@ function CreateActionPage() {
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.SYSTEM.EVENTS.INDEX}>Back</a>
+            <Link className="fi-btn fi-btn-light fi-float-end" to={ApiRoutes.SYSTEM.EVENTS.INDEX}>Back</Link>
           </div>
         </div>
 

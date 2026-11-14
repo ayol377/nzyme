@@ -5,7 +5,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import {useApplyTimeRange} from "./TimeRangeUrl";
 
-export {deserializeTimeRange, timeRangeFromURLOrDefault} from "./TimeRangeUrl";
+export {deserializeTimeRange, timeRangeFromURLOrDefault, useUrlTimeRange} from "./TimeRangeUrl";
 
 export default function TimeRangeSelector(props) {
 
@@ -16,25 +16,38 @@ export default function TimeRangeSelector(props) {
   // Which accordion section is open. Presets is where the selector starts.
   const [openSection, setOpenSection] = useState("trs-presets-collapse");
 
+  // "minute" (default) offers any range. "day" is for data that is aggregated per day: it only offers whole-day
+  // ranges, because anything shorter would silently show the whole day anyway.
+  const dayGranularity = props.granularity === "day";
+
   const applyTimeRange = useApplyTimeRange(setTimeRange, urlKey, doNotPersistTimeRange);
 
-  const [relativeUnit, setRelativeUnit] = useState("Minutes");
-  const [relativeValue, setRelativeValue] = useState(5);
+  const [relativeUnit, setRelativeUnit] = useState(dayGranularity ? "Days" : "Minutes");
+  const [relativeValue, setRelativeValue] = useState(dayGranularity ? 7 : 5);
 
   const [absoluteStart, setAbsoluteStart] = useState(new Date(new Date().setDate(new Date().getDate() - 1)));
   const [absoluteEnd, setAbsoluteEnd] = useState(new Date());
   const [absoluteErrorMessage, setAbsoluteErrorMessage] = useState(null);
   const [absoluteSubmitEnabled, setAbsoluteSubmitEnabled] = useState(true);
 
+  const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+  const endOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 0);
+
   useEffect(() => {
-    if (absoluteStart.getTime() < absoluteEnd.getTime()) {
+    const valid = dayGranularity
+        ? startOfDay(absoluteStart).getTime() <= startOfDay(absoluteEnd).getTime()
+        : absoluteStart.getTime() < absoluteEnd.getTime();
+
+    if (valid) {
       setAbsoluteErrorMessage(null);
       setAbsoluteSubmitEnabled(true);
     } else {
-      setAbsoluteErrorMessage("\"From\" date must be before \"To\" date.");
+      setAbsoluteErrorMessage(dayGranularity
+          ? "\"From\" date must not be after \"To\" date."
+          : "\"From\" date must be before \"To\" date.");
       setAbsoluteSubmitEnabled(false);
     }
-  }, [absoluteStart, absoluteEnd]);
+  }, [absoluteStart, absoluteEnd, dayGranularity]);
 
   const AbsoluteInput = forwardRef(({ value, onClick }, ref) => (
     <input type="text" className="fi-input" onClick={onClick} ref={ref} defaultValue={value} />
@@ -68,7 +81,87 @@ export default function TimeRangeSelector(props) {
 
   const submitAbsolute = (e) => {
     e.preventDefault();
-    applyTimeRange(Absolute(absoluteStart, absoluteEnd));
+
+    if (dayGranularity) {
+      applyTimeRange(Absolute(startOfDay(absoluteStart), endOfDay(absoluteEnd)));
+    } else {
+      applyTimeRange(Absolute(absoluteStart, absoluteEnd));
+    }
+  }
+
+  const relativePresets = () => {
+    if (dayGranularity) {
+      return (
+        <ul>
+          <li>{presetOption(Relative(2880, "Last 2 Days"), "Last 2 Days")}</li>
+          <li>{presetOption(Relative(10080, "Last 7 Days"), "Last 7 Days")}</li>
+          <li>{presetOption(Relative(20160, "Last 14 Days"), "Last 14 Days")}</li>
+          <li>{presetOption(Relative(43200, "Last 30 Days"), "Last 30 Days")}</li>
+          <li>{presetOption(Relative(129600, "Last 90 Days"), "Last 90 Days")}</li>
+          <li>{presetOption(Relative(525600, "Last 365 Days"), "Last 365 Days")}</li>
+        </ul>
+      )
+    }
+
+    return (
+      <ul>
+        <li>{presetOption(Relative(1, "Last Minute"), "Last Minute")}</li>
+        <li>{presetOption(Relative(5, "Last 5 Minutes"), "Last 5 Minutes")}</li>
+        <li>{presetOption(Relative(15, "Last 15 Minutes"), "Last 15 Minutes")}</li>
+        <li>{presetOption(Relative(30, "Last 30 Minutes"), "Last 30 Minutes")}</li>
+        <li>{presetOption(Relative(60, "Last 60 Minutes"), "Last 60 Minutes")}</li>
+        <li>{presetOption(Relative(240, "Last 4 Hours"), "Last 4 Hours")}</li>
+        <li>{presetOption(Relative(1440, "Last 24 Hours"), "Last 24 Hours")}</li>
+        <li>{presetOption(Relative(2880, "Last 2 Days"), "Last 2 Days")}</li>
+        <li>{presetOption(Relative(10080, "Last 7 Days"), "Last 7 Days")}</li>
+      </ul>
+    )
+  }
+
+  const granularityNote = () => {
+    if (!dayGranularity) {
+      return null;
+    }
+
+    return (
+      <p className="fi-text-muted fi-small fi-mb-2">
+        <i className="fa-solid fa-circle-info"></i> This data is aggregated per day. Time ranges apply to whole
+        days (UTC), so a range shorter than a day shows the whole day.
+      </p>
+    )
+  }
+
+  const relativeUnitSelector = () => {
+    if (dayGranularity) {
+      return <span className="fi-inputgroup-text">Days</span>
+    }
+
+    return (
+          <Dropdown
+            align="end"
+            trigger={({open, toggle}) => (
+              <button className="fi-btn fi-btn-ghost" type="button"
+                      aria-expanded={open} onClick={toggle}>{relativeUnit}</button>
+            )}>
+            {({close}) => ["Minutes", "Hours", "Days"].map((unit) => (
+              <MenuItem key={unit} active={unit === relativeUnit}
+                        onClick={() => { setRelativeUnit(unit); close(); }}>
+                {unit}
+              </MenuItem>
+            ))}
+          </Dropdown>
+    )
+  }
+
+  const absoluteDatePicker = (selected, onChange) => {
+    if (dayGranularity) {
+      return <DatePicker dateFormat="YYYY-MM-dd" customInput={<AbsoluteInput />}
+                         selected={selected} onChange={onChange} />
+    }
+
+    return <DatePicker showTimeSelect={true} dateFormat="YYYY-MM-dd HH:mm:SS" timeFormat="HH:mm:SS"
+                       timeIntervals={1} timeCaption="Time" customInput={<AbsoluteInput />}
+                       selected={selected} onChange={onChange} />
   }
 
   const absoluteErrorMessageBox = () => {
@@ -92,20 +185,11 @@ export default function TimeRangeSelector(props) {
           </h2>
           <div id="trs-presets-collapse" style={{display: openSection === "trs-presets-collapse" ? "block" : "none"}}>
             <div className="fi-accordion-body">
+              {granularityNote()}
               <div className="fi-row">
                 <div className="fi-col-4">
                   <h3>Relative</h3>
-                  <ul>
-                    <li>{presetOption(Relative(1, "Last Minute"), "Last Minute")}</li>
-                    <li>{presetOption(Relative(5, "Last 5 Minutes"), "Last 5 Minutes")}</li>
-                    <li>{presetOption(Relative(15, "Last 15 Minutes"), "Last 15 Minutes")}</li>
-                    <li>{presetOption(Relative(30, "Last 30 Minutes"), "Last 30 Minutes")}</li>
-                    <li>{presetOption(Relative(60, "Last 60 Minutes"), "Last 60 Minutes")}</li>
-                    <li>{presetOption(Relative(240, "Last 4 Hours"), "Last 4 Hours")}</li>
-                    <li>{presetOption(Relative(1440, "Last 24 Hours"), "Last 24 Hours")}</li>
-                    <li>{presetOption(Relative(2880, "Last 2 Days"), "Last 2 Days")}</li>
-                    <li>{presetOption(Relative(10080, "Last 7 Days"), "Last 7 Days")}</li>
-                  </ul>
+                  {relativePresets()}
                 </div>
                 <div className="fi-col-4">
                   <h3>Quick Selectors</h3>
@@ -143,19 +227,7 @@ export default function TimeRangeSelector(props) {
                   <div className="fi-inputgroup fi-mb-3">
                     <input type="number" className="fi-input" id="relative-minutes" min={1}
                            value={relativeValue} onChange={updateRelativeValue}/>
-                    <Dropdown
-                      align="end"
-                      trigger={({open, toggle}) => (
-                        <button className="fi-btn fi-btn-ghost" type="button"
-                                aria-expanded={open} onClick={toggle}>{relativeUnit}</button>
-                      )}>
-                      {({close}) => ["Minutes", "Hours", "Days"].map((unit) => (
-                        <MenuItem key={unit} active={unit === relativeUnit}
-                                  onClick={() => { setRelativeUnit(unit); close(); }}>
-                          {unit}
-                        </MenuItem>
-                      ))}
-                    </Dropdown>
+                    {relativeUnitSelector()}
                   </div>
 
                   <button type="button" className="fi-btn fi-btn-sm fi-btn-ghost" onClick={submitRelative}>
@@ -180,15 +252,11 @@ export default function TimeRangeSelector(props) {
               <div className="fi-row">
                 <div className="fi-col-6">
                   <label className="fi-label">From Date:</label><br />
-                  <DatePicker showTimeSelect={true} dateFormat="YYYY-MM-dd HH:mm:SS" timeFormat="HH:mm:SS"
-                              timeIntervals={1} timeCaption="Time" customInput={<AbsoluteInput />}
-                              selected={absoluteStart} onChange={(date) => setAbsoluteStart(date)} />
+                  {absoluteDatePicker(absoluteStart, (date) => setAbsoluteStart(date))}
                 </div>
                 <div className="fi-col-6">
                   <label className="fi-label">To Date:</label><br/>
-                  <DatePicker showTimeSelect={true} dateFormat="YYYY-MM-dd HH:mm:SS" timeFormat="HH:mm:SS"
-                              timeIntervals={1} timeCaption="Time" customInput={<AbsoluteInput />}
-                              selected={absoluteEnd} onChange={(date) => setAbsoluteEnd(date)} />
+                  {absoluteDatePicker(absoluteEnd, (date) => setAbsoluteEnd(date))}
                 </div>
               </div>
 

@@ -1,5 +1,5 @@
 import React from "react";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import ApiRoutes from "../../../util/ApiRoutes";
 import usePageTitle from "../../../util/UsePageTitle";
 import TLSSessionDetails from "./TLSSessionDetails";
@@ -16,9 +16,9 @@ export default function TLSSessionDetailsPage() {
           <div className="fi-col-12">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</Link></li>
                 <li className="fi-breadcrumb-item">TLS</li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.TLS.SESSIONS.INDEX}>TLS Sessions</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.TLS.SESSIONS.INDEX}>TLS Sessions</Link></li>
                 <li className="fi-breadcrumb-item active" aria-current="page">{sessionKey}</li>
               </ol>
             </nav>

@@ -3,7 +3,7 @@ import ApiRoutes from "../../../util/ApiRoutes";
 import Dot11Service from "../../../services/Dot11Service";
 import SSIDSuggestions from "./SSIDSuggestions";
 import LoadingSpinner from "../../misc/LoadingSpinner";
-import {Navigate} from "react-router-dom";
+import {Link, Navigate} from "react-router-dom";
 import useSelectedTenant from "../../system/tenantselector/useSelectedTenant";
 import usePageTitle from "../../../util/UsePageTitle";
 
@@ -57,15 +57,15 @@ function CreateMonitoredNetworkPage() {
           <div className="fi-col-10">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Create Monitored Network</li>
               </ol>
             </nav>
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.MONITORING.INDEX}>Back</a>
+            <Link className="fi-btn fi-btn-light fi-float-end" to={ApiRoutes.DOT11.MONITORING.INDEX}>Back</Link>
           </div>
 
           <div className="fi-row">

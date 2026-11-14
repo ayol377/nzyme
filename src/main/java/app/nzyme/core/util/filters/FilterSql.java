@@ -27,7 +27,7 @@ public class FilterSql {
                 for (Filter filter : filteredField.getValue()) {
                     String bindId = UUID.randomUUID().toString().replace("-", "_");
 
-                    GeneratedSql generatedSql = filterProvider.buildSql(bindId, fieldName, filter.operator());
+                    GeneratedSql generatedSql = buildSql(filterProvider, bindId, fieldName, filter.operator());
 
                     if (!generatedSql.where().isEmpty()) {
                         whereFilteredFields.put(fieldName, filteredField.getValue());
@@ -78,7 +78,7 @@ public class FilterSql {
                 String bindId = UUID.randomUUID().toString().replace("-", "_");
                 bindings.put(bindId, filter.value());
 
-                GeneratedSql generatedSql = filterProvider.buildSql(bindId, fieldName, filter.operator());
+                GeneratedSql generatedSql = buildSql(filterProvider, bindId, fieldName, filter.operator());
                 String sqlPart;
                 if (!generatedSql.where().isEmpty()) {
                     sqlPart = generatedSql.where();
@@ -109,6 +109,16 @@ public class FilterSql {
         fqb.append(") ");
 
         return GeneratedFilterTypeSql.create(bindings, fqb.toString());
+    }
+
+    // Providers reject fields they do not know and operators a field does not take. Both come from the request.
+    private static GeneratedSql buildSql(SqlFilterProvider filterProvider, String bindId, String fieldName,
+                                         FilterOperator operator) {
+        try {
+            return filterProvider.buildSql(bindId, fieldName, operator);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Invalid filter on field [" + fieldName + "].", e);
+        }
     }
 
     public static String stringMatch(String bindId, String fieldName, FilterOperator operator) {
@@ -309,6 +319,10 @@ public class FilterSql {
                 return "NOT (" + fieldName + " <<= '10.0.0.0/8'::cidr OR "
                         + fieldName + " <<= '172.16.0.0/12'::cidr OR "
                         + fieldName + " <<= '192.168.0.0/16'::cidr)";
+            case IS_CGNAT:
+                return fieldName + " <<= '100.64.0.0/10'::cidr";
+            case IS_NOT_CGNAT:
+                return "NOT (" + fieldName + " <<= '100.64.0.0/10'::cidr)";
             case IS_NULL:
                 return fieldName + " IS NULL";
             case IS_NOT_NULL:
@@ -375,7 +389,10 @@ public class FilterSql {
                 return noRowMatches(fieldName + " <<= :" + bindId + "::cidr");
             case IS_PRIVATE:
             case IS_NOT_PRIVATE:
+            case IS_CGNAT:
                 return anyRowMatches(ipAddressMatch(bindId, fieldName, operator));
+            case IS_NOT_CGNAT:
+                return noRowMatches(ipAddressMatch(bindId, fieldName, FilterOperator.IS_CGNAT));
             case IS_EMPTY:
                 return "count(" + fieldName + ") = 0";
             case IS_NOT_EMPTY:
@@ -395,7 +412,10 @@ public class FilterSql {
             case IN_CIDR:
             case IS_PRIVATE:
             case IS_NOT_PRIVATE:
+            case IS_CGNAT:
                 return anyElementMatches(fieldName, ipAddressMatch(bindId, ip, operator));
+            case IS_NOT_CGNAT:
+                return noElementMatches(fieldName, ipAddressMatch(bindId, ip, FilterOperator.IS_CGNAT));
             case NOT_EQUALS:
                 return noElementMatches(fieldName, ipAddressMatch(bindId, ip, FilterOperator.EQUALS));
             case NOT_REGEX_MATCH:

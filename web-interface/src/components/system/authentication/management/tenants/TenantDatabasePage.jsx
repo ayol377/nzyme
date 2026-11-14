@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import LoadingSpinner from "../../../../misc/LoadingSpinner";
 import Routes from "../../../../../util/ApiRoutes";
 import ApiRoutes from "../../../../../util/ApiRoutes";
@@ -9,8 +9,11 @@ import CardTitleWithControls from "../../../../shared/CardTitleWithControls";
 import AuthenticationManagementService from "../../../../../services/AuthenticationManagementService";
 import TenantDatabaseTable from "./TenantDatabaseTable";
 import usePageTitle from "../../../../../util/UsePageTitle";
+import SystemService from "../../../../../services/SystemService";
+import SubsystemDatabaseUsageTable from "../../../database/SubsystemDatabaseUsageTable";
 
 const authenticationManagementService = new AuthenticationManagementService();
+const systemService = new SystemService();
 
 export default function TenantDatabasePage() {
 
@@ -21,11 +24,18 @@ export default function TenantDatabasePage() {
 
   const [organization, setOrganization] = useState(null);
   const [tenant, setTenant] = useState(null);
+  const [sizes, setSizes] = useState(null);
+  const [revision, setRevision] = useState(new Date());
 
   useEffect(() => {
     authenticationManagementService.findOrganization(organizationId, setOrganization);
     authenticationManagementService.findTenantOfOrganization(organizationId, tenantId, setTenant);
   }, [organizationId, tenantId])
+
+  useEffect(() => {
+    setSizes(null);
+    systemService.getDatabaseTenantSizes(setSizes, organizationId, tenantId);
+  }, [organizationId, tenantId, revision])
 
   if (!organization || !tenant) {
     return <LoadingSpinner />
@@ -38,18 +48,18 @@ export default function TenantDatabasePage() {
           <nav aria-label="breadcrumb">
             <ol className="fi-breadcrumb">
               <li className="fi-breadcrumb-item">
-                <a href={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
+                <Link to={Routes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</Link>
               </li>
               <li className="fi-breadcrumb-item">Organizations</li>
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                   {organization.name}
-                </a>
+                </Link>
               </li>
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                   Tenants
-                </a>
+                </Link>
               </li>
               <li className="fi-breadcrumb-item active" aria-current="page">{tenant.name}</li>
             </ol>
@@ -58,10 +68,10 @@ export default function TenantDatabasePage() {
 
         <div className="fi-col-3">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-light"
-                 href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.EDIT(organization.id, tenant.id)}>
+              <Link className="fi-btn fi-btn-light"
+                 to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.EDIT(organization.id, tenant.id)}>
                 Edit Tenant
-              </a>
+              </Link>
             </span>
         </div>
       </div>
@@ -80,12 +90,26 @@ export default function TenantDatabasePage() {
       </div>
 
       <div className="fi-row fi-mt-3">
-        <div className="fi-col-12">
+        <div className="fi-col-12 fi-col-6">
           <div className="fi-card">
             <div className="fi-card-body">
-              <CardTitleWithControls title="Database" slim={true}/>
+              <CardTitleWithControls title="Tenant Database Usage per Subsystem"
+                                     slim={true}
+                                     helpLink="https://go.nzyme.org/database-usage" />
 
-              <TenantDatabaseTable tenant={tenant} />
+              <SubsystemDatabaseUsageTable sizes={sizes ? sizes.subsystem_sizes : null} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
+              <CardTitleWithControls title="Tenant Database Usage" slim={true}/>
+
+              <TenantDatabaseTable tenant={tenant} sizes={sizes} onRefresh={() => setRevision(new Date())} />
             </div>
           </div>
         </div>

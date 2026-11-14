@@ -9,8 +9,11 @@ import AuthenticationManagementService from "../../../../../services/Authenticat
 import OrganizationDatabaseTable from "./OrganizationDatabaseTable";
 import CardTitleWithControls from "../../../../shared/CardTitleWithControls";
 import usePageTitle from "../../../../../util/UsePageTitle";
+import SystemService from "../../../../../services/SystemService";
+import SubsystemDatabaseUsageTable from "../../../database/SubsystemDatabaseUsageTable";
 
 const authenticationManagementService = new AuthenticationManagementService();
+const systemService = new SystemService();
 
 export default function OrganizationDatabasePage() {
 
@@ -19,10 +22,17 @@ export default function OrganizationDatabasePage() {
   const { organizationId } = useParams();
 
   const [organization, setOrganization] = useState(null);
+  const [sizes, setSizes] = useState(null);
+  const [revision, setRevision] = useState(new Date());
 
   useEffect(() => {
     authenticationManagementService.findOrganization(organizationId, setOrganization);
   }, [organizationId])
+
+  useEffect(() => {
+    setSizes(null);
+    systemService.getDatabaseOrganizationSizes(setSizes, organizationId);
+  }, [organizationId, revision])
 
   if (!organization) {
     return <LoadingSpinner />
@@ -49,9 +59,23 @@ export default function OrganizationDatabasePage() {
         <div className="fi-col-12 fi-col-6">
           <div className="fi-card">
             <div className="fi-card-body">
+              <CardTitleWithControls title="Organization Database Usage per Subsystem"
+                                     slim={true}
+                                     helpLink="https://go.nzyme.org/database-usage" />
+
+              <SubsystemDatabaseUsageTable sizes={sizes ? sizes.subsystem_sizes : null} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="fi-row fi-mt-3">
+        <div className="fi-col-12 fi-col-6">
+          <div className="fi-card">
+            <div className="fi-card-body">
               <CardTitleWithControls title="Organization Database Usage" slim={true} />
 
-              <OrganizationDatabaseTable organization={organization} />
+              <OrganizationDatabaseTable organization={organization} sizes={sizes} onRefresh={() => setRevision(new Date())} />
             </div>
           </div>
         </div>

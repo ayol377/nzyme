@@ -16,6 +16,17 @@ import UnapprovedClientAlertDetails from "./dot11/UnapprovedClientAlertDetails";
 import UavDetectedAlertDetails from "./uav/UavDetectedAlertDetails";
 import MonitorTriggeredAlertDetails from "./generic/MonitorTriggeredAlertDetails";
 import EnvironmentalSevereAlertDetails from "./generic/EnvironmentalSevereAlertDetails";
+import BeaconAlertDetails from "./ethernet/BeaconAlertDetails";
+import ReconScanAlertDetails from "./ethernet/ReconScanAlertDetails";
+import ArpSpoofingAlertDetails from "./ethernet/ArpSpoofingAlertDetails";
+import DhcpSpoofingAlertDetails from "./ethernet/DhcpSpoofingAlertDetails";
+import NameResolutionSpoofingAlertDetails from "./ethernet/NameResolutionSpoofingAlertDetails";
+import DnsSpoofingAlertDetails from "./ethernet/DnsSpoofingAlertDetails";
+import DnsTunnelAlertDetails from "./ethernet/DnsTunnelAlertDetails";
+import IcmpAlertDetails from "./ethernet/IcmpAlertDetails";
+import AssetNewAlertDetails from "./ethernet/AssetNewAlertDetails";
+import AssetDhcpFingerprintAlertDetails from "./ethernet/AssetDhcpFingerprintAlertDetails";
+import AssetIdentityAlertDetails from "./ethernet/AssetIdentityAlertDetails";
 
 function AlertDetails(props) {
 
@@ -61,6 +72,37 @@ function AlertDetails(props) {
       return <UavDetectedAlertDetails alert={alert} />
     case "ENVIRONMENTAL_SEVERE_ALERT":
       return <EnvironmentalSevereAlertDetails alert={alert} />
+    case "BEACON_NEW":
+    case "BEACON_NEW_SOURCE":
+    case "BEACON_ACTIVITY_SUSPICIOUS":
+    case "BEACON_ACTIVITY_MALICIOUS":
+      return <BeaconAlertDetails alert={alert} />
+    case "RECON_SCAN_NEW":
+    case "RECON_FINGERPRINTING_NEW":
+      return <ReconScanAlertDetails alert={alert} />
+    case "SPOOFING_ARP_NEW":
+      return <ArpSpoofingAlertDetails alert={alert} />
+    case "SPOOFING_DHCP_ROGUE_SERVER":
+    case "SPOOFING_DHCP_PARAMETERS_CHANGED":
+      return <DhcpSpoofingAlertDetails alert={alert} />
+    case "SPOOFING_NAME_RESOLUTION_POISONING":
+      return <NameResolutionSpoofingAlertDetails alert={alert} />
+    case "SPOOFING_DNS_NEW":
+      return <DnsSpoofingAlertDetails alert={alert} />
+    case "DNS_TUNNEL":
+      return <DnsTunnelAlertDetails alert={alert} />
+    case "ICMP_REDIRECT":
+    case "ICMP_TRACEROUTE":
+    case "ICMP_TUNNEL":
+      return <IcmpAlertDetails alert={alert} />
+    case "ASSETS_NEW":
+      return <AssetNewAlertDetails alert={alert} />
+    case "ASSETS_DHCP_FINGERPRINT_NEW":
+      return <AssetDhcpFingerprintAlertDetails alert={alert} />
+    case "ASSETS_MAC_DUPLICATE":
+    case "ASSETS_IDENTITY_CHANGED":
+    case "ASSETS_MAC_CHANGED":
+      return <AssetIdentityAlertDetails alert={alert} />
     default:
       return <GenericAlertDetails alert={alert} />
   }

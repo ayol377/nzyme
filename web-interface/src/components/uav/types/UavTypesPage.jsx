@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
 import WithPermission from "../../misc/WithPermission";
@@ -88,9 +89,9 @@ export default function UavTypesPage() {
                                 perPage={customTypesPerPage} />
 
               <WithPermission permission="uav_monitoring_manage">
-                <a href={ApiRoutes.UAV.TYPES.CREATE} className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-3">
+                <Link to={ApiRoutes.UAV.TYPES.CREATE} className="fi-btn fi-btn-sm fi-btn-ghost fi-mt-3">
                   Create Custom Type
-                </a>
+                </Link>
               </WithPermission>
             </div>
           </div>
@@ -104,7 +105,7 @@ export default function UavTypesPage() {
               <CardTitleWithControls title="Built-In Types" />
 
               <p className="fi-text-muted fi-mt-0">
-                Built-in types, provided through nzyme Connect, cover a wide range of known UAV models.
+                Built-in types, provided through Nzyme Connect, cover a wide range of known UAV models.
               </p>
 
               <ConnectTypesTable types={connectTypes}

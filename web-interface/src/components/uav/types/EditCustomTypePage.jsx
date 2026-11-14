@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import {toast} from "react-toastify";
 import Routes from "../../../util/ApiRoutes";
 import CardTitleWithControls from "../../shared/CardTitleWithControls";
@@ -50,7 +50,7 @@ export default function EditCustomTypePage() {
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
                 <li className="fi-breadcrumb-item">UAVs</li>
-                <li className="fi-breadcrumb-item"><a href={Routes.UAV.TYPES.INDEX}>Types</a></li>
+                <li className="fi-breadcrumb-item"><Link to={Routes.UAV.TYPES.INDEX}>Types</Link></li>
                 <li className="fi-breadcrumb-item">Custom Types</li>
                 <li className="fi-breadcrumb-item">{type.name}</li>
                 <li className="fi-breadcrumb-item active">Edit</li>
@@ -59,9 +59,9 @@ export default function EditCustomTypePage() {
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-ghost fi-float-end" href={Routes.UAV.TYPES.INDEX}>
+            <Link className="fi-btn fi-btn-ghost fi-float-end" to={Routes.UAV.TYPES.INDEX}>
               Back
-            </a>
+            </Link>
           </div>
         </div>
 

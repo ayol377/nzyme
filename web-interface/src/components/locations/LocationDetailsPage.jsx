@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from "react";
 import usePageTitle from "../../util/UsePageTitle";
 import LoadingSpinner from "../misc/LoadingSpinner";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import useSelectedTenant from "../system/tenantselector/useSelectedTenant";
 import LocationsService from "../../services/LocationsService";
 import ApiRoutes from "../../util/ApiRoutes";
@@ -61,14 +61,14 @@ export default function LocationDetailsPage() {
         <div className="fi-col-9">
           <nav aria-label="breadcrumb">
             <ol className="fi-breadcrumb">
-              <li className="fi-breadcrumb-item"><a href={ApiRoutes.LOCATIONS.INDEX}>Locations</a></li>
+              <li className="fi-breadcrumb-item"><Link to={ApiRoutes.LOCATIONS.INDEX}>Locations</Link></li>
               <li className="fi-breadcrumb-item active" aria-current="page">{location.name}</li>
             </ol>
           </nav>
         </div>
         <div className="fi-col-3">
               <span className="fi-float-end">
-                <a className="fi-btn fi-btn-ghost" href={ApiRoutes.LOCATIONS.INDEX}>Back</a>
+                <Link className="fi-btn fi-btn-ghost" to={ApiRoutes.LOCATIONS.INDEX}>Back</Link>
               </span>
         </div>
       </div>
@@ -227,12 +227,15 @@ export default function LocationDetailsPage() {
                 <table className="fi-table fi-table-sm">
                   <thead>
                   <tr>
-                    <th>&nbsp;</th>
+                    <th className="fi-nowrap">Status</th>
                     <th>Details</th>
                     <th>Type</th>
                     <th>Subsystem</th>
-                    <th>First seen</th>
-                    <th>Last seen</th>
+                    <th>Affected</th>
+                    <th>Re-activations</th>
+                    <th>First Seen</th>
+                    <th>Last Seen</th>
+                    <th>Source</th>
                   </tr>
                   </thead>
                   <tbody>

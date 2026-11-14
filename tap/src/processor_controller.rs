@@ -7,6 +7,7 @@ use crate::context::context_engine::ContextEngine;
 use crate::messagebus::bus::Bus;
 use crate::metrics::Metrics;
 use crate::protocols::processors::arp_processor::ARPProcessor;
+use crate::protocols::processors::icmp_processor::IcmpProcessor;
 use crate::protocols::processors::dhcpv4_processor::Dhcpv4Processor;
 use crate::protocols::processors::dns_processor::DnsProcessor;
 use crate::protocols::processors::dot11::dot11_frame_processor::Dot11FrameProcessor;
@@ -18,12 +19,12 @@ use crate::protocols::processors::uav_remote_id_processor::UavRemoteIdProcessor;
 use crate::protocols::processors::udp_processor::UDPProcessor;
 use crate::state::state::State;
 use crate::state::tables::tables::Tables;
-use crate::system_state::SystemState;
 use crate::protocols::processors::bluetooth_device_processor::BluetoothDeviceProcessor;
 use crate::protocols::processors::ntp_processor::NtpProcessor;
 use crate::protocols::processors::rtsp_processor::RtspProcessor;
 use crate::protocols::processors::stun_processor::StunProcessor;
 use crate::protocols::processors::webrtc_processor::WebRtcProcessor;
+use crate::protocols::processors::vpn_processor::VpnProcessor;
 
 const DEFAULT_WIFI_PROCESSORS: i32 = 1;
 const DEFAULT_TCP_PROCESSORS: i32 = 2;
@@ -38,7 +39,6 @@ pub struct ProcessorController {
     tables: Arc<Tables>,
     state: Arc<State>,
     context: Arc<ContextEngine>,
-    system_state: Arc<SystemState>,
     metrics: Arc<Mutex<Metrics>>,
     configuration: Configuration
 }
@@ -52,7 +52,6 @@ impl ProcessorController {
                tables: Arc<Tables>,
                state: Arc<State>,
                context: Arc<ContextEngine>,
-               system_state: Arc<SystemState>,
                metrics: Arc<Mutex<Metrics>>,
                configuration: Configuration) -> ProcessorController {
         ProcessorController {
@@ -63,7 +62,6 @@ impl ProcessorController {
             tables,
             state,
             context,
-            system_state,
             metrics,
             configuration
         }
@@ -136,6 +134,7 @@ impl ProcessorController {
                 self.ethernet_bus.clone(),
                 self.metrics.clone(),
                 self.tables.udp.clone(),
+                self.tables.nameres.clone(),
                 self.context.clone()
             );
 
@@ -165,13 +164,12 @@ impl ProcessorController {
             let mut uav_processor = UavRemoteIdProcessor::new(self.tables.uav.clone());
 
             let mut arp_processor = ARPProcessor::new(self.tables.clone(), self.state.clone(), self.context.clone());
+            let mut icmp_processor = IcmpProcessor::new(self.tables.icmp.clone());
             let mut dhcp4_processor = Dhcpv4Processor::new(self.state.clone(), self.tables.dhcp.clone(), self.context.clone());
             let mut dns_processor = DnsProcessor::new(
-                self.system_state.clone(),
-                self.state.clone(), 
-                self.context.clone(), 
-                self.tables.dns.clone(), 
-                self.metrics.clone(),
+                self.state.clone(),
+                self.context.clone(),
+                self.tables.dns.clone(),
                 &self.configuration
             );
             let mut ssh_processor = SshProcessor::new(self.tables.ssh.clone());
@@ -181,6 +179,7 @@ impl ProcessorController {
             let mut rtsp_processor = RtspProcessor::new(self.tables.rtsp.clone());
             let mut stun_processor = StunProcessor::new(self.tables.stun.clone());
             let mut webrtc_processor = WebRtcProcessor::new(self.tables.webrtc.clone());
+            let mut vpn_processor = VpnProcessor::new(self.tables.vpn.clone());
 
             thread::spawn(move || {
                 loop {
@@ -210,6 +209,16 @@ impl ProcessorController {
                                 Ok(packet) => arp_processor.process(packet),
                                 Err(e) => {
                                     error!("ARP receiver disconnected: {}", e);
+                                    break;
+                                }
+                            }
+                        }
+
+                        recv(ethernet_bus.icmp_pipeline.receiver) -> msg => {
+                            match msg {
+                                Ok(packet) => icmp_processor.process(packet),
+                                Err(e) => {
+                                    error!("ICMP receiver disconnected: {}", e);
                                     break;
                                 }
                             }
@@ -300,6 +309,16 @@ impl ProcessorController {
                                 Ok(conversation) => webrtc_processor.process(conversation),
                                 Err(e) => {
                                     error!("WebRTC receiver disconnected: {}", e);
+                                    break;
+                                }
+                            }
+                        }
+
+                        recv(ethernet_bus.vpn_pipeline.receiver) -> msg => {
+                            match msg {
+                                Ok(tunnel) => vpn_processor.process(tunnel),
+                                Err(e) => {
+                                    error!("VPN receiver disconnected: {}", e);
                                     break;
                                 }
                             }

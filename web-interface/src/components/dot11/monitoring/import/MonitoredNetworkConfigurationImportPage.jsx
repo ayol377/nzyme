@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import Dot11Service from "../../../../services/Dot11Service";
 import LoadingSpinner from "../../../misc/LoadingSpinner";
 import ApiRoutes from "../../../../util/ApiRoutes";
@@ -43,11 +43,11 @@ function MonitoredNetworkConfigurationImportPage() {
           <div className="fi-col-10">
             <nav aria-label="breadcrumb">
               <ol className="fi-breadcrumb">
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-                <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+                <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
                 <li className="fi-breadcrumb-item">Monitored Networks</li>
                 <li className="fi-breadcrumb-item">
-                  <a href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</a>
+                  <Link to={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>{ssid.ssid}</Link>
                 </li>
                 <li className="fi-breadcrumb-item active" aria-current="page">Configuration Import</li>
               </ol>
@@ -63,7 +63,7 @@ function MonitoredNetworkConfigurationImportPage() {
           </div>
 
           <div className="fi-col-2">
-            <a className="fi-btn fi-btn-light fi-float-end" href={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>Back</a>
+            <Link className="fi-btn fi-btn-light fi-float-end" to={ApiRoutes.DOT11.MONITORING.SSID_DETAILS(ssid.uuid)}>Back</Link>
           </div>
         </div>
 
@@ -75,7 +75,7 @@ function MonitoredNetworkConfigurationImportPage() {
 
                 <p className="fi-text-muted">
                   Setting up network monitoring manually for large networks with multiple access points can be
-                  labor-intensive. To streamline this process, nzyme's import functionality allows you to import
+                  labor-intensive. To streamline this process, Nzyme's import functionality allows you to import
                   recorded configurations.
                 </p>
 
@@ -88,7 +88,7 @@ function MonitoredNetworkConfigurationImportPage() {
                     network environment.
                   </li>
                   <li>
-                    Allow nzyme to gather data over several hours to ensure it comprehensively captures all available
+                    Allow Nzyme to gather data over several hours to ensure it comprehensively captures all available
                     network information.
                   </li>
                   <li>

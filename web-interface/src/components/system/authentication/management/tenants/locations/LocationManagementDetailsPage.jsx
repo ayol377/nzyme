@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from "react";
 import AuthenticationManagementService from "../../../../../../services/AuthenticationManagementService";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import LoadingSpinner from "../../../../../misc/LoadingSpinner";
 import ApiRoutes from "../../../../../../util/ApiRoutes";
 import moment from "moment";
@@ -86,28 +86,28 @@ function LocationManagementDetailsPage() {
           <nav aria-label="breadcrumb">
             <ol className="fi-breadcrumb">
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</a>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.INDEX}>Authentication &amp; Authorization</Link>
               </li>
               <li className="fi-breadcrumb-item">Organizations</li>
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.DETAILS(organization.id)}>
                   {organization.name}
-                </a>
+                </Link>
               </li>
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.ORGANIZATIONS.TENANTS_PAGE(organization.id)}>
                   Tenants
-                </a>
+                </Link>
               </li>
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DETAILS(organization.id, tenant.id)}>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.DETAILS(organization.id, tenant.id)}>
                 {tenant.name}
-                </a>
+                </Link>
               </li>
               <li className="fi-breadcrumb-item">
-                <a href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS_PAGE(organization.id, tenant.id)}>
+                <Link to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS_PAGE(organization.id, tenant.id)}>
                   Locations
-                </a>
+                </Link>
               </li>
               <li className="fi-breadcrumb-item active" aria-current="page">{location.name}</li>
             </ol>
@@ -116,14 +116,14 @@ function LocationManagementDetailsPage() {
 
         <div className="fi-col-3">
           <span className="fi-float-end">
-            <a className="fi-btn fi-btn-ghost"
-               href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS_PAGE(organization.id, tenant.id)}>
+            <Link className="fi-btn fi-btn-ghost"
+               to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS_PAGE(organization.id, tenant.id)}>
               Back
-            </a>{' '}
-            <a className="fi-btn fi-btn-light"
-               href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.EDIT(organization.id, tenant.id, location.id)}>
+            </Link>{' '}
+            <Link className="fi-btn fi-btn-light"
+               to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.EDIT(organization.id, tenant.id, location.id)}>
                 Edit Location
-            </a>
+            </Link>
           </span>
         </div>
 
@@ -186,9 +186,9 @@ function LocationManagementDetailsPage() {
 
                     <FloorsTable organizationId={organizationId} tenantId={tenantId} locationId={locationId} />
 
-                    <a className="fi-btn fi-btn-sm fi-btn-ghost" href={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.FLOORS.CREATE(organization.id, tenant.id, location.id)}>
+                    <Link className="fi-btn fi-btn-sm fi-btn-ghost" to={ApiRoutes.SYSTEM.AUTHENTICATION.MANAGEMENT.TENANTS.LOCATIONS.FLOORS.CREATE(organization.id, tenant.id, location.id)}>
                       Create Floor
-                    </a>
+                    </Link>
                   </div>
                 </div>
               </div>

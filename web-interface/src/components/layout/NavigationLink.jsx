@@ -1,4 +1,5 @@
-import React from 'react'
+import React from "react";
+import {Link, useLocation} from "react-router-dom";
 
 /** A single sidebar destination. Active state is derived from the current
  *  path the same way it always was — `pathMatch` lets a link claim a whole
@@ -11,25 +12,27 @@ function NavigationLink (props) {
 
   const show = props.show === undefined ? true : props.show
 
+  const location = useLocation()
+
   if (!show) {
     return null
   }
 
-  let active = (window.location.pathname === '/' && href === '/') ||
-    (href !== '/' && window.location.pathname.startsWith(pathMatch))
+  let active = (location.pathname === '/' && href === '/') ||
+    (href !== '/' && location.pathname.startsWith(pathMatch))
 
   // Org events are nested under organization for super admin access. Don't
   // mark both Events and Organization as active.
-  if (title === 'Organization' && window.location.pathname.includes('/events')) {
+  if (title === 'Organization' && location.pathname.includes('/events')) {
     active = false
   }
 
   return (
     <li>
-      <a href={href} className="fi-nav-link" data-active={active ? 'true' : undefined} title={title}>
+      <Link to={href} className="fi-nav-link" data-active={active ? 'true' : undefined} title={title}>
         <span className="fi-nav-icon">{icon}</span>
         <span className="fi-nav-label">{title}</span>
-      </a>
+      </Link>
     </li>
   )
 }

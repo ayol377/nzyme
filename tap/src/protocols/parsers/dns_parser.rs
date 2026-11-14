@@ -4,8 +4,6 @@ use anyhow::{bail, Result};
 use bitvec::{order::Msb0, view::BitView};
 use byteorder::{BigEndian, ByteOrder};
 use bitreader::BitReader;
-use chrono::Utc;
-use entropy::shannon_entropy;
 use crate::helpers::network::is_ip_address;
 use crate::tracemark;
 use crate::wired::types::{DNSClass, DNSDataType, DNSType};
@@ -33,6 +31,11 @@ pub fn parse(udp: &Arc<Datagram>) -> Option<DNSPacket> {
             tracemark!("Unexpected type flag: {}", e);
             return None;
         }
+    };
+
+    let response_code = match dns_type {
+        DNSType::QueryResponse => Some(response_code_name(udp.payload[3] & 0x0F)),
+        DNSType::Query => None
     };
 
     let question_count = BigEndian::read_u16(&udp.payload[4..6]);
@@ -126,9 +129,28 @@ pub fn parse(udp: &Arc<Datagram>) -> Option<DNSPacket> {
         answer_count,
         queries,
         responses,
+        response_code,
         size,
-        timestamp: Utc::now()
+        timestamp: udp.timestamp
     })
+}
+
+// RFC 1035 and RFC 2136 response codes. Anything else is reported by number.
+fn response_code_name(code: u8) -> String {
+    match code {
+        0 => "NOERROR".to_string(),
+        1 => "FORMERR".to_string(),
+        2 => "SERVFAIL".to_string(),
+        3 => "NXDOMAIN".to_string(),
+        4 => "NOTIMP".to_string(),
+        5 => "REFUSED".to_string(),
+        6 => "YXDOMAIN".to_string(),
+        7 => "YXRRSET".to_string(),
+        8 => "NXRRSET".to_string(),
+        9 => "NOTAUTH".to_string(),
+        10 => "NOTZONE".to_string(),
+        other => format!("RCODE{}", other)
+    }
 }
 
 fn is_pointer(mask: u8) -> bool {
@@ -251,20 +273,18 @@ fn parse_query_element(data: &[u8]) -> Result<(usize, DNSData)> {
     };
     cursor += 2;
 
-    let class_num = BigEndian::read_u16(&data[cursor..cursor+2]);
+    // mDNS uses the top bit of the class as unicast-response (queries) and cache-flush (answers) flag.
+    let class_num = BigEndian::read_u16(&data[cursor..cursor+2]) & 0x7FFF;
     let Ok(class) = DNSClass::try_from(class_num) else {
         bail!("Unknown DNS class <{}>.", class_num)
     };
     cursor += 2;
-
-    let entropy = shannon_entropy(name.as_bytes());
 
     Ok((cursor, DNSData {
        name,
        name_etld,
        dns_type,
        class,
-       entropy: Some(entropy),
        value: None,
        value_etld: None,
        ttl: None
@@ -294,7 +314,7 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
     };
     cursor += 2;
    
-    let class_num = BigEndian::read_u16(&data[cursor..cursor+2]);
+    let class_num = BigEndian::read_u16(&data[cursor..cursor+2]) & 0x7FFF;
     let Ok(class) = DNSClass::try_from(class_num) else {
         bail!("Unknown DNS class <{}>.", class_num)
     };
@@ -310,12 +330,9 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
         bail!("DNS answer element too short to fit announced data length.");
     }
 
-    // Not collapsing branches here because logic might become more specific in the future.
-    let dns_type_has_entropy;
     let mut visited_pointer_offsets: Vec<u16> = vec![];
     let value = match dns_type {
         DNSDataType::A => {
-            dns_type_has_entropy = false;
             match parse_ipv4(&data[cursor..cursor+data_length]) {
                 Ok(addr) => {
                     Some(addr.to_lowercase())
@@ -324,7 +341,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         DNSDataType::CNAME => {
-            dns_type_has_entropy = true;
             match parse_string(&data[cursor..cursor+data_length], full_packet, &mut visited_pointer_offsets) {
                 Ok((_, cname)) => {
                     Some(cname.to_lowercase())
@@ -333,7 +349,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         DNSDataType::AAAA => {
-            dns_type_has_entropy = false;
             match parse_ipv6(&data[cursor..cursor+data_length]) {
                 Ok(addr) => {
                     Some(addr.to_lowercase())
@@ -342,7 +357,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         DNSDataType::NS => {
-            dns_type_has_entropy = true;
             match parse_string(&data[cursor..cursor+data_length], full_packet, &mut visited_pointer_offsets) {
                 Ok((_, ns)) => {
                     Some(ns.to_lowercase())
@@ -351,7 +365,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         DNSDataType::PTR => {
-            dns_type_has_entropy = true;
             match parse_string(&data[cursor..cursor+data_length], full_packet, &mut visited_pointer_offsets) {
                 Ok((_, ptr)) => {
                     Some(ptr.to_lowercase())
@@ -360,7 +373,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         DNSDataType::MX => {
-            dns_type_has_entropy = true;
             if data_length < 3 {
                 bail!("MX data is too short.");
             }
@@ -374,7 +386,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         DNSDataType::TXT => {
-            dns_type_has_entropy = true;
             match parse_string(&data[cursor..cursor+data_length], full_packet, &mut visited_pointer_offsets) {
                 Ok((_, txt)) => {
                     Some(txt.to_lowercase())
@@ -383,28 +394,13 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
             }
         },
         _ => {
-            dns_type_has_entropy = false;
             None
         }
     };
 
-    let (entropy, value_etld) = match value.clone() {
-        Some(v) => {
-            let entropy = if dns_type_has_entropy {
-                Some(shannon_entropy(v.as_bytes()))
-            } else {
-                None
-            };
-
-            let etld = if !is_ip_address(&v) {
-                psl::domain_str(&v).map(|d| d.to_string())
-            } else {
-                None
-            };
-
-            (entropy, etld)
-        },
-        None => (None, None)
+    let value_etld = match &value {
+        Some(v) if !is_ip_address(v) => psl::domain_str(v).map(|d| d.to_string()),
+        _ => None
     };
 
     cursor += data_length;
@@ -416,7 +412,6 @@ fn parse_answer_element(data: &[u8], full_packet: &[u8]) -> Result<(usize, DNSDa
         dns_type,
         value,
         value_etld,
-        entropy,
         ttl: Some(ttl)
     }))
 }

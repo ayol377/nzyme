@@ -36,6 +36,16 @@ function HealthConsole(props) {
             <Indicator indicator={indicators.message_bus_message_stuck} name="Message Stuck" />
             <Indicator indicator={indicators.tap_file_permissions} name="Tap File Perms" />
             <Indicator indicator={indicators.node_file_permissions} name="Node File Perms" />
+            <Indicator indicator={indicators.connect} name="Connect" />
+          </div>
+
+          <div className="hc-row">
+            <Indicator indicator={indicators.asset_identity_backlog} name="Identity Backlog" />
+            <Indicator indicator={indicators.db_configuration} name="DB Config" />
+            <Indicator indicator={indicators.db_vacuum} name="DB Vacuum" />
+            <Indicator indicator={indicators.db_bloat} name="DB Bloat" />
+            <Indicator indicator={indicators.db_performance} name="DB Performance" />
+            <Indicator indicator={indicators.db_transactions} name="DB Transactions" />
           </div>
 
           <div style={{clear: "both"}} />

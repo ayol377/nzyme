@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from "react";
 import usePageTitle from "../../util/UsePageTitle";
-import {Navigate, useParams} from "react-router-dom";
+import {Link, Navigate, useParams} from "react-router-dom";
 import ApiRoutes from "../../util/ApiRoutes";
 import LoadingSpinner from "../misc/LoadingSpinner";
 import MonitorsService from "../../services/MonitorsService";
@@ -53,11 +53,12 @@ export default function MonitorDetailsPage() {
       case "DOT11_BSSID":
       case "DOT11_CLIENT_CONNECTED":
       case "DOT11_CLIENT_DISCONNECTED":
+      case "DOT11_DISCO_FRAME":
         return (
           <ol className="fi-breadcrumb">
-            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.OVERVIEW}>WiFi</a></li>
-            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</a></li>
-            <li className="fi-breadcrumb-item"><a href={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}>Monitors</a></li>
+            <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.OVERVIEW}>WiFi</Link></li>
+            <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.INDEX}>Monitoring</Link></li>
+            <li className="fi-breadcrumb-item"><Link to={ApiRoutes.DOT11.MONITORING.MONITORS.INDEX}>Monitors</Link></li>
             <li className="fi-breadcrumb-item active">{monitor.name}</li>
           </ol>
         )
@@ -66,7 +67,7 @@ export default function MonitorDetailsPage() {
           <ol className="fi-breadcrumb">
             <li className="fi-breadcrumb-item">Bluetooth</li>
             <li className="fi-breadcrumb-item">Monitoring</li>
-            <li className="fi-breadcrumb-item"><a href={ApiRoutes.BLUETOOTH.MONITORING.MONITORS.INDEX}>Monitors</a></li>
+            <li className="fi-breadcrumb-item"><Link to={ApiRoutes.BLUETOOTH.MONITORING.MONITORS.INDEX}>Monitors</Link></li>
             <li className="fi-breadcrumb-item active">{monitor.name}</li>
           </ol>
         )
@@ -74,9 +75,9 @@ export default function MonitorDetailsPage() {
         if (monitorTypeToSubsystem(monitor.type) === "ETHERNET") {
           return (
             <ol className="fi-breadcrumb">
-              <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</a></li>
+              <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.OVERVIEW}>Ethernet</Link></li>
               <li className="fi-breadcrumb-item">Monitoring</li>
-              <li className="fi-breadcrumb-item"><a href={ApiRoutes.ETHERNET.MONITORING.MONITORS.INDEX}>Monitors</a></li>
+              <li className="fi-breadcrumb-item"><Link to={ApiRoutes.ETHERNET.MONITORING.MONITORS.INDEX}>Monitors</Link></li>
               <li className="fi-breadcrumb-item active">{monitor.name}</li>
             </ol>
           )
@@ -88,6 +89,7 @@ export default function MonitorDetailsPage() {
       case "DOT11_BSSID":
       case "DOT11_CLIENT_CONNECTED":
       case "DOT11_CLIENT_DISCONNECTED":
+      case "DOT11_DISCO_FRAME":
         return ApiRoutes.DOT11.MONITORING.MONITORS.INDEX
       case "BLUETOOTH_DEVICE":
         return ApiRoutes.BLUETOOTH.MONITORING.MONITORS.INDEX;
@@ -130,10 +132,10 @@ export default function MonitorDetailsPage() {
 
         <div className="fi-col-5">
             <span className="fi-float-end">
-              <a className="fi-btn fi-btn-ghost" href={backLink()}>Back</a>{' '}
-              <a className="fi-btn fi-btn-ghost" href={monitorTypeToSearchLink(monitor)}>Replay</a>{' '}
+              <Link className="fi-btn fi-btn-ghost" to={backLink()}>Back</Link>{' '}
+              <Link className="fi-btn fi-btn-ghost" to={monitorTypeToSearchLink(monitor)}>Replay</Link>{' '}
               <a className="fi-btn fi-btn-danger" href="#" onClick={onDelete}>Delete</a>{' '}
-              <a className="fi-btn fi-btn-light" href={ApiRoutes.ALERTS.MONITORS.EDIT(monitor.uuid)}>Edit</a>
+              <Link className="fi-btn fi-btn-light" to={ApiRoutes.ALERTS.MONITORS.EDIT(monitor.uuid)}>Edit</Link>
             </span>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import ClusterService from "../../../../services/ClusterService";
 import NodesTable from "./NodesTable";
@@ -58,13 +59,13 @@ function NodesPage() {
                 <h3>Cluster Messaging</h3>
 
                 <p>
-                  An nzyme cluster is communicating between nodes to ensure operations. For debugging information,
+                  A Nzyme cluster is communicating between nodes to ensure operations. For debugging information,
                   you can access details of the inter-node messaging bus and tasks queue.
                 </p>
 
-                <a href={ApiRoutes.SYSTEM.CLUSTER.MESSAGING.INDEX} className="fi-btn fi-btn-sm fi-btn-ghost">
+                <Link to={ApiRoutes.SYSTEM.CLUSTER.MESSAGING.INDEX} className="fi-btn fi-btn-sm fi-btn-ghost">
                   Open Cluster Messaging Page
-                </a>
+                </Link>
               </div>
             </div>
           </div>

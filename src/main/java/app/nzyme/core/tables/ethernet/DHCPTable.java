@@ -1,8 +1,18 @@
 package app.nzyme.core.tables.ethernet;
 
+import com.google.common.base.Joiner;
+
+import app.nzyme.core.assets.profile.AssetProfileBatch;
+import app.nzyme.core.assets.profile.AssetAttributeDimension;
+import app.nzyme.core.assets.profile.AssetRole;
 import app.nzyme.core.assets.db.AssetEntry;
 import app.nzyme.core.detection.alerts.DetectionType;
 import app.nzyme.core.ethernet.dhcp.DHCPFingerprint;
+import app.nzyme.core.ethernet.dhcp.DHCPFingerprintExclusionMatcher;
+import app.nzyme.core.ethernet.dhcp.DHCPFingerprintExclusions;
+import app.nzyme.core.ethernet.dhcp.db.DHCPFingerprintExclusionEntry;
+import app.nzyme.core.ethernet.dhcp.db.DHCPServerResponseEntry;
+import app.nzyme.core.ethernet.dhcp.db.DHCPServerResponses;
 import app.nzyme.core.rest.resources.taps.reports.tables.dhcp.DhcpTransactionsReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.dhcp.Dhcpv4TransactionReport;
 import app.nzyme.core.tables.DataTable;
@@ -11,6 +21,7 @@ import app.nzyme.core.taps.Tap;
 import app.nzyme.core.util.MetricNames;
 import app.nzyme.plugin.Subsystem;
 import com.codahale.metrics.Timer;
+import jakarta.annotation.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.cfg.DateTimeFeature;
@@ -69,6 +80,8 @@ public class DHCPTable implements DataTable {
                 try (Timer.Context ignored3 = assetRegistrationTimer.time()) {
                     registerAssets(handle, tap.get(), report.four());
                 }
+
+                writeAssetProfiles(handle, tap.get(), report.four());
             }
         });
     }
@@ -84,6 +97,8 @@ public class DHCPTable implements DataTable {
             String additionalVendorClasses;
             String timestamps;
             String notes;
+            String serverResponses;
+            String parameterRequestList;
 
             try {
                 additionalClientMacs = om.writeValueAsString(tx.additionalClientMacs());
@@ -95,6 +110,13 @@ public class DHCPTable implements DataTable {
                 additionalFingerprints = "[]";
                 additionalVendorClasses = om.writeValueAsString(tx.additionalVendorClasses());
                 notes = om.writeValueAsString(tx.notes());
+                parameterRequestList = tx.parameterRequestList() == null
+                        ? null : om.writeValueAsString(tx.parameterRequestList());
+                serverResponses = DHCPServerResponses.toJson(tx.serverResponses().stream()
+                        .map(r -> DHCPServerResponseEntry.create(r.messageType(), r.serverMac(), r.serverAddress(),
+                                r.serverIdentifier(), r.offeredAddress(), r.subnetMask(), r.routers(), r.dnsServers(),
+                                r.domainName(), r.leaseTimeSeconds(), r.count(), r.firstSeen(), r.lastSeen()))
+                        .toList());
             } catch (JacksonException e) {
                 LOG.error("Could not serialize DHCP transaction data. Skipping transaction.", e);
                 continue;
@@ -125,13 +147,17 @@ public class DHCPTable implements DataTable {
                                 "additional_server_macs, offered_ip_addresses, requested_ip_address, options, " +
                                 "additional_options, fingerprint, additional_fingerprints, vendor_class, " +
                                 "additional_vendor_classes, timestamps, first_packet, latest_packet, notes, " +
+                                "server_responses, selected_server_address, parameter_request_list, " +
+                                "client_identifier, hostname, fqdn, " +
                                 "is_successful, is_complete, updated_at, created_at) VALUES(:uuid, :tap_uuid, " +
                                 ":transaction_id, :transaction_type, :client_mac, :additional_client_macs::jsonb, " +
                                 ":server_mac, :additional_server_macs::jsonb, :offered_ip_addresses::jsonb, " +
                                 ":requested_ip_address::inet, :options::jsonb, :additional_options::jsonb, " +
                                 ":fingerprint, :additional_fingerprints::jsonb, :vendor_class, " +
                                 ":additional_vendor_classes::jsonb, :timestamps::jsonb, :first_packet, " +
-                                ":latest_packet, :notes::jsonb, :is_successful, :is_complete, NOW(), NOW())")
+                                ":latest_packet, :notes::jsonb, :server_responses::jsonb, " +
+                                ":selected_server_address::inet, :parameter_request_list::jsonb, " +
+                                ":client_identifier, :hostname, :fqdn, :is_successful, :is_complete, NOW(), NOW())")
                         .bind("uuid", UUID.randomUUID())
                         .bind("tap_uuid", tap.uuid())
                         .bind("transaction_id", tx.transactionId())
@@ -152,6 +178,12 @@ public class DHCPTable implements DataTable {
                         .bind("first_packet", tx.firstPacket())
                         .bind("latest_packet", tx.latestPacket())
                         .bind("notes", notes)
+                        .bind("server_responses", serverResponses)
+                        .bind("selected_server_address", tx.selectedServerAddress())
+                        .bind("parameter_request_list", parameterRequestList)
+                        .bind("client_identifier", tx.clientIdentifier())
+                        .bind("hostname", tx.hostname())
+                        .bind("fqdn", tx.fqdn())
                         .bind("is_successful", tx.successful())
                         .bind("is_complete", tx.complete())
                         .execute();
@@ -167,7 +199,14 @@ public class DHCPTable implements DataTable {
                                 "vendor_class = :vendor_class, " +
                                 "additional_vendor_classes = :additional_vendor_classes::jsonb, " +
                                 "timestamps = :timestamps::jsonb, " +
-                                "latest_packet = :latest_packet, notes = :notes::jsonb, is_complete = :is_complete, " +
+                                "latest_packet = :latest_packet, notes = :notes::jsonb, " +
+                                "server_responses = :server_responses::jsonb, " +
+                                "selected_server_address = :selected_server_address::inet, " +
+                                "parameter_request_list = COALESCE(:parameter_request_list::jsonb, parameter_request_list), " +
+                                "client_identifier = COALESCE(:client_identifier, client_identifier), " +
+                                "hostname = COALESCE(:hostname, hostname), " +
+                                "fqdn = COALESCE(:fqdn, fqdn), " +
+                                "is_complete = :is_complete, " +
                                 "is_successful = :is_successful, updated_at = NOW() WHERE id = :id")
                         .bind("id", existingTx.get())
                         .bind("additional_client_macs", additionalClientMacs)
@@ -184,6 +223,12 @@ public class DHCPTable implements DataTable {
                         .bind("timestamps", timestamps)
                         .bind("latest_packet", tx.latestPacket())
                         .bind("notes", notes)
+                        .bind("server_responses", serverResponses)
+                        .bind("selected_server_address", tx.selectedServerAddress())
+                        .bind("parameter_request_list", parameterRequestList)
+                        .bind("client_identifier", tx.clientIdentifier())
+                        .bind("hostname", tx.hostname())
+                        .bind("fqdn", tx.fqdn())
                         .bind("is_successful", tx.successful())
                         .bind("is_complete", tx.complete())
                         .execute();
@@ -202,6 +247,11 @@ public class DHCPTable implements DataTable {
 
         Map<String, NewAsset> newAssets = new LinkedHashMap<>();
         boolean haveUpdate = false;
+
+        boolean fingerprintMonitoring = tablesService.getNzyme().getEthernet().dhcp()
+                .fingerprintMonitoringEnabled(tap.organizationId(), tap.tenantId());
+
+        Map<DHCPFingerprintExclusionEntry, DHCPFingerprintExclusionMatcher> exclusions = null;
 
         for (Dhcpv4TransactionReport tx : txs) {
             if (tx.clientMac().equals("00:00:00:00:00:00")) {
@@ -257,7 +307,22 @@ public class DHCPTable implements DataTable {
 
                 updateBatch.add();
                 haveUpdate = true;
-                checkFingerprint(tap, asset.get(), tx);
+
+                if (fingerprintMonitoring && fingerprintChanged(asset.get(), tx)) {
+                    if (exclusions == null) {
+                        exclusions = tablesService.getNzyme().getEthernet().dhcp().fingerprintExclusions()
+                                .compileEnabled(handle, tap.organizationId(), tap.tenantId());
+                    }
+
+                    DHCPFingerprintExclusionEntry exclusion = DHCPFingerprintExclusions
+                            .findMatching(exclusions, tx.clientMac(), tx.transactionType());
+                    if (exclusion == null) {
+                        raiseFingerprintAlert(tap, asset.get(), tx);
+                    } else {
+                        tablesService.getNzyme().getEthernet().dhcp().fingerprintExclusions()
+                                .recordMatch(handle, exclusion.id());
+                    }
+                }
             } else {
                 NewAsset na = new NewAsset(UUID.randomUUID(), tx.clientMac(), tx.firstPacket(), tx.latestPacket());
                 fingerprint.ifPresent(fp -> na.setFingerprintIfAbsent(tx.transactionType(), fp));
@@ -305,54 +370,87 @@ public class DHCPTable implements DataTable {
         }
     }
 
-    private void checkFingerprint(Tap tap, AssetEntry asset, Dhcpv4TransactionReport tx) {
-        Optional<String> fingerprint = new DHCPFingerprint(tx.options(), tx.vendorClass()).generate();
+    private void writeAssetProfiles(Handle handle, Tap tap, List<Dhcpv4TransactionReport> txs) {
+        AssetProfileBatch profile = new AssetProfileBatch(tap);
 
-        String existingFingerprint;
-        switch (tx.transactionType()) {
-            case "Initial":
-                existingFingerprint = asset.dhcpFingerprintInitial();
-                break;
-            case "Renew":
-                existingFingerprint = asset.dhcpFingerprintRenew();
-                break;
-            case "Reboot":
-                existingFingerprint = asset.dhcpFingerprintReboot();
-                break;
-            case "Rebind":
-                existingFingerprint = asset.dhcpFingerprintRebind();
-                break;
-            default:
-                return;
+        for (Dhcpv4TransactionReport tx : txs) {
+            DateTime timestamp = tx.latestPacket() != null ? tx.latestPacket() : tx.firstPacket();
+
+            profile.activity(tx.clientMac(), timestamp, AssetProfileBatch.ActivityKind.DHCP, 1, 0, 0);
+            profile.tap(tx.clientMac(), timestamp, 1);
+
+            new DHCPFingerprint(tx.options(), tx.vendorClass()).generate().ifPresent(fp ->
+                    profile.attribute(tx.clientMac(), AssetAttributeDimension.DHCP_FINGERPRINT, fp, timestamp));
+            profile.attribute(tx.clientMac(), AssetAttributeDimension.DHCP_VENDOR_CLASS, tx.vendorClass(), timestamp);
+            if (tx.parameterRequestList() != null && !tx.parameterRequestList().isEmpty()) {
+                profile.attribute(tx.clientMac(), AssetAttributeDimension.DHCP_PARAMETER_REQUEST_LIST,
+                        Joiner.on(",").join(tx.parameterRequestList()), timestamp);
+            }
+            profile.attribute(tx.clientMac(), AssetAttributeDimension.DHCP_CLIENT_IDENTIFIER, tx.clientIdentifier(), timestamp);
+
+            String server = tx.selectedServerAddress() != null ? tx.selectedServerAddress() : tx.serverMac();
+            profile.attribute(tx.clientMac(), AssetAttributeDimension.DHCP_SERVER, server, timestamp);
+
+            if (AssetProfileBatch.isUsableMac(tx.serverMac())) {
+                profile.activity(tx.serverMac(), timestamp, AssetProfileBatch.ActivityKind.DHCP, 1, 0, 0);
+                profile.tap(tx.serverMac(), timestamp, 1);
+                profile.attribute(tx.serverMac(), AssetAttributeDimension.ROLE, AssetRole.DHCP_SERVER.name(), timestamp);
+            }
         }
+
+        profile.flush(handle);
+    }
+
+    private boolean fingerprintChanged(AssetEntry asset, Dhcpv4TransactionReport tx) {
+        Optional<String> fingerprint = new DHCPFingerprint(tx.options(), tx.vendorClass()).generate();
+        String existingFingerprint = existingFingerprint(asset, tx.transactionType());
+
+        return fingerprint.isPresent() && existingFingerprint != null && !fingerprint.get().equals(existingFingerprint);
+    }
+
+    @Nullable
+    private static String existingFingerprint(AssetEntry asset, String transactionType) {
+        switch (transactionType) {
+            case "Initial":
+                return asset.dhcpFingerprintInitial();
+            case "Renew":
+                return asset.dhcpFingerprintRenew();
+            case "Reboot":
+                return asset.dhcpFingerprintReboot();
+            case "Rebind":
+                return asset.dhcpFingerprintRebind();
+            default:
+                return null;
+        }
+    }
+
+    private void raiseFingerprintAlert(Tap tap, AssetEntry asset, Dhcpv4TransactionReport tx) {
+        Optional<String> fingerprint = new DHCPFingerprint(tx.options(), tx.vendorClass()).generate();
+        String existingFingerprint = existingFingerprint(asset, tx.transactionType());
 
         if (fingerprint.isEmpty() || existingFingerprint == null) {
             return;
         }
 
-        if (!fingerprint.get().equals(existingFingerprint)) {
-            // Fingerprint differs.
-            // TODO only trigger if alert enabled for this asset.
-            Map<String, String> attributes = Maps.newHashMap();
-            attributes.put("asset_uuid", asset.uuid().toString());
-            attributes.put("mac", tx.clientMac());
-            attributes.put("transaction_type", tx.transactionType());
-            attributes.put("existing_fingerprint", existingFingerprint);
-            attributes.put("new_fingerprint", fingerprint.get());
+        Map<String, String> attributes = Maps.newHashMap();
+        attributes.put("asset_uuid", asset.uuid().toString());
+        attributes.put("mac", tx.clientMac());
+        attributes.put("transaction_type", tx.transactionType());
+        attributes.put("existing_fingerprint", existingFingerprint);
+        attributes.put("new_fingerprint", fingerprint.get());
 
-            tablesService.getNzyme().getDetectionAlertService().raiseAlert(
-                    tap.organizationId(),
-                    tap.tenantId(),
-                    null,
-                    tap.uuid(),
-                    DetectionType.ASSETS_DHCP_FINGERPRINT_NEW,
-                    Subsystem.ETHERNET,
-                    "MAC address \"" + tx.clientMac() + "\" is presenting new DHCP fingerprint " +
-                            " \"" + fingerprint.get() + "\"",
-                    attributes,
-                    Set.of("asset_uuid", "new_fingerprint")
-            );
-        }
+        tablesService.getNzyme().getDetectionAlertService().raiseAlert(
+                tap.organizationId(),
+                tap.tenantId(),
+                null,
+                tap.uuid(),
+                DetectionType.ASSETS_DHCP_FINGERPRINT_NEW,
+                Subsystem.ETHERNET,
+                "MAC address \"" + tx.clientMac() + "\" is presenting new DHCP fingerprint " +
+                        " \"" + fingerprint.get() + "\"",
+                attributes,
+                Set.of("asset_uuid", "new_fingerprint")
+        );
     }
 
     @Override

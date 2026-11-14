@@ -5,6 +5,8 @@ import app.nzyme.core.NzymeNode;
 import app.nzyme.core.rest.authentication.AuthenticatedTap;
 import app.nzyme.core.rest.authentication.TapSecured;
 import app.nzyme.core.rest.resources.taps.reports.tables.arp.ArpPacketsReport;
+import app.nzyme.core.rest.resources.taps.reports.tables.nameres.NameResolutionResponsesReport;
+import app.nzyme.core.rest.resources.taps.reports.tables.icmp.IcmpReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.bluetooth.BluetoothDevicesReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.dhcp.DhcpTransactionsReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.dns.DnsTablesReport;
@@ -14,7 +16,9 @@ import app.nzyme.core.rest.resources.taps.reports.tables.ntp.NTPTransactionsRepo
 import app.nzyme.core.rest.resources.taps.reports.tables.portalintegrity.PortalIntegrityUrlReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.rtsp.RtspStreamsReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.socks.SocksTunnelsReport;
+import app.nzyme.core.rest.resources.taps.reports.tables.vpn.VpnTunnelsReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.ssh.SshSessionsReport;
+import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpProbesReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.tcp.TcpSessionsReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.tls.TlsSessionsReport;
 import app.nzyme.core.rest.resources.taps.reports.tables.uav.UavsReport;
@@ -93,6 +97,22 @@ public class TablesResource {
 
         LOG.debug("Received TCP session table report from tap [{}]: {}", tap.getUuid(), report);
         nzyme.getTablesService().tcp().handleReport(tap.getUuid(), DateTime.now(), report);
+
+        return Response.status(Response.Status.CREATED).build();
+    }
+
+    @POST
+    @Path("/tcp/probes")
+    public Response tcpProbes(@Context SecurityContext sc, TcpProbesReport report) {
+        AuthenticatedTap tap = ((AuthenticatedTap) sc.getUserPrincipal());
+
+        if (!nzyme.getSubsystems().isEnabled(Subsystem.ETHERNET, tap.getOrganizationId(), tap.getTenantId())) {
+            LOG.debug("Rejecting TCP probes report from tap [{}]: Subsystem is disabled.", tap.getUuid());
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        LOG.debug("Received TCP probes report from tap [{}]: {}", tap.getUuid(), report);
+        nzyme.getTablesService().tcp().handleProbesReport(tap.getUuid(), DateTime.now(), report);
 
         return Response.status(Response.Status.CREATED).build();
     }
@@ -180,6 +200,22 @@ public class TablesResource {
     }
 
     @POST
+    @Path("/vpn/tunnels")
+    public Response vpnTunnels(@Context SecurityContext sc, VpnTunnelsReport report) {
+        AuthenticatedTap tap = ((AuthenticatedTap) sc.getUserPrincipal());
+
+        if (!nzyme.getSubsystems().isEnabled(Subsystem.ETHERNET, tap.getOrganizationId(), tap.getTenantId())) {
+            LOG.debug("Rejecting VPN tunnels report from tap [{}]: Subsystem is disabled.", tap.getUuid());
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        LOG.debug("Received VPN tunnels report from tap [{}]: {}", tap.getUuid(), report);
+        nzyme.getTablesService().vpn().handleReport(tap.getUuid(), DateTime.now(), report);
+
+        return Response.status(Response.Status.CREATED).build();
+    }
+
+    @POST
     @Path("/uav/uavs")
     public Response uavUavs(@Context SecurityContext sc, UavsReport report) {
         AuthenticatedTap tap = ((AuthenticatedTap) sc.getUserPrincipal());
@@ -223,6 +259,38 @@ public class TablesResource {
 
         LOG.debug("Received ARP packets report from tap [{}]: {}", tap.getUuid(), report);
         nzyme.getTablesService().arp().handleReport(tap.getUuid(), DateTime.now(), report);
+
+        return Response.status(Response.Status.CREATED).build();
+    }
+
+    @POST
+    @Path("/nameres/responses")
+    public Response nameResolutionResponses(@Context SecurityContext sc, NameResolutionResponsesReport report) {
+        AuthenticatedTap tap = ((AuthenticatedTap) sc.getUserPrincipal());
+
+        if (!nzyme.getSubsystems().isEnabled(Subsystem.ETHERNET, tap.getOrganizationId(), tap.getTenantId())) {
+            LOG.debug("Rejecting name resolution responses report from tap [{}]: Subsystem is disabled.", tap.getUuid());
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        LOG.debug("Received name resolution responses report from tap [{}]: {}", tap.getUuid(), report);
+        nzyme.getTablesService().nameres().handleReport(tap.getUuid(), DateTime.now(), report);
+
+        return Response.status(Response.Status.CREATED).build();
+    }
+
+    @POST
+    @Path("/icmp/packets")
+    public Response icmpPackets(@Context SecurityContext sc, IcmpReport report) {
+        AuthenticatedTap tap = ((AuthenticatedTap) sc.getUserPrincipal());
+
+        if (!nzyme.getSubsystems().isEnabled(Subsystem.ETHERNET, tap.getOrganizationId(), tap.getTenantId())) {
+            LOG.debug("Rejecting ICMP report from tap [{}]: Subsystem is disabled.", tap.getUuid());
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        LOG.debug("Received ICMP report from tap [{}]: {}", tap.getUuid(), report);
+        nzyme.getTablesService().icmp().handleReport(tap.getUuid(), DateTime.now(), report);
 
         return Response.status(Response.Status.CREATED).build();
     }

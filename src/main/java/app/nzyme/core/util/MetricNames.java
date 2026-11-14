@@ -17,6 +17,17 @@
 
 package app.nzyme.core.util;
 
+import app.nzyme.core.database.maintenance.DatabaseMaintenance;
+import app.nzyme.core.ethernet.beacons.BeaconDetector;
+import app.nzyme.core.ethernet.recon.ReconDetector;
+import app.nzyme.core.ethernet.spoofing.ArpSpoofingDetector;
+import app.nzyme.core.ethernet.spoofing.DhcpSpoofingDetector;
+import app.nzyme.core.ethernet.spoofing.DnsSpoofingDetector;
+import app.nzyme.core.ethernet.dns.tunnels.DnsTunnelDetector;
+import app.nzyme.core.assets.identity.DuplicateMacDetector;
+import app.nzyme.core.assets.identity.IdentityChangeDetector;
+import app.nzyme.core.assets.identity.AssetSuccessorDetector;
+import app.nzyme.core.ethernet.spoofing.NameResolutionSpoofingDetector;
 import app.nzyme.core.bluetooth.sig.BluetoothSigService;
 import app.nzyme.core.context.ContextService;
 import app.nzyme.core.crypto.Crypto;
@@ -74,15 +85,17 @@ public class MetricNames {
 
     public static final String ARP_TOTAL_REPORT_PROCESSING_TIMER = name(ARPTable.class, "total-report-processing-timing");
     public static final String ARP_ASSET_REGISTRATION_PROCESSING_TIMER = name(ARPTable.class, "asset-registration-processing-timing");
+    public static final String NAMERES_TOTAL_REPORT_PROCESSING_TIMER = name(NameResolutionTable.class, "total-report-processing-timing");
+    public static final String ICMP_TOTAL_REPORT_PROCESSING_TIMER = name(ICMPTable.class, "total-report-processing-timing");
 
     public static final String DNS_TOTAL_REPORT_PROCESSING_TIMER = name(DNSTable.class, "total-report-processing-timing");
     public static final String DNS_STATISTICS_REPORT_PROCESSING_TIMER = name(DNSTable.class, "statistics-report-processing-timing");
     public static final String DNS_PAIRS_REPORT_PROCESSING_TIMER = name(DNSTable.class, "pairs-report-processing-timing");
     public static final String DNS_LOG_REPORT_PROCESSING_TIMER = name(DNSTable.class, "log-report-processing-timing");
-    public static final String DNS_ENTROPY_REPORT_PROCESSING_TIMER = name(DNSTable.class, "entropy-report-processing-timing");
 
     public static final String TCP_TOTAL_REPORT_PROCESSING_TIMER = name(TCPTable.class, "total-report-processing-timing");
     public static final String TCP_SESSIONS_REPORT_PROCESSING_TIMER = name(TCPTable.class, "sessions-report-processing-timing");
+    public static final String TCP_PROBES_REPORT_PROCESSING_TIMER = name(TCPTable.class, "probes-report-processing-timing");
     public static final String TCP_SESSION_DISCOVERY_QUERY_TIMER = name(TCPTable.class, "session-discovery-query-timing");
     public static final String TCP_ASSET_REGISTRATION_PROCESSING_TIMER = name(TCPTable.class, "asset-registration-processing-timing");
 
@@ -92,6 +105,7 @@ public class MetricNames {
     public static final String UDP_ASSET_REGISTRATION_PROCESSING_TIMER = name(UDPTable.class, "asset-registration-processing-timing");
 
     public static final String SOCKS_TOTAL_REPORT_PROCESSING_TIMER = name(SOCKSTable.class, "total-report-processing-timing");
+    public static final String VPN_TOTAL_REPORT_PROCESSING_TIMER = name(VPNTable.class, "total-report-processing-timing");
     public static final String SSH_TOTAL_REPORT_PROCESSING_TIMER = name(SSHTable.class, "total-report-processing-timing");
     public static final String TLS_TOTAL_REPORT_PROCESSING_TIMER = name(TLSTable.class, "total-report-processing-timing");
     public static final String DHCP_TOTAL_REPORT_PROCESSING_TIMER = name(DHCPTable.class, "total-report-processing-timing");
@@ -108,6 +122,23 @@ public class MetricNames {
     public static final String PORTAL_INTEGRITY_URL_REPORT_PROCESSING_TIMER = name(PortalIntegrityTable.class, "url-report-processing-timing");
 
     public static final String UAV_TOTAL_REPORT_PROCESSING_TIMER = name(UAVTable.class, "total-report-processing-timing");
+
+    public static final String DATABASE_STATISTICS_COLLECTION_TIMER = name(DatabaseMaintenance.class, "statistics-collection-timing");
+    public static final String DATABASE_USAGE_CALCULATION_TIMER = name(DatabaseMaintenance.class, "usage-calculation-timing");
+
+    public static final String BEACON_DETECTION_RUN_TIMER = name(BeaconDetector.class, "detection-run-timing");
+    public static final String BEACON_CANDIDATE_DISCOVERY_TIMER = name(BeaconDetector.class, "candidate-discovery-timing");
+
+    public static final String RECON_DETECTION_RUN_TIMER = name(ReconDetector.class, "detection-run-timing");
+    public static final String RECON_CANDIDATE_DISCOVERY_TIMER = name(ReconDetector.class, "candidate-discovery-timing");
+    public static final String SPOOFING_ARP_DETECTION_RUN_TIMER = name(ArpSpoofingDetector.class, "detection-run-timing");
+    public static final String SPOOFING_DHCP_DETECTION_RUN_TIMER = name(DhcpSpoofingDetector.class, "detection-run-timing");
+    public static final String SPOOFING_NAMERES_DETECTION_RUN_TIMER = name(NameResolutionSpoofingDetector.class, "detection-run-timing");
+    public static final String SPOOFING_DNS_DETECTION_RUN_TIMER = name(DnsSpoofingDetector.class, "detection-run-timing");
+    public static final String DNS_TUNNEL_DETECTION_RUN_TIMER = name(DnsTunnelDetector.class, "detection-run-timing");
+    public static final String IDENTITY_DUPLICATE_MAC_DETECTION_RUN_TIMER = name(DuplicateMacDetector.class, "detection-run-timing");
+    public static final String IDENTITY_CHANGE_DETECTION_RUN_TIMER = name(IdentityChangeDetector.class, "detection-run-timing");
+    public static final String IDENTITY_SUCCESSOR_DETECTION_RUN_TIMER = name(AssetSuccessorDetector.class, "detection-run-timing");
     public static final String UAV_CONNECT_TYPE_LOOKUP_TIMING = name(Uav.class, "connect-type-lookup-timing");
 
     public static final String MONITOR_EXECUTION_TIMER_BASE = name(MonitorExecutionTaskHandler.class, "execution-timer-");
