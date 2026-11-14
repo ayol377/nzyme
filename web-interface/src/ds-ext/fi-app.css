@@ -738,6 +738,9 @@ span.fi-none { background-color: rgba(255, 255, 255, 0.16); }
   gap: var(--fi-space-3);
   flex-wrap: wrap;
   margin-bottom: var(--fi-space-4);
+  /* It wraps instead of scrolling. .fi-tabs-nav's overflow-x: auto would also clip vertically and hide the
+     section dropdown menus inside the bar. */
+  overflow: visible;
 }
 .right-half { width: 50%; }
 .designation { font-weight: 600; color: var(--fi-text); }
