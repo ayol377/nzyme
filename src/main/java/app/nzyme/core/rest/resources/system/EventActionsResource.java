@@ -8,6 +8,7 @@ import app.nzyme.core.events.actions.EventActionUtilities;
 import app.nzyme.core.events.actions.email.EmailActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogActionConfiguration;
 import app.nzyme.core.events.actions.sentinelone.SentinelOneActionConfiguration;
+import app.nzyme.core.events.actions.sentinelone.SentinelOneUamActionConfiguration;
 import app.nzyme.core.events.actions.telegram.TelegramActionConfiguration;
 import app.nzyme.core.events.actions.webhook.WebhookActionConfiguration;
 import app.nzyme.core.events.db.EventActionEntry;
@@ -680,6 +681,126 @@ public class EventActionsResource extends UserAuthenticatedResource {
         );
 
         return Response.ok().build();
+    }
+
+    @POST
+    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+    @Path("/sentinelone-uam")
+    @Operation(operationId = "createSentinelOneUamEventAction", summary = "Create a SentinelOne Unified Alerts event action",
+            description = "Creates an action that raises each detection as an alert in SentinelOne Unified Alert "
+                    + "Management through the UAM Ingest API, as an OCSF S1 Security Alert attributed to nzyme. The "
+                    + "ingest URL must be an HTTPS SentinelOne host such as https://ingest.ap1.sentinelone.net, the "
+                    + "token a console API token (ideally a service user's) and the scope an account ID, optionally "
+                    + "followed by a site ID and a group ID, separated by colons. The token is encrypted with the "
+                    + "cluster key before it is stored. System events are not sent. Organization administrators can "
+                    + "only create actions in their own organization. Requires organization administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Event action created.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "The ingest URL is not an HTTPS SentinelOne host, or the scope is not accountId[:siteId[:groupId]].", content = @Content)
+    @ApiResponse(responseCode = "403", description = "The requested organization is not administered by the calling user.", content = @Content)
+    @ApiResponse(responseCode = "500", description = "The API token could not be encrypted or the action configuration could not be serialized.", content = @Content)
+    public Response createSentinelOneUamAction(@Parameter(hidden = true) @Context SecurityContext sc,
+                                               @RequestBody(description = "Name, description, ingest URL, API token, scope and owning organization of the action.", required = true, content = @Content(mediaType = "application/json"))
+                                               @Valid CreateSentinelOneUamEventActionRequest req) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        // Check permissions.
+        if (!authenticatedUser.isSuperAdministrator()) {
+            if (req.organizationId() == null || !req.organizationId().equals(authenticatedUser.getOrganizationId())) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        }
+
+        Optional<String> ingestUrl = SentinelOneActionConfiguration.normalizeIngestUrl(req.ingestUrl());
+        Optional<String> scope = SentinelOneUamActionConfiguration.normalizeScope(req.scope());
+        if (ingestUrl.isEmpty() || scope.isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Optional<String> config = sentinelOneUamConfiguration(ingestUrl.get(), req.apiToken(), scope.get());
+        if (config.isEmpty()) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        ((EventEngineImpl) nzyme.getEventEngine()).createEventAction(
+                req.organizationId(),
+                EventActionType.SENTINELONE_UAM,
+                req.name(),
+                req.description(),
+                config.get()
+        );
+
+        return Response.ok().build();
+    }
+
+    @PUT
+    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
+    @Path("/sentinelone-uam/{actionId}")
+    @Operation(operationId = "updateSentinelOneUamEventAction", summary = "Update a SentinelOne Unified Alerts event action",
+            description = "Replaces the name, description and configuration of the action. The API token must be "
+                    + "sent again and is re-encrypted. The owning organization cannot be changed. Requires "
+                    + "organization administrator permissions.")
+    @ApiResponse(responseCode = "200", description = "Event action updated.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "The ingest URL is not an HTTPS SentinelOne host, or the scope is not accountId[:siteId[:groupId]].", content = @Content)
+    @ApiResponse(responseCode = "403", description = "The event action belongs to another organization.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Event action not found.", content = @Content)
+    @ApiResponse(responseCode = "500", description = "The API token could not be encrypted or the action configuration could not be serialized.", content = @Content)
+    public Response updateSentinelOneUamAction(@Parameter(hidden = true) @Context SecurityContext sc,
+                                               @RequestBody(description = "New name, description, ingest URL, API token and scope of the action.", required = true, content = @Content(mediaType = "application/json"))
+                                               @Valid UpdateSentinelOneUamEventActionRequest req,
+                                               @Parameter(description = "Event action UUID.") @PathParam("actionId") UUID actionId) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        // Find action.
+        Optional<EventActionEntry> action = ((EventEngineImpl) nzyme.getEventEngine()).findEventAction(actionId);
+
+        if (action.isEmpty()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        // Check permissions.
+        if (!authenticatedUser.isSuperAdministrator()) {
+            if (!action.get().organizationId().equals(authenticatedUser.getOrganizationId())) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        }
+
+        Optional<String> ingestUrl = SentinelOneActionConfiguration.normalizeIngestUrl(req.ingestUrl());
+        Optional<String> scope = SentinelOneUamActionConfiguration.normalizeScope(req.scope());
+        if (ingestUrl.isEmpty() || scope.isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Optional<String> config = sentinelOneUamConfiguration(ingestUrl.get(), req.apiToken(), scope.get());
+        if (config.isEmpty()) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
+        }
+
+        ((EventEngineImpl) nzyme.getEventEngine()).updateAction(
+                action.get().uuid(),
+                req.name(),
+                req.description(),
+                config.get()
+        );
+
+        return Response.ok().build();
+    }
+
+    /** Serialized configuration with the API token encrypted, or empty if encryption or serialization failed. */
+    private Optional<String> sentinelOneUamConfiguration(String ingestUrl, String apiToken, String scope) {
+        try {
+            String encryptedToken = BaseEncoding.base64()
+                    .encode(nzyme.getCrypto().encryptWithClusterKey(apiToken.trim().getBytes()));
+
+            return Optional.of(om.writeValueAsString(
+                    SentinelOneUamActionConfiguration.create(ingestUrl, encryptedToken, scope)
+            ));
+        } catch (Crypto.CryptoOperationException e) {
+            LOG.error("Could not encrypt SentinelOne API token.", e);
+            return Optional.empty();
+        } catch (JacksonException e) {
+            LOG.error("Could not create action configuration.", e);
+            return Optional.empty();
+        }
     }
 
     /** Serialized configuration with the write key encrypted, or empty if encryption or serialization failed. */

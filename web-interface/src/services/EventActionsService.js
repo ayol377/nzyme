@@ -165,6 +165,27 @@ class EventActionsService {
     }, successCallback);
   }
 
+  createSentinelOneUamAction(organizationId, name, description, ingestUrl, apiToken, scope, successCallback) {
+    RESTClient.post("/system/events/actions/sentinelone-uam", {
+      "organization_id": organizationId,
+      "name": name,
+      "description": description,
+      "ingest_url": ingestUrl,
+      "api_token": apiToken,
+      "scope": scope
+    }, successCallback);
+  }
+
+  updateSentinelOneUamAction(actionId, name, description, ingestUrl, apiToken, scope, successCallback) {
+    RESTClient.put("/system/events/actions/sentinelone-uam/" + actionId, {
+      "name": name,
+      "description": description,
+      "ingest_url": ingestUrl,
+      "api_token": apiToken,
+      "scope": scope
+    }, successCallback);
+  }
+
   createSyslogAction(organizationId, name, description, protocol, syslogHostname, host, port, successCallback) {
     RESTClient.post("/system/events/actions/syslog", {
       "organization_id": organizationId,

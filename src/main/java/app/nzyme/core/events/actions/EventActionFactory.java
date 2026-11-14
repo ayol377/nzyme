@@ -6,6 +6,8 @@ import app.nzyme.core.events.actions.email.EmailActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogAction;
 import app.nzyme.core.events.actions.sentinelone.SentinelOneAction;
 import app.nzyme.core.events.actions.sentinelone.SentinelOneActionConfiguration;
+import app.nzyme.core.events.actions.sentinelone.SentinelOneUamAction;
+import app.nzyme.core.events.actions.sentinelone.SentinelOneUamActionConfiguration;
 import app.nzyme.core.events.actions.telegram.TelegramAction;
 import app.nzyme.core.events.actions.telegram.TelegramActionConfiguration;
 import app.nzyme.core.events.actions.syslog.SyslogActionConfiguration;
@@ -31,6 +33,8 @@ public class EventActionFactory {
                 return new TelegramAction(nzyme, om.readValue(ea.configuration(), TelegramActionConfiguration.class));
             case "SENTINELONE":
                 return new SentinelOneAction(nzyme, om.readValue(ea.configuration(), SentinelOneActionConfiguration.class));
+            case "SENTINELONE_UAM":
+                return new SentinelOneUamAction(nzyme, om.readValue(ea.configuration(), SentinelOneUamActionConfiguration.class));
             default:
                 throw new NoSuchActionTypeException();
         }

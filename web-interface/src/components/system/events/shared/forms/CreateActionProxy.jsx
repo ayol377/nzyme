@@ -4,6 +4,7 @@ import CreateWebhookAction from "./webhook/CreateWebhookAction";
 import CreateSyslogAction from "./syslog/CreateSyslogAction";
 import CreateTelegramAction from "./telegram/CreateTelegramAction";
 import CreateSentinelOneAction from "./sentinelone/CreateSentinelOneAction";
+import CreateSentinelOneUamAction from "./sentinelone/CreateSentinelOneUamAction";
 
 function CreateActionProxy(props) {
 
@@ -26,6 +27,8 @@ function CreateActionProxy(props) {
       return <CreateTelegramAction setComplete={setComplete} organizationId={organizationId} />
     case "sentinelone":
       return <CreateSentinelOneAction setComplete={setComplete} organizationId={organizationId} />
+    case "sentinelone-uam":
+      return <CreateSentinelOneUamAction setComplete={setComplete} organizationId={organizationId} />
     default:
       return "TYPE NOT IMPLEMENTED."
   }

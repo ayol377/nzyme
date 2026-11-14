@@ -17,6 +17,7 @@ function CreateActionSelect(props) {
           <option value="syslog">Send Syslog Message</option>
           <option value="telegram">Send Telegram Message</option>
           <option value="sentinelone">Send to SentinelOne Data Lake</option>
+          <option value="sentinelone-uam">Raise in SentinelOne Unified Alerts</option>
         </select>
       </React.Fragment>
   )

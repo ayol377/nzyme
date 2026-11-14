@@ -4,6 +4,7 @@ import WebhookActionDetails from "./webhook/WebhookActionDetails";
 import SyslogActionDetails from "./syslog/SyslogActionDetails";
 import TelegramActionDetails from "./telegram/TelegramActionDetails";
 import SentinelOneActionDetails from "./sentinelone/SentinelOneActionDetails";
+import SentinelOneUamActionDetails from "./sentinelone/SentinelOneUamActionDetails";
 
 function ActionDetailsProxy(props) {
 
@@ -20,6 +21,8 @@ function ActionDetailsProxy(props) {
       return <TelegramActionDetails action={action} />
     case "SENTINELONE":
       return <SentinelOneActionDetails action={action} />
+    case "SENTINELONE_UAM":
+      return <SentinelOneUamActionDetails action={action} />
     default:
       return <span>Not supported: {action.action_type}</span>;
   }

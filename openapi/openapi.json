@@ -34189,6 +34189,112 @@
         "tags" : [ "Event Actions" ]
       }
     },
+    "/api/system/events/actions/sentinelone-uam" : {
+      "post" : {
+        "description" : "Creates an action that raises each detection as an alert in SentinelOne Unified Alert Management through the UAM Ingest API, as an OCSF S1 Security Alert attributed to nzyme. The ingest URL must be an HTTPS SentinelOne host such as https://ingest.ap1.sentinelone.net, the token a console API token (ideally a service user's) and the scope an account ID, optionally followed by a site ID and a group ID, separated by colons. The token is encrypted with the cluster key before it is stored. System events are not sent. Organization administrators can only create actions in their own organization. Requires organization administrator permissions.",
+        "operationId" : "createSentinelOneUamEventAction",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSentinelOneUamEventActionRequest"
+              }
+            }
+          },
+          "description" : "Name, description, ingest URL, API token, scope and owning organization of the action.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Event action created."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The ingest URL is not an HTTPS SentinelOne host, or the scope is not accountId[:siteId[:groupId]]."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The requested organization is not administered by the calling user."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The API token could not be encrypted or the action configuration could not be serialized."
+          }
+        },
+        "summary" : "Create a SentinelOne Unified Alerts event action",
+        "tags" : [ "Event Actions" ]
+      }
+    },
+    "/api/system/events/actions/sentinelone-uam/{actionId}" : {
+      "put" : {
+        "description" : "Replaces the name, description and configuration of the action. The API token must be sent again and is re-encrypted. The owning organization cannot be changed. Requires organization administrator permissions.",
+        "operationId" : "updateSentinelOneUamEventAction",
+        "parameters" : [ {
+          "description" : "Event action UUID.",
+          "in" : "path",
+          "name" : "actionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateSentinelOneUamEventActionRequest"
+              }
+            }
+          },
+          "description" : "New name, description, ingest URL, API token and scope of the action.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Event action updated."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The ingest URL is not an HTTPS SentinelOne host, or the scope is not accountId[:siteId[:groupId]]."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The event action belongs to another organization."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Event action not found."
+          },
+          "500" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "The API token could not be encrypted or the action configuration could not be serialized."
+          }
+        },
+        "summary" : "Update a SentinelOne Unified Alerts event action",
+        "tags" : [ "Event Actions" ]
+      }
+    },
     "/api/system/events/actions/sentinelone/{actionId}" : {
       "put" : {
         "description" : "Replaces the name, description and configuration of the action. The write key must be sent again and is re-encrypted. The owning organization cannot be changed. Requires organization administrator permissions.",
@@ -40683,6 +40789,36 @@
             "writeOnly" : true
           },
           "write_key" : {
+            "type" : "string",
+            "writeOnly" : true
+          }
+        }
+      },
+      "CreateSentinelOneUamEventActionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "api_token" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "description" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "ingest_url" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "name" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "organization_id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "writeOnly" : true
+          },
+          "scope" : {
             "type" : "string",
             "writeOnly" : true
           }
@@ -52089,6 +52225,31 @@
             "writeOnly" : true
           },
           "write_key" : {
+            "type" : "string",
+            "writeOnly" : true
+          }
+        }
+      },
+      "UpdateSentinelOneUamEventActionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "api_token" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "description" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "ingest_url" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "name" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "scope" : {
             "type" : "string",
             "writeOnly" : true
           }

@@ -6,7 +6,8 @@ public enum EventActionType {
     WEBHOOK("Webhook"),
     SYSLOG("Syslog"),
     TELEGRAM("Telegram"),
-    SENTINELONE("SentinelOne Data Lake");
+    SENTINELONE("SentinelOne Data Lake"),
+    SENTINELONE_UAM("SentinelOne Unified Alerts");
 
     private final String humanReadable;
 
