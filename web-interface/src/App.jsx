@@ -6,7 +6,6 @@ import {
   Route
 } from 'react-router-dom'
 
-import NavigationBar from './components/layout/NavigationBar'
 import ScrollToTop from './components/layout/ScrollToTop'
 import BriefingPage from './components/briefing/BriefingPage'
 import NotConnectedPage from './components/misc/NotConnectedPage'
@@ -20,7 +19,7 @@ import Footer from './components/layout/Footer'
 import LoginPage from './components/system/authentication/LoginPage'
 import Store from './util/Store'
 import PingService from './services/PingService'
-import Sidebar from './components/layout/Sidebar'
+import IqShell from './iq/IqShell'
 import VersionPage from './components/system/VersionPage'
 import TapsPage from './components/system/taps/TapsPage'
 import TapDetailsPage from './components/system/taps/details/TapDetailsPage'
@@ -279,10 +278,6 @@ const isAuthenticated = function() {
   return Store.get("sessionid") !== undefined;
 }
 
-const isSidebarCollapsed = function() {
-  return Store.get("sidebar_collapsed") === undefined ? false : Store.get("sidebar_collapsed");
-}
-
 const isNarrowMode = function() {
   return Store.get("narrow_mode") === undefined ? false : Store.get("narrow_mode");
 }
@@ -298,7 +293,6 @@ function App() {
   const [apiConnected, setApiConnected] = useState(true);
   const [authenticated, setAuthenticated] = useState(isAuthenticated());
   const [narrowModeEnabled, setNarrowModeEnabled] = useState(isNarrowMode());
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(isSidebarCollapsed());
   const [mfaRequired, setMfaRequired] = useState(true);
   const [mfaSetup, setMfaSetup] = useState(false);
   const [mfaEntryExpiresAt, setMfaEntryExpiresAt] = useState(null);
@@ -377,10 +371,6 @@ function App() {
       setFullyLoaded(true);
     });
   }, [revision]);
-
-  useEffect(() => {
-    Store.set("sidebar_collapsed", sidebarCollapsed);
-  }, [sidebarCollapsed]);
 
   useEffect(() => {
     Store.set("narrow_mode", narrowModeEnabled);
@@ -524,22 +514,15 @@ function App() {
           <Router>
             <ScrollToTop />
 
-            <div className="fi-scene fi-shell">
               <AppContext.Provider value={{logout: logout, setRevision: setRevision}}>
                 <UserContext.Provider value={userInformation}>
                   <TapContext.Provider value={{set: setSelectedTaps, taps: selectedTaps, selectorEnabled: tapSelectorEnabled, setSelectorEnabled: setTapSelectorEnabled}}>
                     <AlertContext.Provider value={alertInformation}>
-                      <Sidebar branding={branding}
-                               collapsed={sidebarCollapsed}
-                               setCollapsed={setSidebarCollapsed} />
-
-                      <div className="fi-main">
-                        <Toast />
-                        <NavigationBar narrowModeEnabled={narrowModeEnabled}
-                                       setNarrowModeEnabled={setNarrowModeEnabled}
-                                       onLogout={onLogout} />
-
-                        <div className="fi-content">
+                      <Toast />
+                      <IqShell branding={branding}
+                               narrowModeEnabled={narrowModeEnabled}
+                               setNarrowModeEnabled={setNarrowModeEnabled}
+                               onLogout={onLogout}>
                           <div className="fi-page" data-narrow={narrowModeEnabled ? "true" : undefined}>
                             <Routes>
                               <Route path={ApiRoutes.DASHBOARD} element={<BriefingPage type="MAIN" />}/>
@@ -882,13 +865,11 @@ function App() {
 
                             <Footer />
                           </div>
-                        </div>
-                      </div>
+                      </IqShell>
                     </AlertContext.Provider>
                   </TapContext.Provider>
                 </UserContext.Provider>
               </AppContext.Provider>
-            </div>
           </Router>
       )
     }

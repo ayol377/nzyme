@@ -9,6 +9,11 @@ export default function ScrollToTop() {
   const {pathname} = useLocation();
 
   useEffect(() => {
+    // The shell's content scrolls in its own canvas, not the window.
+    const main = document.getElementById('main');
+    if (main) {
+      main.scrollTo(0, 0);
+    }
     window.scrollTo(0, 0);
   }, [pathname]);
 
