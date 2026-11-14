@@ -766,30 +766,6 @@ span.fi-none { background-color: rgba(255, 255, 255, 0.16); }
 
 .fi-tm-side { display: flex; flex-direction: column; gap: var(--fi-space-5); }
 
-.fi-tm-offmap {
-  border-top: 1px solid var(--fi-line);
-  padding-top: var(--fi-space-3);
-  font-size: var(--fi-text-2xs);
-  color: var(--fi-text-faint);
-}
-.fi-tm-offmap-title { display: block; color: var(--fi-text-dim); margin-bottom: 4px; }
-.fi-tm-offmap p { margin: 0 0 var(--fi-space-2); }
-.fi-tm-offmap-row { display: flex; justify-content: space-between; gap: var(--fi-space-3); padding: 2px 0; }
-.fi-tm-offmap-value { font-family: var(--fi-font-mono); color: var(--fi-text-dim); }
-
-/* Dots added on top of the base map for territories its rasterisation
-   drops. Same box and viewBox as the map's own layers, so they land on the
-   same lattice. */
-.fi-tm-map { position: relative; }
-.fi-tm-map-added {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.fi-tm-map-added circle { pointer-events: auto; }
-
 /* Weather glyph in the locations table: the icon carries the condition, the
    colour carries severity, so it needs a little room from the label. */
 .fi-weather-icon { margin-right: 7px; width: 15px; text-align: center; }
@@ -820,75 +796,6 @@ span.fi-none { background-color: rgba(255, 255, 255, 0.16); }
 .fi-monitored-network .fi-chip {
   margin-top: var(--fi-space-2);
 }
-
-/* Traffic map hover.
-
-   The map draws a rasterised field of dots, not one shape per country, so
-   there is nothing under the cursor to hover. An invisible layer of hit
-   targets sits on the same lattice and supplies it. */
-.fi-tm-map-hit {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.fi-tm-map-hit circle { cursor: default; }
-
-.fi-tm-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: fi-tm-ring-in 180ms ease-out;
-  opacity: 0.9;
-}
-
-@keyframes fi-tm-ring-in {
-  from { transform: scale(0.55); opacity: 0; }
-  to { transform: scale(1); opacity: 0.9; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fi-tm-ring { animation: none; }
-}
-
-.fi-tm-tip {
-  position: absolute;
-  transform: translate(-50%, calc(-100% - 18px));
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 7px 11px;
-  border-radius: var(--fi-radius);
-  background: var(--fi-panel-solid);
-  border: 1px solid var(--fi-glass-edge);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  white-space: nowrap;
-  z-index: 3;
-}
-
-.fi-tm-tip-name { font-size: var(--fi-text-sm); color: var(--fi-text); }
-.fi-tm-tip-city { font-size: var(--fi-text-2xs); color: var(--fi-text-faint); }
-
-.fi-tm-tip-value {
-  font-family: var(--fi-font-num);
-  font-weight: var(--fi-num-weight);
-  letter-spacing: var(--fi-num-tracking);
-  font-size: var(--fi-text-num);
-  line-height: 1.2;
-}
-
-.fi-tm-tip-meta { font-size: var(--fi-text-2xs); color: var(--fi-text-dim); }
-
-/* Second dot-map layer, stacked over the first so a destination can carry a
-   hue for direction while the landmass is only drawn once. */
-.fi-tm-map-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.fi-tm-map-layer .fi-mapstage { width: 100%; }
 
 /* Both directions are shown on ranked rows; whichever moved more is
    brightened. The quiet one stays legible rather than disappearing, because

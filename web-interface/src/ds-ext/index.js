@@ -12,7 +12,7 @@
 export {
   Stage, Panel, Stat, TinyBadge, StatusLabel, Button, FilterBar, PillTabs,
   RankTable, BucketLegend, Roster, ArcGauge, MicroBars, TrendChart, MapFlag,
-  MapMarker, BlockGrid, TimelineScrubber, WorldDotMap, Icon, LineLegend
+  MapMarker, BlockGrid, TimelineScrubber, Icon, LineLegend
 } from '../ds/components/index.js'
 
 // Application layer.

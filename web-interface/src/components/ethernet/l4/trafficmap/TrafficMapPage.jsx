@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { Suspense, useContext, useEffect, useState } from 'react'
 import numeral from 'numeral'
 
 import TrafficMapService from '../../../../services/ethernet/TrafficMapService'
@@ -11,37 +11,14 @@ import CardTitleWithControls from '../../../shared/CardTitleWithControls'
 import ApiRoutes from '../../../../util/ApiRoutes'
 import LoadingSpinner from '../../../misc/LoadingSpinner'
 import { countryName } from '../../../../util/CountryNames'
-import { countryCentroid } from '../../../../util/CountryCentroids'
-import { hasLandNear } from './landPresence'
-import { projectToCell, projectToMapPercent, CELL_SIZE } from './projection'
+import { trafficGlobe } from '../../../shared/maps/trafficGlobe'
 import {
-  WorldDotMap, BucketLegend, Stat, Alert, Table, Th, Td, EmptyState
+  Stat, Alert, Table, Th, Td, EmptyState
 } from '../../../../ds-ext'
 
 const trafficMapService = new TrafficMapService()
 
-/* Grid the dot map is drawn on. One SVG circle is rendered per land cell,
-   twice over, so this trades detail against node count — and no realistic
-   grid resolves a territory the size of the Maldives. Those get a marker
-   instead. */
-const MAP_COLS = 150
-const MAP_ROWS = 75
-
-/* Two ramps, because a destination has two things worth knowing at once.
- *
- * Hue carries which way the bytes went. Most traffic is inbound — a browser
- * asks for a page and receives it — so inbound is the cool, quiet family and
- * the map is mostly blue when nothing unusual is happening. Outbound-dominant
- * destinations take the warm family: sending far more than you receive is the
- * shape exfiltration has, and it should be the thing that catches the eye.
- *
- * Intensity within each ramp still carries volume, so a large ordinary
- * download does not look like an incident. */
-const RAMP_IN = ['#3f5570', '#48708f', '#5490b0', '#63b0cf', '#7fd2ec']
-const RAMP_OUT = ['#7a6a5e', '#a58a76', '#e2af85', '#f0a95c', '#e8483b']
-
-/* Kept for the pinned-dot fallback and anything that needs one scale. */
-const RAMP = RAMP_OUT
+const ConnectionGlobe = React.lazy(() => import('../../../shared/maps/ConnectionGlobe'))
 
 function bytes (n) {
   return numeral(n).format('0.0 b')
@@ -69,14 +46,6 @@ function DirectionCells ({ row }) {
   )
 }
 
-/** Volume drives dot intensity. Bytes span orders of magnitude, so the
- *  scale is logarithmic — otherwise one large destination flattens
- *  everything else to nothing. */
-function strengthFor (value, max) {
-  if (!max || value <= 0) return 0
-  return Math.min(1, Math.log10(value + 1) / Math.log10(max + 1))
-}
-
 export default function TrafficMapPage () {
   usePageTitle('Traffic Map')
 
@@ -87,7 +56,7 @@ export default function TrafficMapPage () {
 
   const [timeRange, setTimeRange] = useState(Presets.RELATIVE_HOURS_24)
   const [trafficMap, setTrafficMap] = useState(null)
-  const [hovered, setHovered] = useState(null)
+  const [selected, setSelected] = useState(null)
 
   useEffect(() => {
     enableTapSelector(tapContext)
@@ -116,67 +85,7 @@ export default function TrafficMapPage () {
       )
     }
 
-    const maxBytes = countries[0].bytes
-
-    /* The GeoIP database nzyme ships carries no coordinates, so the API
-       returns a country code and nothing to plot it with. Fall back to the
-       country's centroid, and keep whatever the lookup did return in case a
-       future database supplies real positions. */
-    const located = countries
-      .map((c) => {
-        const centroid = countryCentroid(c.country_code)
-
-        return {
-          ...c,
-          longitude: c.longitude == null ? (centroid ? centroid[0] : null) : c.longitude,
-          latitude: c.latitude == null ? (centroid ? centroid[1] : null) : c.latitude
-        }
-      })
-      .filter((c) => c.longitude != null && c.latitude != null)
-
-    /* The base map is built from Natural Earth's 110m land layer, which has
-       no geometry at all for very small territories — the Maldives is simply
-       absent from it. Left alone, such a destination's falloff would light up
-       the nearest coastline instead and hand its traffic to the wrong
-       country, so those are held back and reported on their own. */
-    const mappable = located.filter((c) => hasLandNear(c.longitude, c.latitude))
-
-    /* Too small to survive the rasterisation, so a dot is drawn for them.
-       The projection and the cell lattice are the map's own, so an added dot
-       is indistinguishable from one the map produced itself. */
-    const pinned = located
-      .filter((c) => !hasLandNear(c.longitude, c.latitude))
-      .map((c) => ({ ...c, at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS) }))
-
-    /* Every located country gets an invisible hit target on the map's own
-       lattice. The dots the map draws are a rasterised field rather than one
-       shape per country, so there is nothing under the cursor to hover; this
-       supplies it. */
-    const targets = located
-      .map((c) => ({
-        ...c,
-        at: projectToCell(c.longitude, c.latitude, MAP_COLS, MAP_ROWS),
-        pct: projectToMapPercent(c.longitude, c.latitude, MAP_COLS, MAP_ROWS)
-      }))
-      .filter((c) => c.at && c.pct)
-
-    /* A destination is drawn on the layer matching whichever direction moved
-       more bytes. Ties and rows with no split fall to inbound, which is the
-       ordinary case. */
-    const toHotspot = (c) => ({
-      lon: c.longitude,
-      lat: c.latitude,
-      strength: strengthFor(c.bytes, maxBytes),
-      // Country centroids are coarse, so the falloff is wide enough to read
-      // as a region rather than a point — but not so wide that it spills
-      // across a border and misattributes the traffic.
-      sigma: 4
-    })
-
-    const outboundHeavy = (c) => (c.bytes_out || 0) > (c.bytes_in || 0)
-
-    const hotspotsIn = mappable.filter((c) => !outboundHeavy(c)).map(toHotspot)
-    const hotspotsOut = mappable.filter(outboundHeavy).map(toHotspot)
+    const globe = trafficGlobe({ sites, countries, flows })
 
     return (
       <React.Fragment>
@@ -191,92 +100,14 @@ export default function TrafficMapPage () {
 
                 <div className="fi-row">
                   <div className="fi-col-9">
-                    <div className="fi-tm-map">
-                      {/* Land plus the inbound layer, then the outbound layer
-                          stacked over it with a transparent base so the
-                          landmass is not drawn twice. */}
-                      <WorldDotMap base="#1b2331"
-                                   ramp={RAMP_IN}
-                                   glow="rgba(90, 170, 220, 0.16)"
-                                   hotspots={hotspotsIn}
-                                   cols={MAP_COLS}
-                                   rows={MAP_ROWS} />
-
-                      <div className="fi-tm-map-layer">
-                        <WorldDotMap base="transparent"
-                                     ramp={RAMP_OUT}
-                                     hotspots={hotspotsOut}
-                                     cols={MAP_COLS}
-                                     rows={MAP_ROWS} />
-                      </div>
-
-                      {/* Hit targets and the ring for whichever is hovered. */}
-                      <svg className="fi-tm-map-hit"
-                           viewBox={`0 0 ${MAP_COLS * CELL_SIZE} ${MAP_ROWS * CELL_SIZE}`}
-                           onMouseLeave={() => setHovered(null)}>
-                        {targets.map((c) => (
-                          <g key={c.country_code}>
-                            {hovered && hovered.country_code === c.country_code && (
-                              <circle className="fi-tm-ring"
-                                      cx={c.at.cx}
-                                      cy={c.at.cy}
-                                      r={14}
-                                      fill="none"
-                                      stroke={RAMP[Math.min(RAMP.length - 1,
-                                        Math.floor(strengthFor(c.bytes, maxBytes) * RAMP.length))]}
-                                      strokeWidth={1.5} />
-                            )}
-
-                            <circle cx={c.at.cx}
-                                    cy={c.at.cy}
-                                    r={16}
-                                    fill="transparent"
-                                    onMouseEnter={() => setHovered(c)} />
-                          </g>
-                        ))}
-                      </svg>
-
-                      {hovered && (
-                        <div className="fi-tm-tip"
-                             style={{ left: `${hovered.pct.x}%`, top: `${hovered.pct.y}%` }}>
-                          <span className="fi-tm-tip-name">
-                            {countryName(hovered.country_code)}
-                          </span>
-                          {hovered.city && (
-                            <span className="fi-tm-tip-city">{hovered.city}</span>
-                          )}
-                          <span className="fi-tm-tip-value">{bytes(hovered.bytes)}</span>
-                          <span className="fi-tm-tip-meta">
-                            {bytes(hovered.bytes_out)} out · {bytes(hovered.bytes_in)} in
-                          </span>
-                          <span className="fi-tm-tip-meta">
-                            {numeral(hovered.sessions).format('0,0')} session{hovered.sessions === 1 ? '' : 's'}
-                          </span>
-                        </div>
-                      )}
-
-                      {pinned.some((c) => c.at) && (
-                        <svg className="fi-tm-map-added"
-                             viewBox={`0 0 ${MAP_COLS * CELL_SIZE} ${MAP_ROWS * CELL_SIZE}`}
-                             aria-hidden="true">
-                          {pinned.filter((c) => c.at).map((c) => {
-                            const strength = strengthFor(c.bytes, maxBytes)
-                            const shade = RAMP[Math.min(RAMP.length - 1, Math.floor(strength * RAMP.length))]
-
-                            return (
-                              <circle key={c.country_code}
-                                      cx={c.at.cx}
-                                      cy={c.at.cy}
-                                      r={2.0 + strength * 2.0}
-                                      fill={shade}
-                                      opacity={0.95}>
-                                <title>{`${countryName(c.country_code)} — ${bytes(c.bytes)}`}</title>
-                              </circle>
-                            )
-                          })}
-                        </svg>
-                      )}
-                    </div>
+                    <Suspense fallback={<LoadingSpinner />}>
+                      <ConnectionGlobe origins={globe.origins}
+                                       points={globe.points}
+                                       flows={globe.flows}
+                                       selectedId={selected}
+                                       onSelect={(p) => setSelected(p ? p.id : null)}
+                                       height={520} />
+                    </Suspense>
                   </div>
 
                   <div className="fi-col-3">
@@ -296,15 +127,6 @@ export default function TrafficMapPage () {
                       <Stat label="Countries reached"
                             value={String(totals.country_count)}
                             max={String(totals.site_count) + ' sites'} />
-
-                      <BucketLegend buckets={[
-                        { color: RAMP_IN[4], label: 'Mostly arriving' },
-                        { color: RAMP_OUT[4], label: 'Mostly leaving' }
-                      ]} />
-
-                      <p className="fi-text-faint">
-                        Colour shows which way the bytes went; brightness shows how many.
-                      </p>
 
                     </div>
                   </div>

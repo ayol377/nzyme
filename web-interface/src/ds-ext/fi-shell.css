@@ -699,8 +699,6 @@
   overflow: hidden;
 }
 
-.fi-wall-mapground > .fi-mapstage { width: 100%; }
-.fi-wall-mapground .fi-tm-map-added { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* Stops the map competing with the type sitting on top of it. */
 .fi-wall-mapscrim {
