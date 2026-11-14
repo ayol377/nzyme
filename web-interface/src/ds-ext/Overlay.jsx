@@ -19,10 +19,15 @@ export function useDialog () {
 export function Modal ({ open, onClose, title, size, footer, children }) {
   const dialogRef = useRef(null)
 
+  // Callers usually pass a fresh onClose on every render. Reading it through a ref keeps the effect below tied to
+  // opening and closing only; otherwise each keystroke in a field re-ran it and moved focus back to the dialog.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose })
+
   useEffect(() => {
     if (!open) return undefined
 
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e) => { if (e.key === 'Escape') onCloseRef.current?.() }
     document.addEventListener('keydown', onKey)
 
     const previousOverflow = document.body.style.overflow
@@ -35,7 +40,7 @@ export function Modal ({ open, onClose, title, size, footer, children }) {
       document.body.style.overflow = previousOverflow
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
