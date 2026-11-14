@@ -10,7 +10,7 @@ Nzyme 2.0 — a network defense / monitoring system. Three deployable artifacts 
 | --------------- | --------------- | ---- |
 | `src/`          | Java 25 (Maven) | The **node**: REST API, data processing, PostgreSQL persistence, web-interface serving |
 | `tap/`          | Rust (edition 2024) | The **tap**: captures 802.11 / Bluetooth / ethernet traffic, POSTs aggregated reports to the node |
-| `web-interface/`| React 19 (webpack) | Single-page UI, bundled into the node JAR at build time |
+| `web-interface/`| React 19 (Vite)  | Single-page UI, bundled into the node JAR at build time |
 | `nzyme-util/`   | Rust            | CLI utility: device listing, firmware flash/verify, release verification, Sona config generation |
 
 Node version and tap version are kept in lockstep (`2.0.0-alpha.N-SNAPSHOT` in both `pom.xml` and `tap/Cargo.toml`).
@@ -50,7 +50,7 @@ Building the tap needs `build-essential pkg-config libudev-dev libdbus-1-dev lib
 ```sh
 cd web-interface
 npm install
-npm start        # webpack dev server against a real node
+npm start        # Vite dev server against a real node (port 8080)
 npm run demo     # dev server against the fictional demo dataset, no backend needed
 npm run build    # production bundle into web-interface/build/
 npm run build:demo   # static demo bundle into web-interface/build-demo/
@@ -61,9 +61,24 @@ npm run lintfix
 `build-demo/` expects to be served from the root of a static server with an SPA fallback, so client-side routes
 resolve.
 
+**The build needs IQSOC's UI library**, which is private and not in this repository. `vite.config.js` aliases `@/` to
+its `src/` directory, read from `IQ_UI_PATH` (default `~/Projects/IQSOC/web/ui/src`), and stops with an error naming
+the path when it is missing. Never copy the library's files into this repository: nzyme is public and SSPL, the
+library is not. Its npm dependencies are pinned here, at the library's exact versions, and listed in
+`resolve.dedupe`, so the library's files take React and the rest from this `node_modules`. Bump them together with
+the library.
+
 `mvn package` drives this through `frontend-maven-plugin` (pinned Node/npm versions from `pom.xml` properties), then
-copies `web-interface/build` into the JAR at `web-interface/assets`. The `-Dskip.web.build` flag deactivates the
-`web-interface-build` profile. Note `mvn clean` also deletes `web-interface/node_modules`.
+copies `web-interface/build` into the JAR at `web-interface/assets`, so a machine building the JAR or `.deb` needs
+the IQ library at `IQ_UI_PATH` too. The `-Dskip.web.build` flag deactivates the `web-interface-build` profile. Note
+`mvn clean` also deletes `web-interface/node_modules`.
+
+The node does not serve the built `index.html`. `IndexHtmlGenerator` renders
+`src/main/resources/web-interface/index.html.template` (which injects `window.appConfig`) and links the files that
+`AssetManifest` reads from `build/asset-manifest.json`: a flat map whose values are `/static/js/<file>` and
+`/static/css/<file>`. A small plugin in `vite.config.js` writes that manifest with only the entry module and its CSS;
+the template loads the entry as `<script type="module">`, and the entry loads every other chunk by relative URL.
+Production builds use relative URLs between built files because the node serves them under `<prefix>/assets/`.
 
 ### Running a node
 
@@ -162,41 +177,51 @@ Multi-tenancy is organization → tenant → tap, with per-user permissions; see
 
 ### Web interface
 
-React 19 SPA. Routing is centralized in `src/util/ApiRoutes.js` and mounted in `src/App.js`. Backend calls go through
+React 19 SPA in plain JavaScript, built with Vite (`@vitejs/plugin-react`, `@tailwindcss/vite`). Routing is
+centralized in `src/util/ApiRoutes.js` and mounted in `src/App.jsx` with react-router. Backend calls go through
 `src/util/RESTClient.js` (axios; bearer token from `Store`, base URI from `window.appConfig.nzymeApiUri` injected at
 runtime, not build time). Per-domain API wrappers live in `src/services/*Service.js`; components are grouped by domain
-under `src/components/`. Vendored Leaflet plugins sit in `web-interface/lib/`.
+under `src/components/`. Vendored Leaflet plugins sit in `web-interface/lib/`; they extend the global `L`, so import
+`leaflet` before them. JSX lives in `.jsx` files only; Vite does not parse JSX in `.js`.
 
-**Bootstrap is gone.** The UI is built on **LS · Future Industry**, a dark design system vendored from
-`design-systems/ls-future-industry`. Nothing in the app may reference a Bootstrap class name.
+The console is being moved onto **IQSOC's component library** (the IQ UI: theme, `Shell`, `PageHeader`, `ListTable`,
+`Stats`, chips, `FormDialog`, ...), so it looks and navigates like IQSOC's apps. The library is TypeScript and
+Tailwind; plain JS imports it through Vite as `@/app/...` and `@/components/...`. Its rules are in the library's
+`ui.md`: sharp 4px corners, flat panels one surface step above the page (no borders, shadows, gradients or blur),
+borderless filled fields, a dither wash for selection, no text under 12px, blue only for the current place, links and
+the one primary action. Read it before building new UI.
 
 | Path | What it is |
 | ---- | ---------- |
-| `src/ds/` | The vendored design system: `components/*.js` (compiled from the DS repo's `dist/`) and `tokens/tokens.css`. Treat as read-only — re-vendor rather than edit. |
-| `src/ds-ext/` | Everything the DS does not ship: forms, data tables, overlays, navigation, the Plotly theme. **Import UI primitives from `../ds-ext`, never from `../ds` directly**, so the DS stays replaceable in one place. |
+| `src/iq/iq.css` | The one stylesheet entry. Imports the IQ theme and the legacy layers, in cascade layers. |
+| `src/iq/fi-bridge.css` | The legacy fi-* vocabulary restated in IQ tokens, so unconverted screens take IQ's look. |
+| `src/iq/IqShell.jsx` | nzyme's frame: IQ's `Shell` with nzyme's navigation, scope, tools and person menu. |
+| `src/ds/` | The vendored LS · Future Industry design system the screens were written in. Read-only. |
+| `src/ds-ext/` | Wrappers and CSS layers over `src/ds/` (forms, tables, overlays, `Modal`, `Dropdown`, `FiChart`). |
 
-Stylesheets load in this order from `src/index.js` and must stay in it — later layers depend on earlier tokens:
+**Theme layering.** `src/iq/iq.css` declares the cascade layers `theme, base, legacy, nzyme, components,
+utilities`. The IQ theme (`@/theme.css`) supplies Tailwind's `theme` and `base` (preflight) and is the token source,
+dark by default. The seven legacy stylesheets (`ds/tokens/tokens.css`, then `ds-ext/fi-ext.css`, `fi-layout.css`,
+`fi-components.css`, `fi-app.css`, `fi-shell.css`, `fi-vendor.css`, in that order) load into `legacy`.
+`fi-bridge.css` loads into `nzyme`: it points the `--fi-*` tokens at IQ tokens and restates the most used classes
+(cards, buttons, fields, notes, tables, breadcrumbs, tabs, text colours). Tailwind's utilities come last, so IQ parts
+win over every fi-* rule. Tailwind scans the library and `src/iq/` only, never the legacy screens, so a stray word in
+a screen never becomes a utility.
 
-1. `ds/tokens/tokens.css` — the `--fi-*` tokens and DS component classes
-2. `ds-ext/fi-ext.css` — scene, grid, data tables, forms, overlays
-3. `ds-ext/fi-layout.css` — `fi-row` / `fi-col-N` grid and spacing/text utilities
-4. `ds-ext/fi-components.css` — card, badge, breadcrumb, dialog, accordion, pagination shapes
-5. `ds-ext/fi-app.css` — nzyme's own surfaces (timelines, health console, filter chips, machine-readable values)
-6. `ds-ext/fi-shell.css` — sidebar, top bar, footer, public dashboards
-7. `ds-ext/fi-vendor.css` — Leaflet, Plotly, react-datepicker and react-toastify pulled into the dark scene
+**Shell.** `IqShell` wraps the library's `Shell` without forking it. The left bar is built from nzyme's areas,
+gated by `userHasSubsystem` and `userHasPermission` as the old sidebar was; the top bar's scope holds the tap and
+tenant selectors, its tools the health console, alerts, width and help. The library writes plain `<a href>` links and
+has its own path-only router (palette, `g` keys): `IqShell` hands in-app link clicks to react-router and brings
+react-router along when the library's router changes the address. The other IQ apps appear in the app switcher only
+when the build sets their address (`VITE_APP_<ID>_URL`).
 
-Design rules the system encodes, worth honouring in new UI: panels are borderless glass, chrome is colorless and
-colour belongs to data and status, the active control is a light pill, labels are small and sentence case, and
-numerals use the condensed face. Read `src/ds/tokens/tokens.css` before inventing a style — everything is a token.
+New screens should compose IQ parts. Existing screens still use `fi-*` classes and `ds-ext`; convert them screen by
+screen, and drop the matching `fi-bridge.css` rules once nothing uses them. Nothing may reference a Bootstrap class
+name. Charts still go through `ds-ext/charts.js` (`FiChart`, `fiAxis`) and Plotly through
+`components/widgets/charts/LazyPlot.jsx`, which keeps plotly.js out of the entry chunk.
 
-Charts go through `ds-ext/charts.js` (`FiChart`, `fiAxis`): transparent paper, hairline axes, and a categorical
-series palette whose first entry is the primary ink, so single-series charts stay colorless.
-
-There is **no light mode**. The design system is a single dark scene, so the old dark/light toggle was removed.
-
-Bootstrap's JavaScript is gone too. Modals, dropdowns, accordions and collapses are React state now — use `Modal`,
-`Dropdown`, `NavTabs` from `ds-ext`. Components rendered inside a `Modal` can close it with the `useDialog()` hook
-instead of being handed a callback.
+The IQ `Shell` carries IQ's theme menu (dark, light, same as the device). Screens restyled through `fi-bridge.css`
+follow either theme; the legacy layers were drawn for dark only, so light mode is not yet reviewed.
 
 ### Demo mode
 
@@ -206,18 +231,19 @@ fixed, fictional dataset — no node, no taps, no database. Useful for design re
 `src/demo/` holds it: `world.js` is the fictional deployment (one organization, one tenant, five taps, networks,
 clients, assets, alerts, public dashboards), `handlers.js` is the route table, and `adapter.js` is an axios adapter
 that answers from it. Endpoints with no fixture fall through to a tolerant placeholder, so an unported screen renders
-empty rather than throwing. Only `src/demo-index.js` pulls this in, so no fixture data reaches a production bundle.
+empty rather than throwing. Only `src/demo-index.js` pulls this in (demo mode swaps it into `index.html` as the
+entry), so no fixture data reaches a production bundle.
 
 Two query parameters help tooling: `?latency=0` removes the simulated round-trip delay, and `?screenshot=2000` holds
 the `load` event open and renders motion-free, so headless captures show settled charts rather than mid-animation.
-`?screenshot` works by requesting a deliberately slow `/__hold` endpoint, which `webpack.demo.js` serves from the dev
-server (`npm run demo`, port 8080). A static host serving `build-demo/` needs to provide that path itself, otherwise
+`?screenshot` works by requesting a deliberately slow `/__hold` endpoint, which `vite.config.js` serves from the dev
+server in demo mode (`npm run demo`, port 8080). A static host serving `build-demo/` needs to provide that path itself, otherwise
 the flag still renders motion-free but does not delay the capture.
 
 ### Public dashboards
 
 `/public/d/:token` renders a read-only, unauthenticated board — the token in the URL is the whole credential. The
-route short-circuits in `App.js` ahead of every auth and tenant gate. On the node, `PublicDashboardResource`
+route short-circuits in `App.jsx` ahead of every auth and tenant gate. On the node, `PublicDashboardResource`
 (`/api/public/dashboards/{token}`) deliberately carries no authentication annotation, so no filter applies to it;
 it accepts nothing from the caller but the token and answers 404 alike for unknown, disabled, expired and
 deleted shares. Boards are aggregates over a fixed window; WiFi client rows (MAC addresses) are included only when
