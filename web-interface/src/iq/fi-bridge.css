@@ -173,17 +173,33 @@ input.fi-checkbox:hover { border-color: var(--foreground); }
 .fi-help, .fi-inline-help { color: var(--muted-foreground); }
 
 /* ── Notes (callouts) ─────────────────────────────────────────── */
+/* A flat muted surface with no edge or stripe. Severity shows as a small
+   icon in its colour before the text, for warn and danger only; info,
+   primary and ok notes are plain. */
 .fi-note {
+  position: relative;
   background: var(--muted);
   border: 0;
-  border-left: 3px solid var(--faint);
   border-radius: var(--radius);
   box-shadow: none;
   color: var(--foreground);
   font-size: 14px;
+  padding: 0.625rem 0.875rem;
 }
-.fi-note-info, .fi-note-primary { border-left-color: var(--info); }
 .fi-note a { color: var(--link); }
+.fi-note-warn,
+.fi-note-danger { padding-left: 2.25rem; }
+.fi-note-warn::before,
+.fi-note-danger::before {
+  position: absolute;
+  left: 0.875rem;
+  top: 0.625rem;
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  line-height: 1.5;
+}
+.fi-note-warn::before { content: "\f071"; color: var(--warning); }
+.fi-note-danger::before { content: "\f06a"; color: var(--destructive); }
 
 /* ── Badges: chips, 2px corners ───────────────────────────────── */
 .fi-badge { border-radius: calc(var(--radius) - 2px); font-size: 12px; padding: 2px 6px; }
