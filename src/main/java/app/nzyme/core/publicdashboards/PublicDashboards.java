@@ -1,7 +1,9 @@
 package app.nzyme.core.publicdashboards;
 
 import app.nzyme.core.NzymeNode;
+import app.nzyme.core.publicdashboards.db.DashboardDisplay;
 import app.nzyme.core.publicdashboards.db.PublicDashboardShare;
+import app.nzyme.core.security.authentication.ApiKeys;
 import com.google.common.collect.Lists;
 import com.google.common.io.BaseEncoding;
 import org.joda.time.DateTime;
@@ -12,14 +14,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Creation, lookup and revocation of public dashboard shares. */
+/** Dashboard boards (shares) and the displays allowed to show them. */
 public class PublicDashboards {
 
     /*
-     * The token is the whole credential, so it is drawn from a CSPRNG and long
-     * enough that guessing is not a strategy. 32 bytes, base32 without padding,
-     * gives a 52-character token that survives being read off a screen and
-     * typed back in.
+     * The token names a board in its URL. Viewing it also takes a display key,
+     * but the token is still drawn from a CSPRNG so board URLs reveal nothing.
+     * 32 bytes, base32 without padding, gives a 52-character token that survives
+     * being read off a screen and typed back in.
      */
     private static final int TOKEN_BYTES = 32;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -154,6 +156,177 @@ public class PublicDashboards {
                         .bind("tenant_id", tenantId)
                         .execute()
         );
+    }
+
+    // ── Displays ──────────────────────────────────────────────────────────────
+
+    /*
+     * A display key opens the boards granted to its display and nothing else.
+     * The prefix tells it apart from user API keys (nzk_), which the REST
+     * authentication filter handles and which must never open a board, and
+     * from session IDs. Only its SHA-256 is stored.
+     */
+    public static final String DISPLAY_KEY_PREFIX = "nzd_";
+
+    public static String generateDisplayKey() {
+        byte[] buffer = new byte[TOKEN_BYTES];
+        RANDOM.nextBytes(buffer);
+        return DISPLAY_KEY_PREFIX + BaseEncoding.base64Url().omitPadding().encode(buffer);
+    }
+
+    public static boolean isDisplayKey(String token) {
+        return token != null && token.startsWith(DISPLAY_KEY_PREFIX) && token.length() > DISPLAY_KEY_PREFIX.length();
+    }
+
+    /** A display as created or re-keyed, with the only copy of its key there will ever be. */
+    public record DisplayWithKey(DashboardDisplay display, String key) {}
+
+    /** Creates a display granted the given shares, which must belong to the same tenant. */
+    public DisplayWithKey createDisplay(UUID organizationId, UUID tenantId, String name, List<Long> shareIds,
+                                        UUID createdBy) {
+        String key = generateDisplayKey();
+
+        DashboardDisplay display = nzyme.getDatabase().inTransaction(handle -> {
+            DashboardDisplay created = handle.createQuery("INSERT INTO dashboard_displays(uuid, organization_id, " +
+                            "tenant_id, name, key_hash, key_created_at, created_by, created_at, updated_at) " +
+                            "VALUES(:uuid, :organization_id, :tenant_id, :name, :key_hash, NOW(), :created_by, " +
+                            "NOW(), NOW()) RETURNING *")
+                    .bind("uuid", UUID.randomUUID())
+                    .bind("organization_id", organizationId)
+                    .bind("tenant_id", tenantId)
+                    .bind("name", name)
+                    .bind("key_hash", ApiKeys.hash(key))
+                    .bind("created_by", createdBy)
+                    .mapTo(DashboardDisplay.class)
+                    .one();
+
+            insertGrants(handle, created.id(), shareIds);
+            return created;
+        });
+
+        return new DisplayWithKey(display, key);
+    }
+
+    public List<DashboardDisplay> findAllDisplaysOfTenant(UUID organizationId, UUID tenantId) {
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT * FROM dashboard_displays " +
+                                "WHERE organization_id = :organization_id AND tenant_id = :tenant_id " +
+                                "ORDER BY name")
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .mapTo(DashboardDisplay.class)
+                        .list()
+        );
+    }
+
+    public Optional<DashboardDisplay> findDisplayOfTenant(UUID uuid, UUID organizationId, UUID tenantId) {
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT * FROM dashboard_displays WHERE uuid = :uuid " +
+                                "AND organization_id = :organization_id AND tenant_id = :tenant_id")
+                        .bind("uuid", uuid)
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .mapTo(DashboardDisplay.class)
+                        .findOne()
+        );
+    }
+
+    /** UUIDs of the shares granted to a display. */
+    public List<UUID> sharesOfDisplay(long displayId) {
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT s.uuid FROM dashboard_display_shares g " +
+                                "JOIN public_dashboard_shares s ON s.id = g.share_id " +
+                                "WHERE g.display_id = :display_id ORDER BY s.title")
+                        .bind("display_id", displayId)
+                        .mapTo(UUID.class)
+                        .list()
+        );
+    }
+
+    /** Renames a display and replaces its grants. The shares must belong to the display's tenant. */
+    public void updateDisplay(long displayId, String name, List<Long> shareIds) {
+        nzyme.getDatabase().useTransaction(handle -> {
+            handle.createUpdate("UPDATE dashboard_displays SET name = :name, updated_at = NOW() WHERE id = :id")
+                    .bind("name", name)
+                    .bind("id", displayId)
+                    .execute();
+
+            handle.createUpdate("DELETE FROM dashboard_display_shares WHERE display_id = :display_id")
+                    .bind("display_id", displayId)
+                    .execute();
+
+            insertGrants(handle, displayId, shareIds);
+        });
+    }
+
+    /** Replaces a display's key. The old key stops working immediately. Returns the new key. */
+    public String rotateDisplayKey(long displayId) {
+        String key = generateDisplayKey();
+
+        nzyme.getDatabase().useHandle(handle ->
+                handle.createUpdate("UPDATE dashboard_displays SET key_hash = :key_hash, key_created_at = NOW(), " +
+                                "updated_at = NOW() WHERE id = :id")
+                        .bind("key_hash", ApiKeys.hash(key))
+                        .bind("id", displayId)
+                        .execute()
+        );
+
+        return key;
+    }
+
+    public void deleteDisplay(long displayId) {
+        nzyme.getDatabase().useHandle(handle ->
+                handle.createUpdate("DELETE FROM dashboard_displays WHERE id = :id")
+                        .bind("id", displayId)
+                        .execute()
+        );
+    }
+
+    public Optional<DashboardDisplay> findDisplayByKey(String key) {
+        if (!isDisplayKey(key)) {
+            return Optional.empty();
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT * FROM dashboard_displays WHERE key_hash = :key_hash")
+                        .bind("key_hash", ApiKeys.hash(key))
+                        .mapTo(DashboardDisplay.class)
+                        .findOne()
+        );
+    }
+
+    /** Whether the display may show the share: granted, and of the same tenant. */
+    public boolean displayMayView(DashboardDisplay display, PublicDashboardShare share) {
+        if (!display.organizationId().equals(share.organizationId()) || !display.tenantId().equals(share.tenantId())) {
+            return false;
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT COUNT(*) FROM dashboard_display_shares " +
+                                "WHERE display_id = :display_id AND share_id = :share_id")
+                        .bind("display_id", display.id())
+                        .bind("share_id", share.id())
+                        .mapTo(Long.class)
+                        .one()
+        ) > 0;
+    }
+
+    public void recordDisplayUse(long displayId) {
+        nzyme.getDatabase().useHandle(handle ->
+                handle.createUpdate("UPDATE dashboard_displays SET last_used_at = NOW() WHERE id = :id")
+                        .bind("id", displayId)
+                        .execute()
+        );
+    }
+
+    private static void insertGrants(org.jdbi.v3.core.Handle handle, long displayId, List<Long> shareIds) {
+        for (Long shareId : shareIds) {
+            handle.createUpdate("INSERT INTO dashboard_display_shares(display_id, share_id) " +
+                            "VALUES(:display_id, :share_id) ON CONFLICT DO NOTHING")
+                    .bind("display_id", displayId)
+                    .bind("share_id", shareId)
+                    .execute();
+        }
     }
 
     /** Taps the share is scoped to, or every tap of its tenant when unscoped. */

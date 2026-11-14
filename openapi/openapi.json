@@ -42,8 +42,8 @@
     "description" : "Unauthenticated liveness check of a Nzyme node.",
     "name" : "Ping"
   }, {
-    "description" : "A public dashboard share publishes a read-only board, for example for a wall display, under an unguessable token. Anyone with the link can view the board without logging in, so creating and managing shares requires organization administrator permissions and an interactive session; API keys are rejected.",
-    "name" : "Public Dashboards"
+    "description" : "Read-only dashboard boards for wall displays. A board is shown by a display: an identity with a key (nzd_...) that cannot log in, holds no permissions and may show only the boards granted to it. Creating and managing boards and displays requires organization administrator permissions and an interactive session; API keys are rejected.",
+    "name" : "Dashboards"
   }, {
     "description" : "Detection alerts are raised by the detection engines of Nzyme. Repeated observations of the same condition update one alert instead of creating a new one, and an alert that was last seen within the past five minutes counts as active. This group of endpoints lists, resolves and deletes alerts and manages which event actions are subscribed to which detection type.",
     "externalDocs" : {
@@ -2894,6 +2894,47 @@
         },
         "summary" : "Get network context of an IP address",
         "tags" : [ "Context" ]
+      }
+    },
+    "/api/dashboards/{token}" : {
+      "get" : {
+        "description" : "Returns the board that the token points to. Requires a display key as a bearer token (Authorization: Bearer nzd_...); session IDs and user API keys are not accepted. A missing or invalid key returns 401. Disabled, expired, deleted and unknown boards, and boards not granted to the display, all return 404. Each board type covers a fixed window, 15 minutes for WIFI and 24 hours for TRAFFIC_MAP, and contains no identifiers that could be used against the rest of the API. WIFI boards list individual clients only if the share was created with include_identities. Responses are not cacheable.",
+        "operationId" : "findDashboardBoard",
+        "parameters" : [ {
+          "description" : "Board token from the dashboard link.",
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicDashboardResponse"
+                }
+              }
+            },
+            "description" : "Dashboard found."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Display key missing or invalid."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Board unknown, disabled, expired or deleted, or not granted to the display."
+          }
+        },
+        "summary" : "Get a dashboard board",
+        "tags" : [ "Dashboards" ]
       }
     },
     "/api/dot11/bandits/builtin" : {
@@ -27851,41 +27892,6 @@
         "tags" : [ "Ping" ]
       }
     },
-    "/api/public/dashboards/{token}" : {
-      "get" : {
-        "description" : "Returns the board that the share token points to. Requires no authentication: the token is the only credential. Disabled, expired, deleted and unknown tokens all return 404. Each board type covers a fixed window, 15 minutes for WIFI and 24 hours for TRAFFIC_MAP, and contains no identifiers that could be used against the rest of the API. WIFI boards list individual clients only if the share was created with include_identities. Responses are not cacheable.",
-        "operationId" : "findPublicDashboard",
-        "parameters" : [ {
-          "description" : "Share token from the dashboard link.",
-          "in" : "path",
-          "name" : "token",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PublicDashboardResponse"
-                }
-              }
-            },
-            "description" : "Dashboard found."
-          },
-          "404" : {
-            "content" : {
-              "application/json" : { }
-            },
-            "description" : "Token unknown, or share disabled, expired or deleted."
-          }
-        },
-        "summary" : "Get a public dashboard",
-        "tags" : [ "Public Dashboards" ]
-      }
-    },
     "/api/system/authentication/mfa/recovery" : {
       "post" : {
         "description" : "Uses one of the recovery codes of a user to pass the multi-factor authentication challenge. Each code works only once and is marked as used. Nzyme records a system event for every used code and for every attempt to reuse one. Available while multi-factor authentication is still pending for the session.",
@@ -35147,7 +35153,7 @@
           }
         },
         "summary" : "List public dashboard shares",
-        "tags" : [ "Public Dashboards" ]
+        "tags" : [ "Dashboards" ]
       },
       "post" : {
         "description" : "Creates a share of a dashboard type, OVERVIEW, WIFI or TRAFFIC_MAP, and returns it including its token. A share can be limited to taps, which must all be accessible by the calling user. Client identities such as MAC addresses only appear on the board if include_identities is set. A share without an expiry stays valid until it is disabled or deleted. Requires organization administrator permissions and an interactive session; API keys are rejected.",
@@ -35188,7 +35194,266 @@
           }
         },
         "summary" : "Create a public dashboard share",
-        "tags" : [ "Public Dashboards" ]
+        "tags" : [ "Dashboards" ]
+      }
+    },
+    "/api/system/public-dashboards/displays" : {
+      "get" : {
+        "description" : "Returns all displays of the tenant with the boards they may show. Keys are never returned here. Requires organization administrator permissions and an interactive session; API keys are rejected.",
+        "operationId" : "findDashboardDisplays",
+        "parameters" : [ {
+          "description" : "Organization UUID.",
+          "in" : "query",
+          "name" : "organization_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Tenant UUID.",
+          "in" : "query",
+          "name" : "tenant_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardDisplaysListResponse"
+                }
+              }
+            },
+            "description" : "Displays found."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Organization or tenant not found, or not accessible by the calling user."
+          }
+        },
+        "summary" : "List dashboard displays",
+        "tags" : [ "Dashboards" ]
+      },
+      "post" : {
+        "description" : "Creates a display for a wall screen and returns it with its key (nzd_...). The key is shown only in this response and cannot be read back; rotate it to get a new one. A display cannot log in, holds no permissions and may show only the boards granted here, which must belong to the tenant. Requires organization administrator permissions and an interactive session; API keys are rejected.",
+        "operationId" : "createDashboardDisplay",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDashboardDisplayRequest"
+              }
+            }
+          },
+          "description" : "Organization, tenant, display name and the UUIDs of the boards it may show.",
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardDisplayKeyResponse"
+                }
+              }
+            },
+            "description" : "Display created."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Invalid organization or tenant UUID, or a board that is not of the tenant."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Organization or tenant not found, or not accessible by the calling user."
+          }
+        },
+        "summary" : "Create a dashboard display",
+        "tags" : [ "Dashboards" ]
+      }
+    },
+    "/api/system/public-dashboards/displays/show/{uuid}" : {
+      "delete" : {
+        "description" : "Deletes the display. Its key stops working immediately. Requires organization administrator permissions and an interactive session; API keys are rejected.",
+        "operationId" : "deleteDashboardDisplay",
+        "parameters" : [ {
+          "description" : "Display UUID.",
+          "in" : "path",
+          "name" : "uuid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Organization UUID.",
+          "in" : "query",
+          "name" : "organization_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Tenant UUID.",
+          "in" : "query",
+          "name" : "tenant_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Display deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Organization or tenant not accessible by the calling user, or display not found."
+          }
+        },
+        "summary" : "Delete a dashboard display",
+        "tags" : [ "Dashboards" ]
+      },
+      "put" : {
+        "description" : "Renames the display and replaces the boards it may show, which must belong to the tenant. The key is unchanged. Requires organization administrator permissions and an interactive session; API keys are rejected.",
+        "operationId" : "updateDashboardDisplay",
+        "parameters" : [ {
+          "description" : "Display UUID.",
+          "in" : "path",
+          "name" : "uuid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Organization UUID.",
+          "in" : "query",
+          "name" : "organization_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Tenant UUID.",
+          "in" : "query",
+          "name" : "tenant_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDashboardDisplayRequest"
+              }
+            }
+          },
+          "description" : "New display name and the UUIDs of the boards it may show.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardDisplayDetailsResponse"
+                }
+              }
+            },
+            "description" : "Display updated."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "A board that is not of the tenant."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Organization or tenant not accessible by the calling user, or display not found."
+          }
+        },
+        "summary" : "Update a dashboard display",
+        "tags" : [ "Dashboards" ]
+      }
+    },
+    "/api/system/public-dashboards/displays/show/{uuid}/key" : {
+      "post" : {
+        "description" : "Replaces the display's key and returns the new one, which is shown only in this response. The old key stops working immediately. Requires organization administrator permissions and an interactive session; API keys are rejected.",
+        "operationId" : "rotateDashboardDisplayKey",
+        "parameters" : [ {
+          "description" : "Display UUID.",
+          "in" : "path",
+          "name" : "uuid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Organization UUID.",
+          "in" : "query",
+          "name" : "organization_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Tenant UUID.",
+          "in" : "query",
+          "name" : "tenant_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardDisplayKeyResponse"
+                }
+              }
+            },
+            "description" : "Key rotated."
+          },
+          "404" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "Organization or tenant not accessible by the calling user, or display not found."
+          }
+        },
+        "summary" : "Rotate a dashboard display's key",
+        "tags" : [ "Dashboards" ]
       }
     },
     "/api/system/public-dashboards/show/{uuid}" : {
@@ -35238,7 +35503,7 @@
           }
         },
         "summary" : "Delete a public dashboard share",
-        "tags" : [ "Public Dashboards" ]
+        "tags" : [ "Dashboards" ]
       }
     },
     "/api/system/public-dashboards/show/{uuid}/enabled/{enabled}" : {
@@ -35296,7 +35561,7 @@
           }
         },
         "summary" : "Enable or disable a public dashboard share",
-        "tags" : [ "Public Dashboards" ]
+        "tags" : [ "Dashboards" ]
       }
     },
     "/api/system/registry/show/{key}" : {
@@ -40281,6 +40546,28 @@
         },
         "required" : [ "description", "name", "organization_id", "tenant_id" ]
       },
+      "CreateDashboardDisplayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "organization_id" : {
+            "type" : "string"
+          },
+          "shares" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "tenant_id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "organization_id", "tenant_id" ]
+      },
       "CreateDot11MonitoredBSSIDFingerprintRequest" : {
         "type" : "object",
         "description" : "Body for adding an expected fingerprint to a BSSID of a monitored WiFi network.",
@@ -41574,6 +41861,63 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DNSLogEntryResponse"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "DashboardDisplayDetailsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "created_at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "key_created_at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "last_used_at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shares" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "uuid" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "DashboardDisplayKeyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "display" : {
+            "$ref" : "#/components/schemas/DashboardDisplayDetailsResponse"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DashboardDisplaysListResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DashboardDisplayDetailsResponse"
             }
           },
           "total" : {
@@ -51594,6 +51938,22 @@
           }
         },
         "required" : [ "description", "name" ]
+      },
+      "UpdateDashboardDisplayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "shares" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "name" ]
       },
       "UpdateDiscoDetectionConfigRequest" : {
         "type" : "object",

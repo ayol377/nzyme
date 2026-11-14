@@ -7,12 +7,12 @@ import org.joda.time.DateTime;
 import java.util.UUID;
 
 /**
- * A shared, unauthenticated view of one dashboard.
+ * One dashboard board a wall display can show.
  *
- * The token in the URL is the entire credential — there is no session and no
- * user behind a request for one of these — so a share is deliberately narrow:
- * it names one tenant, one board, and one set of taps, and it carries client
- * identities only when someone explicitly enabled that.
+ * The token names the board in its URL. It is not a credential: viewing a board
+ * also takes the key of a display the board is granted to (see DashboardDisplay).
+ * A share is deliberately narrow: it names one tenant, one board, and one set of
+ * taps, and it carries client identities only when someone explicitly enabled that.
  */
 @AutoValue
 public abstract class PublicDashboardShare {

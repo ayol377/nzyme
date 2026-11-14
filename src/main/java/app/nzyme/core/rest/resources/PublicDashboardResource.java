@@ -6,6 +6,7 @@ import app.nzyme.core.dot11.db.MonitoredNetworkClientCount;
 import app.nzyme.core.ethernet.l4.db.TrafficMapFlow;
 import app.nzyme.core.ethernet.l4.db.TrafficMapSiteTotals;
 import app.nzyme.core.publicdashboards.PublicDashboardType;
+import app.nzyme.core.publicdashboards.db.DashboardDisplay;
 import app.nzyme.core.publicdashboards.db.PublicDashboardShare;
 import app.nzyme.core.rest.responses.publicdashboards.PublicDashboardResponse;
 import app.nzyme.core.util.TimeRange;
@@ -19,10 +20,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.CacheControl;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.joda.time.DateTime;
@@ -33,22 +36,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Unauthenticated, read-only dashboards.
+ * Read-only dashboard boards for wall displays.
  *
- * Deliberately carries no @RESTSecured annotation — RESTAuthenticationFilter
- * returns early for a resource that requests no permissions, so this is the
- * one place in the API a caller reaches without a session. The token in the
- * path is the entire credential, which is why everything here is narrow: the
- * share names its own tenant and taps, nothing is accepted from the caller
- * beyond the token, and no identifier that would let a viewer pivot into the
- * rest of the API is returned.
+ * Callers authenticate with a display key (nzd_..., see PublicDashboards), not
+ * with a session or user API key. This resource carries no @RESTSecured
+ * annotation on purpose: RESTAuthenticationFilter handles sessions and user API
+ * keys and must never accept a display key, and a display key must open nothing
+ * but this. A display sees only boards of its own tenant that were granted to
+ * it, nothing is accepted from the caller beyond the board token and the key,
+ * and no identifier that would let a viewer pivot into the rest of the API is
+ * returned.
  */
-@Path("/api/public/dashboards")
+@Path("/api/dashboards")
 @Produces(MediaType.APPLICATION_JSON)
-@Tag(name = "Public Dashboards", description = "A public dashboard share publishes a read-only board, for example "
-        + "for a wall display, under an unguessable token. Anyone with the link can view the board without logging "
-        + "in, so creating and managing shares requires organization administrator permissions and an interactive "
-        + "session; API keys are rejected.")
+@Tag(name = "Dashboards", description = "Read-only dashboard boards for wall displays. A board is shown by a "
+        + "display: an identity with a key (nzd_...) that cannot log in, holds no permissions and may show only the "
+        + "boards granted to it. Creating and managing boards and displays requires organization administrator "
+        + "permissions and an interactive session; API keys are rejected.")
 public class PublicDashboardResource {
 
     /** Windows are fixed per board. A viewer has no controls, by design. */
@@ -63,20 +67,34 @@ public class PublicDashboardResource {
 
     @GET
     @Path("/{token}")
-    @Operation(operationId = "findPublicDashboard", summary = "Get a public dashboard",
-            description = "Returns the board that the share token points to. Requires no authentication: the token is "
-                    + "the only credential. Disabled, expired, deleted and unknown tokens all return 404. Each board "
+    @Operation(operationId = "findDashboardBoard", summary = "Get a dashboard board",
+            description = "Returns the board that the token points to. Requires a display key as a bearer token "
+                    + "(Authorization: Bearer nzd_...); session IDs and user API keys are not accepted. A missing or "
+                    + "invalid key returns 401. Disabled, expired, deleted and unknown boards, and boards not granted "
+                    + "to the display, all return 404. Each board "
                     + "type covers a fixed window, 15 minutes for WIFI and 24 hours for TRAFFIC_MAP, and contains no "
                     + "identifiers that could be used against the rest of the API. WIFI boards list individual "
                     + "clients only if the share was created with include_identities. Responses are not cacheable.")
     @ApiResponse(responseCode = "200", description = "Dashboard found.",
             content = @Content(schema = @Schema(implementation = PublicDashboardResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Token unknown, or share disabled, expired or deleted.", content = @Content)
-    public Response dashboard(@Parameter(description = "Share token from the dashboard link.") @PathParam("token") String token) {
+    @ApiResponse(responseCode = "401", description = "Display key missing or invalid.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Board unknown, disabled, expired or deleted, or not granted to the display.", content = @Content)
+    public Response dashboard(@Parameter(description = "Board token from the dashboard link.") @PathParam("token") String token,
+                              @Parameter(hidden = true) @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+        String key = authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)
+                ? authorization.substring(7).trim()
+                : null;
+
+        Optional<DashboardDisplay> display = nzyme.getPublicDashboards().findDisplayByKey(key);
+        if (display.isEmpty()) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+
         Optional<PublicDashboardShare> result = nzyme.getPublicDashboards().findByToken(token);
 
-        if (result.isEmpty()) {
-            // A revoked share and a token that never existed answer identically.
+        // A revoked board, a board of another tenant or not granted to this display, and a token that never
+        // existed all answer identically, so a key cannot be used to probe for other boards.
+        if (result.isEmpty() || !nzyme.getPublicDashboards().displayMayView(display.get(), result.get())) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -102,6 +120,7 @@ public class PublicDashboardResource {
         }
 
         nzyme.getPublicDashboards().recordAccess(share.id());
+        nzyme.getPublicDashboards().recordDisplayUse(display.get().id());
 
         CacheControl noCache = new CacheControl();
         noCache.setNoStore(true);
