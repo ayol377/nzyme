@@ -1,6 +1,6 @@
 import React, {useState} from "react";
 import {Modal, Button} from "../../../ds-ext";
-import QRCode from "react-qr-code";
+import {QRCode} from "react-qr-code";
 import AuthenticationService from "../../../services/AuthenticationService";
 
 const authenticationService = new AuthenticationService();

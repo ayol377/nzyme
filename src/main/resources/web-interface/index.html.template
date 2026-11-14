@@ -11,9 +11,9 @@
     ${end}
 
     <link rel="stylesheet" href="${appPrefix}assets/static/css/fontawesome.css" />
-    <link rel="stylesheet" href="${appPrefix}static/css/fonts.css" />
+    <link rel="stylesheet" href="${appPrefix}assets/static/css/fonts.css" />
     <link rel="stylesheet" href="${appPrefix}assets/static/css/fi-fonts.css" />
-    <link rel="stylesheet" href="${appPrefix}static/css/flag-icons.min.css" />
+    <link rel="stylesheet" href="${appPrefix}assets/static/css/flag-icons.min.css" />
 
     ${foreach cssFiles cssFile}
     <link href="${appPrefix}assets/static/css/${cssFile}" rel="stylesheet">
