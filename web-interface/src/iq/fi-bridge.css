@@ -229,6 +229,8 @@ input.fi-checkbox:hover { border-color: var(--foreground); }
   padding: 0.5rem 0.75rem;
   border-top: 1px solid var(--border);
   color: var(--foreground);
+  /* Long tokens (detection types, MACs, hostnames) may break so a wide table fits its card. */
+  overflow-wrap: anywhere;
 }
 .fi-table tbody tr:hover td { background: color-mix(in oklab, var(--muted) 50%, transparent); }
 .fi-table-span-heading td, td.fi-table-span-heading { background: var(--muted); }
