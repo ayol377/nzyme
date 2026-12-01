@@ -10,6 +10,8 @@ import app.nzyme.core.publicdashboards.db.DashboardDisplay;
 import app.nzyme.core.publicdashboards.db.PublicDashboardShare;
 import app.nzyme.core.rest.responses.publicdashboards.PublicDashboardResponse;
 import app.nzyme.core.util.TimeRange;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +35,10 @@ import org.joda.time.DateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Read-only dashboard boards for wall displays.
@@ -61,6 +66,15 @@ public class PublicDashboardResource {
 
     private static final int CLIENT_ROW_LIMIT = 60;
     private static final int FLOW_LIMIT = 250;
+
+    /*
+     * A traffic map aggregates 24 hours of l4_sessions, the largest table, and every display polls every
+     * 30 seconds. Results are shared per tap set for a few minutes, which a 24-hour window barely notices.
+     */
+    private static final Cache<Set<UUID>, Map<String, Object>> TRAFFIC_MAP_CACHE = CacheBuilder.newBuilder()
+            .expireAfterWrite(5, TimeUnit.MINUTES)
+            .maximumSize(64)
+            .build();
 
     @Inject
     private NzymeNode nzyme;
@@ -113,7 +127,12 @@ public class PublicDashboardResource {
                 data = wifiData(share, taps);
                 break;
             case TRAFFIC_MAP:
-                data = trafficMapData(taps);
+                try {
+                    // get() lets one caller compute while concurrent callers for the same taps wait for it.
+                    data = TRAFFIC_MAP_CACHE.get(Set.copyOf(taps), () -> trafficMapData(taps));
+                } catch (ExecutionException e) {
+                    throw new RuntimeException(e.getCause());
+                }
                 break;
             default:
                 data = Maps.newHashMap();
