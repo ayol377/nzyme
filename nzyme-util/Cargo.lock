@@ -1285,7 +1285,7 @@ dependencies = [
 
 [[package]]
 name = "nzyme-tap-journal"
-version = "2.0.0-alpha.22-SNAPSHOT"
+version = "2.0.0-alpha.21+10"
 dependencies = [
  "crc32fast",
  "nix 0.31.3",
@@ -1293,7 +1293,7 @@ dependencies = [
 
 [[package]]
 name = "nzyme-util"
-version = "2.0.0-alpha.22-SNAPSHOT"
+version = "2.0.0-alpha.21+10"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
