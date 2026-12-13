@@ -12712,4 +12712,2451 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="add_l4_sessions_open_sessions_idx" author="lennartkoopmann" runInTransaction="false">
+        <sql>
+            CREATE INDEX CONCURRENTLY l4_sessions_open_l4_type_most_recent_segment_time_idx
+                ON l4_sessions (l4_type, most_recent_segment_time)
+                WHERE state NOT IN ('CLOSED', 'CLOSEDNODE', 'CLOSEDFIN', 'CLOSEDRST', 'CLOSEDTIMEOUT', 'CLOSEDTIMEOUTNODE', 'REFUSED');
+        </sql>
+        <rollback>
+            DROP INDEX CONCURRENTLY l4_sessions_open_l4_type_most_recent_segment_time_idx;
+        </rollback>
+    </changeSet>
+
+    <changeSet id="create_database_bloated_indexes" author="lennartkoopmann">
+        <createTable tableName="database_bloated_indexes">
+            <column name="index_name" type="varchar(255)">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="detected_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="add_l4_sessions_tap_uuid_created_at_idx" author="lennartkoopmann" runInTransaction="false">
+        <sql>
+            CREATE INDEX CONCURRENTLY l4_sessions_tap_uuid_created_at_idx
+                ON l4_sessions (tap_uuid, created_at);
+        </sql>
+        <rollback>
+            DROP INDEX CONCURRENTLY l4_sessions_tap_uuid_created_at_idx;
+        </rollback>
+    </changeSet>
+
+    <changeSet id="create_assets_tags" author="lennartkoopmann">
+        <createTable tableName="assets_tags">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="varchar(24)">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="varchar(64)" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="assets_tags" indexName="assets_tags_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <sql>
+            CREATE UNIQUE INDEX assets_tags_organization_id_tenant_id_name_key
+                ON assets_tags (organization_id, tenant_id, lower(name));
+        </sql>
+
+        <addForeignKeyConstraint constraintName="link_assets_tags2tenants"
+                                 baseTableName="assets_tags"
+                                 baseColumnNames="tenant_id"
+                                 referencedTableName="auth_tenants"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+
+        <createTable tableName="assets_tag_assignments">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tag_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="asset_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="link_assets_tag_assignments2tags"
+                                 baseTableName="assets_tag_assignments"
+                                 baseColumnNames="tag_id"
+                                 referencedTableName="assets_tags"
+                                 referencedColumnNames="id"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_assets_tag_assignments2assets"
+                                 baseTableName="assets_tag_assignments"
+                                 baseColumnNames="asset_id"
+                                 referencedTableName="assets"
+                                 referencedColumnNames="id"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <createIndex tableName="assets_tag_assignments" indexName="assets_tag_assignments_tag_id_asset_id_key" unique="true">
+            <column name="tag_id" />
+            <column name="asset_id" />
+        </createIndex>
+        <createIndex tableName="assets_tag_assignments" indexName="assets_tag_assignments_asset_id_idx">
+            <column name="asset_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_segmentation" author="lennartkoopmann">
+        <createTable tableName="segmentation_segments">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="kind" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="varchar(12)">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="varchar(32)" />
+            <column name="notes" type="text" />
+            <column name="tap_uuids" type="jsonb" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="segmentation_segments" indexName="segmentation_segments_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <sql>
+            CREATE UNIQUE INDEX segmentation_segments_organization_id_tenant_id_name_key
+                ON segmentation_segments (organization_id, tenant_id, lower(name));
+        </sql>
+
+        <addForeignKeyConstraint constraintName="link_segmentation_segments2tenants"
+                                 baseTableName="segmentation_segments"
+                                 baseColumnNames="tenant_id"
+                                 referencedTableName="auth_tenants"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+
+        <createTable tableName="segmentation_segment_members">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="segment_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="member_type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="network" type="cidr" />
+            <column name="asn" type="bigint" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="link_segmentation_segment_members2segments"
+                                 baseTableName="segmentation_segment_members"
+                                 baseColumnNames="segment_id"
+                                 referencedTableName="segmentation_segments"
+                                 referencedColumnNames="id"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <createIndex tableName="segmentation_segment_members" indexName="segmentation_segment_members_segment_id_idx">
+            <column name="segment_id" />
+        </createIndex>
+        <sql>
+        <![CDATA[
+            ALTER TABLE segmentation_segment_members ADD CONSTRAINT segmentation_segment_members_member_check
+                CHECK ((member_type = 'CIDR' AND network IS NOT NULL AND asn IS NULL)
+                    OR (member_type = 'ASN' AND asn IS NOT NULL AND network IS NULL));
+            ALTER TABLE segmentation_segment_members ADD CONSTRAINT segmentation_segment_members_no_ipv4_mapped
+                CHECK (network IS NULL OR NOT (family(network) = 6 AND network <<= '::ffff:0.0.0.0/96'));
+        ]]>
+        </sql>
+
+        <createTable tableName="segmentation_policies">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="text" />
+            <column name="status" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="alert_on_connected" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="alert_on_attempted" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="scope" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="allowed" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="segmentation_policies" indexName="segmentation_policies_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="segmentation_policies" indexName="segmentation_policies_organization_id_tenant_id_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+
+        <addForeignKeyConstraint constraintName="link_segmentation_policies2tenants"
+                                 baseTableName="segmentation_policies"
+                                 baseColumnNames="tenant_id"
+                                 referencedTableName="auth_tenants"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+
+        <createTable tableName="segmentation_flows">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="bucket" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_key" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address" type="inet" />
+            <column name="source_internal" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_segment_id" type="bigint" />
+            <column name="source_asn" type="bigint" />
+            <column name="source_country_code" type="varchar(2)" />
+            <column name="destination_key" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_address" type="inet" />
+            <column name="destination_internal" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_segment_id" type="bigint" />
+            <column name="destination_asn" type="bigint" />
+            <column name="destination_country_code" type="varchar(2)" />
+            <column name="l4_type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_port" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="protocol" type="text" defaultValue="">
+                <constraints nullable="false" />
+            </column>
+            <column name="outcome" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="sessions" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="continued" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="segmentation_flows" indexName="segmentation_flows_org_tenant_bucket_tap_uuid_flow_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="bucket" />
+            <column name="tap_uuid" />
+            <column name="source_key" />
+            <column name="destination_key" />
+            <column name="l4_type" />
+            <column name="destination_port" />
+            <column name="protocol" />
+            <column name="outcome" />
+        </createIndex>
+        <createIndex tableName="segmentation_flows" indexName="segmentation_flows_org_tenant_source_address_bucket_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="source_address" />
+            <column name="bucket" />
+        </createIndex>
+        <createIndex tableName="segmentation_flows" indexName="segmentation_flows_org_tenant_destination_address_bucket_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="destination_address" />
+            <column name="bucket" />
+        </createIndex>
+        <createIndex tableName="segmentation_flows" indexName="segmentation_flows_org_tenant_segment_ids_bucket_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="source_segment_id" />
+            <column name="destination_segment_id" />
+            <column name="bucket" />
+        </createIndex>
+
+        <createTable tableName="segmentation_crossings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="bucket" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_group" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_group" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="l4_type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_port" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="protocol" type="text" defaultValue="">
+                <constraints nullable="false" />
+            </column>
+            <column name="outcome" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="sessions" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="continued" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="segmentation_crossings" indexName="segmentation_crossings_org_tenant_bucket_tap_uuid_crossing_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="bucket" />
+            <column name="tap_uuid" />
+            <column name="source_group" />
+            <column name="destination_group" />
+            <column name="l4_type" />
+            <column name="destination_port" />
+            <column name="protocol" />
+            <column name="outcome" />
+        </createIndex>
+
+        <createTable tableName="segmentation_findings">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="policy_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="finding_class" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_key" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_address" type="inet" />
+            <column name="source_internal" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_asn" type="bigint" />
+            <column name="source_country_code" type="varchar(2)" />
+            <column name="source_addresses" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="targets" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="session_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuids" type="jsonb" defaultValue="[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="audit" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="link_segmentation_findings2policies"
+                                 baseTableName="segmentation_findings"
+                                 baseColumnNames="policy_id"
+                                 referencedTableName="segmentation_policies"
+                                 referencedColumnNames="id"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <createIndex tableName="segmentation_findings" indexName="segmentation_findings_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="segmentation_findings" indexName="segmentation_findings_policy_id_finding_class_source_key_key" unique="true">
+            <column name="policy_id" />
+            <column name="finding_class" />
+            <column name="source_key" />
+        </createIndex>
+        <createIndex tableName="segmentation_findings" indexName="segmentation_findings_organization_id_tenant_id_last_seen_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="segmentation_engine_state">
+            <column name="organization_id" type="uuid">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="watermark" type="timestamp with time zone" />
+            <column name="carryover_bucket" type="timestamp with time zone" />
+            <column name="restamp_requested_at" type="timestamp with time zone" />
+            <column name="restamp_completed_at" type="timestamp with time zone" />
+            <column name="last_run_at" type="timestamp with time zone" />
+            <column name="last_run_duration_ms" type="bigint" />
+            <column name="last_run_sessions" type="bigint" />
+            <column name="last_run_flows" type="bigint" />
+            <column name="last_run_findings" type="bigint" />
+            <column name="limit_reached_at" type="timestamp with time zone" />
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="add_segmentation_flows_asn_details" author="lennartkoopmann">
+        <addColumn tableName="segmentation_flows">
+            <column name="source_asn_name" type="text" />
+            <column name="source_asn_domain" type="text" />
+            <column name="destination_asn_name" type="text" />
+            <column name="destination_asn_domain" type="text" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_segmentation_exclusions" author="lennartkoopmann">
+        <createTable tableName="segmentation_exclusions">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="segment_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination" type="cidr">
+                <constraints nullable="false" />
+            </column>
+            <column name="note" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="match_count" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_matched_at" type="timestamp with time zone" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="link_segmentation_exclusions2segments"
+                                 baseTableName="segmentation_exclusions"
+                                 baseColumnNames="segment_id"
+                                 referencedTableName="segmentation_segments"
+                                 referencedColumnNames="id"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <createIndex tableName="segmentation_exclusions" indexName="segmentation_exclusions_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="segmentation_exclusions" indexName="segmentation_exclusions_segment_id_destination_key" unique="true">
+            <column name="segment_id" />
+            <column name="destination" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_assets_ip_addresses_address_index" author="lennartkoopmann">
+        <createIndex tableName="assets_ip_addresses" indexName="assets_ip_addresses_address_idx">
+            <column name="address" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_segmentation_policies_backfill" author="lennartkoopmann">
+        <addColumn tableName="segmentation_policies">
+            <column name="backfill_requested_at" type="timestamp with time zone" />
+            <column name="backfill_cursor" type="timestamp with time zone" />
+            <column name="backfill_from" type="timestamp with time zone" />
+        </addColumn>
+        <sql>UPDATE segmentation_policies SET backfill_requested_at = NOW()</sql>
+    </changeSet>
+
+    <changeSet id="add_segmentation_policies_backfill_previous" author="lennartkoopmann">
+        <addColumn tableName="segmentation_policies">
+            <column name="backfill_previous_scope" type="jsonb" />
+            <column name="backfill_previous_allowed" type="jsonb" />
+            <column name="backfill_previous_until" type="timestamp with time zone" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_location_to_detection_alerts" author="lennartkoopmann">
+        <addColumn tableName="detection_alerts">
+            <column name="location_id" type="uuid" />
+        </addColumn>
+        <createIndex tableName="detection_alerts" indexName="detection_alerts_location_id_idx">
+            <column name="location_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_detection_alerts2locations"
+                                 baseTableName="detection_alerts"
+                                 baseColumnNames="location_id"
+                                 referencedTableName="auth_tenants_locations"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="SET NULL" />
+        <sql>
+            UPDATE detection_alerts AS da SET location_id = l.uuid
+            FROM taps AS t JOIN auth_tenants_locations AS l ON l.uuid = t.location_uuid
+            WHERE t.uuid = da.tap_id
+        </sql>
+        <sql>
+            WITH findings AS (
+                SELECT uuid::text AS ref, tap_uuids FROM spoofing_arp_findings
+                UNION ALL SELECT uuid::text, tap_uuids FROM spoofing_dhcp_findings
+                UNION ALL SELECT uuid::text, tap_uuids FROM spoofing_dns_findings
+                UNION ALL SELECT uuid::text, tap_uuids FROM spoofing_nameres_findings
+                UNION ALL SELECT uuid::text, tap_uuids FROM dns_tunnel_findings
+                UNION ALL SELECT uuid::text, tap_uuids FROM recon_scans
+                UNION ALL SELECT uuid::text, tap_uuids FROM icmp_redirects
+                UNION ALL SELECT uuid::text, tap_uuids FROM icmp_tunnels
+                UNION ALL SELECT uuid::text, tap_uuids FROM icmp_traceroutes
+            ), placed AS (
+                SELECT DISTINCT ON (da.id) da.id, t.uuid AS tap_id, l.uuid AS location_id
+                FROM detection_alerts AS da
+                JOIN detection_alert_attributes AS aa ON aa.detection_alert_id = da.id
+                    AND aa.attribute_key IN ('finding_uuid', 'scan_uuid', 'redirect_uuid', 'tunnel_uuid', 'traceroute_uuid')
+                JOIN findings AS f ON f.ref = aa.attribute_value
+                CROSS JOIN LATERAL jsonb_array_elements_text(f.tap_uuids) AS e(tap)
+                JOIN taps AS t ON t.uuid::text = e.tap AND t.organization_id = da.organization_id
+                    AND t.tenant_id = da.tenant_id
+                JOIN auth_tenants_locations AS l ON l.uuid = t.location_uuid
+                WHERE da.tap_id IS NULL
+                ORDER BY da.id, t.uuid
+            )
+            UPDATE detection_alerts AS da SET tap_id = placed.tap_id, location_id = placed.location_id
+            FROM placed WHERE placed.id = da.id
+        </sql>
+        <sql>
+            WITH placed AS (
+                SELECT da.id, t.uuid AS tap_id, l.uuid AS location_id
+                FROM detection_alerts AS da
+                JOIN detection_alert_attributes AS ab ON ab.detection_alert_id = da.id AND ab.attribute_key = 'beacon_uuid'
+                JOIN detection_alert_attributes AS sa ON sa.detection_alert_id = da.id AND sa.attribute_key = 'source_address'
+                JOIN beacons AS b ON b.uuid::text = ab.attribute_value
+                JOIN beacon_sources AS s ON s.beacon_id = b.id AND host(s.source_address) = sa.attribute_value
+                CROSS JOIN LATERAL (SELECT c.tap_uuid FROM beacon_checkins AS c WHERE c.beacon_source_id = s.id
+                    AND c.tap_uuid IS NOT NULL ORDER BY c.timestamp ASC LIMIT 1) AS c
+                JOIN taps AS t ON t.uuid = c.tap_uuid AND t.organization_id = da.organization_id AND t.tenant_id = da.tenant_id
+                JOIN auth_tenants_locations AS l ON l.uuid = t.location_uuid
+                WHERE da.tap_id IS NULL
+            )
+            UPDATE detection_alerts AS da SET tap_id = placed.tap_id, location_id = placed.location_id
+            FROM placed WHERE placed.id = da.id
+        </sql>
+        <sql>
+            WITH placed AS (
+                SELECT da.id, t.uuid AS tap_id, l.uuid AS location_id
+                FROM detection_alerts AS da
+                JOIN detection_alert_attributes AS ab ON ab.detection_alert_id = da.id AND ab.attribute_key = 'beacon_uuid'
+                JOIN beacons AS b ON b.uuid::text = ab.attribute_value
+                CROSS JOIN LATERAL (SELECT c.tap_uuid FROM beacon_checkins AS c WHERE c.beacon_id = b.id
+                    AND c.tap_uuid IS NOT NULL ORDER BY c.timestamp DESC LIMIT 1) AS c
+                JOIN taps AS t ON t.uuid = c.tap_uuid AND t.organization_id = da.organization_id AND t.tenant_id = da.tenant_id
+                JOIN auth_tenants_locations AS l ON l.uuid = t.location_uuid
+                WHERE da.tap_id IS NULL
+            )
+            UPDATE detection_alerts AS da SET tap_id = placed.tap_id, location_id = placed.location_id
+            FROM placed WHERE placed.id = da.id
+        </sql>
+        <sql>
+            UPDATE detection_alerts AS da SET location_id = l.uuid
+            FROM detection_alert_attributes AS aa, auth_tenants_locations AS l
+            WHERE aa.detection_alert_id = da.id AND aa.attribute_key = 'location_uuid'
+            AND da.detection_type = 'ENVIRONMENTAL_SEVERE_ALERT' AND l.uuid::text = aa.attribute_value
+            AND l.organization_id = da.organization_id AND l.tenant_id = da.tenant_id
+        </sql>
+        <sql>
+            WITH placed AS (
+                SELECT da.id, t.uuid AS tap_id, l.uuid AS location_id
+                FROM detection_alerts AS da
+                JOIN detection_alert_attributes AS aa ON aa.detection_alert_id = da.id AND aa.attribute_key = 'mac'
+                CROSS JOIN LATERAL (SELECT x.tap_uuid FROM (SELECT a.tap_uuid, a.bucket FROM assets_activity AS a
+                    WHERE a.organization_id = da.organization_id AND a.tenant_id = da.tenant_id
+                    AND a.mac = aa.attribute_value OFFSET 0) AS x ORDER BY x.bucket DESC LIMIT 1) AS a
+                JOIN taps AS t ON t.uuid = a.tap_uuid AND t.organization_id = da.organization_id AND t.tenant_id = da.tenant_id
+                JOIN auth_tenants_locations AS l ON l.uuid = t.location_uuid
+                WHERE da.tap_id IS NULL AND da.detection_type IN ('ASSETS_IDENTITY_CHANGED', 'ASSETS_MAC_CHANGED')
+            )
+            UPDATE detection_alerts AS da SET tap_id = placed.tap_id, location_id = placed.location_id
+            FROM placed WHERE placed.id = da.id
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_location_to_monitors" author="lennartkoopmann">
+        <addColumn tableName="monitors">
+            <column name="location_id" type="uuid" />
+        </addColumn>
+        <createIndex tableName="monitors" indexName="monitors_location_id_idx">
+            <column name="location_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_monitors2locations"
+                                 baseTableName="monitors"
+                                 baseColumnNames="location_id"
+                                 referencedTableName="auth_tenants_locations"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="SET NULL" />
+    </changeSet>
+
+    <changeSet id="add_tap_uuids_to_recon_probe_history" author="lennartkoopmann">
+        <addColumn tableName="recon_probe_history">
+            <column name="tap_uuids" type="uuid[]" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="allow_recurring_icmp_tunnels" author="lennartkoopmann">
+        <dropIndex tableName="icmp_tunnels" indexName="icmp_tunnels_org_tenant_source_address_destination_address_key" />
+        <createIndex tableName="icmp_tunnels" indexName="icmp_tunnels_org_tenant_src_addr_dst_addr_last_seen_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="source_address" />
+            <column name="destination_address" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_dot11_monitored_networks_allowed_similar_ssids" author="lennartkoopmann">
+        <createTable tableName="dot11_monitored_networks_allowed_similar_ssids">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="monitored_network_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="ssid" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <addUniqueConstraint constraintName="dot11_allowed_similar_ssids_network_ssid_key"
+                             tableName="dot11_monitored_networks_allowed_similar_ssids"
+                             columnNames="monitored_network_id, ssid" />
+
+        <addForeignKeyConstraint constraintName="link_allowedsimilarssids2monitorednets"
+                                 baseTableName="dot11_monitored_networks_allowed_similar_ssids"
+                                 baseColumnNames="monitored_network_id"
+                                 referencedTableName="dot11_monitored_networks"
+                                 referencedColumnNames="id"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+    </changeSet>
+
+    <changeSet id="create_mac_address_lookup_indexes_for_search" author="lennartkoopmann">
+        <createIndex tableName="bluetooth_devices" indexName="bluetooth_devices_mac_last_seen_idx">
+            <column name="mac" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="dot11_bssid_clients" indexName="dot11_bssid_clients_client_mac_bssid_id_idx">
+            <column name="client_mac" />
+            <column name="bssid_id" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="make_tcp_probes_ip_df_nullable" author="lennartkoopmann">
+        <dropNotNullConstraint tableName="tcp_probes" columnName="ip_df" />
+    </changeSet>
+
+    <changeSet id="add_ip_version_to_icmp_packets" author="lennartkoopmann">
+        <addColumn tableName="icmp_packets">
+            <column name="ip_version" type="integer" defaultValueNumeric="4">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+
+        <dropNotNullConstraint tableName="icmp_packets" columnName="ip_df" />
+    </changeSet>
+
+    <changeSet id="create_ndp_tables" author="lennartkoopmann">
+        <createTable tableName="ndp_messages">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="message_type" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="text" />
+            <column name="destination_mac" type="text" />
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="hop_limit" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="target_address" type="inet" />
+            <column name="source_link_layer_address" type="text" />
+            <column name="target_link_layer_address" type="text" />
+            <column name="router" type="boolean" />
+            <column name="solicited" type="boolean" />
+            <column name="overrides" type="boolean" />
+            <column name="packet_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="ndp_messages" indexName="ndp_messages_tap_uuid_last_seen_idx">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createIndex tableName="ndp_messages" indexName="ndp_messages_target_address_last_seen_idx">
+            <column name="target_address" />
+            <column name="last_seen" />
+        </createIndex>
+
+        <createTable tableName="ndp_router_advertisements">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_mac" type="text" />
+            <column name="destination_mac" type="text" />
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+            <column name="hop_limit" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="source_link_layer_address" type="text" />
+            <column name="current_hop_limit" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="managed" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="other_configuration" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="preference" type="text">
+                <constraints nullable="false" />
+            </column>
+            <column name="router_lifetime" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="reachable_time" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="retransmit_timer" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="mtu" type="bigint" />
+            <column name="prefixes" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="routes" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="dns_servers" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="dns_servers_lifetime" type="bigint" />
+            <column name="dns_search_list" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="packet_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="ndp_router_advertisements" indexName="ndp_router_advertisements_tap_uuid_last_seen_idx">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_dhcpv6_to_dhcp_transactions" author="lennartkoopmann">
+        <addColumn tableName="dhcp_transactions">
+            <column name="ip_version" type="integer" defaultValueNumeric="4">
+                <constraints nullable="false" />
+            </column>
+            <column name="client_duid" type="text" />
+            <column name="server_duid" type="text" />
+            <column name="addresses" type="jsonb" />
+            <column name="prefixes" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_protocol_to_spoofing_dhcp_servers_and_findings" author="lennartkoopmann">
+        <addColumn tableName="spoofing_dhcp_servers">
+            <column name="protocol" type="text" defaultValue="DHCP">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+        <addColumn tableName="spoofing_dhcp_findings">
+            <column name="protocol" type="text" defaultValue="DHCP">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+
+        <dropIndex tableName="spoofing_dhcp_servers" indexName="spoofing_dhcp_servers_organization_id_tenant_id_mac_address_key" />
+        <createIndex tableName="spoofing_dhcp_servers" indexName="spoofing_dhcp_servers_org_tenant_id_protocol_mac_address_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="protocol" />
+            <column name="mac" />
+            <column name="address" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_ndp_to_assets_and_assets_activity" author="lennartkoopmann">
+        <addColumn tableName="assets">
+            <column name="seen_ndp" type="boolean" defaultValue="false">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+
+        <addColumn tableName="assets_activity">
+            <column name="ndp_messages" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_ipv6_transition_tunnels" author="lennartkoopmann">
+        <createTable tableName="ipv6_transition_tunnels">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="session_key" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="untimed_session_key" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="transport" type="varchar(3)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tunnel_type" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="details" type="jsonb" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="connection_status" type="varchar(24)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tunneled_bytes" type="bigint">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_mac" type="varchar(17)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_port" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_is_site_local" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_is_loopback" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_is_multicast" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="source_address_geo_asn_number" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_asn_name" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_asn_domain" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_city" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_country_code" type="varchar(2)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_latitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="source_address_geo_longitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_mac" type="varchar(17)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address" type="inet">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_port" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_is_site_local" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_is_loopback" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_is_multicast" type="boolean">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="destination_address_geo_asn_number" type="integer">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_asn_name" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_asn_domain" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_city" type="text">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_country_code" type="varchar(2)">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_latitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="destination_address_geo_longitude" type="float">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="established_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="terminated_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="most_recent_segment_time" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="ipv6_transition_tunnels"
+                             columnNames="tap_uuid, session_key"
+                             constraintName="ipv6_transition_tunnels_tap_uuid_session_key_key" />
+        <createIndex tableName="ipv6_transition_tunnels" indexName="ipv6_transition_tunnels_most_recent_segment_time_idx">
+            <column name="most_recent_segment_time" />
+        </createIndex>
+        <createIndex tableName="ipv6_transition_tunnels" indexName="ipv6_transition_tunnels_untimed_session_key_idx">
+            <column name="untimed_session_key" />
+        </createIndex>
+
+        <sql>
+            ALTER TABLE ipv6_transition_tunnels SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum_threshold = 1000, autovacuum_analyze_scale_factor = 0.02, fillfactor = 85, autovacuum_vacuum_cost_delay = 0);
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_internal_address_rewrites" author="lennartkoopmann">
+        <createTable tableName="internal_address_rewrites">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="network" type="cidr">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="rows_changed" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="requested_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="claimed_until" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="completed_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="internal_address_rewrites"
+                                 baseColumnNames="tenant_id"
+                                 constraintName="internal_address_rewrites_tenant_id_fkey"
+                                 referencedTableName="auth_tenants"
+                                 referencedColumnNames="uuid"
+                                 onDelete="CASCADE" />
+
+        <sql>
+            CREATE UNIQUE INDEX internal_address_rewrites_pending_key ON internal_address_rewrites (organization_id, tenant_id, network) WHERE completed_at IS NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_ipv6_learning_started_at_to_spoofing_dhcp_detection_state" author="lennartkoopmann">
+        <addColumn tableName="spoofing_dhcp_detection_state">
+            <column name="ipv6_learning_started_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="rename_internal_address_rewrites_constraints_and_drop_rows_changed" author="lennartkoopmann">
+        <sql>
+            ALTER INDEX internal_address_rewrites_pending_key RENAME TO internal_address_rewrites_pending_org_tenant_id_network_key;
+            ALTER TABLE internal_address_rewrites RENAME CONSTRAINT internal_address_rewrites_tenant_id_fkey TO link_internal_address_rewrites2tenants;
+        </sql>
+
+        <dropColumn tableName="internal_address_rewrites" columnName="rows_changed" />
+    </changeSet>
+
+    <changeSet id="create_dot11_channel_switches" author="lennartkoopmann">
+        <createTable tableName="dot11_channel_switches">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_type" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="announcement_type" type="varchar(8)">
+                <constraints nullable="false" />
+            </column>
+            <column name="switch_mode" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="frequency" type="integer" />
+            <column name="new_operating_class" type="integer" />
+            <column name="new_channel" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="new_frequency" type="integer" />
+            <column name="count_min" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="count_max" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="peak_frames_per_second" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="timestamp_repetitions" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="timestamp_mismatch_frames" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="interleaved_beacons" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="trailing_element_frames" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="anomalies" type="text[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="outcome" type="varchar(16)" />
+            <column name="signal_strength_min" type="integer" />
+            <column name="signal_strength_max" type="integer" />
+            <column name="signal_strength_average" type="float" />
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_channel_switches" indexName="dot11_channel_switches_tap_uuid_created_at_idx">
+            <column name="tap_uuid" />
+            <column name="created_at" />
+        </createIndex>
+        <createIndex tableName="dot11_channel_switches" indexName="dot11_channel_switches_bssid_created_at_idx">
+            <column name="bssid" />
+            <column name="created_at" />
+        </createIndex>
+        <createIndex tableName="dot11_channel_switches" indexName="dot11_channel_switches_created_at_idx">
+            <column name="created_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_channel_switch_monitor_to_dot11_monitored_networks" author="lennartkoopmann">
+        <addColumn tableName="dot11_monitored_networks">
+            <column name="enabled_channel_switch_monitor" type="boolean" defaultValue="true">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="dconf_channel_switch_burst_threshold" type="integer" defaultValueNumeric="50">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_channel_switch_disabled_rules_to_dot11_monitored_networks" author="lennartkoopmann">
+        <sql>
+            ALTER TABLE dot11_monitored_networks ADD COLUMN dconf_channel_switch_disabled_rules text[] NOT NULL DEFAULT '{}';
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_pending_outcome_index_to_dot11_channel_switches" author="lennartkoopmann">
+        <sql>
+            CREATE INDEX dot11_channel_switches_pending_created_at_idx ON dot11_channel_switches (created_at) WHERE outcome IS NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_declared_frequencies_to_dot11_bssids" author="lennartkoopmann">
+        <addColumn tableName="dot11_bssids">
+            <column name="declared_frequencies" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_multiple_channels_monitor_to_dot11_monitored_networks" author="lennartkoopmann">
+        <addColumn tableName="dot11_monitored_networks">
+            <column name="enabled_multiple_channels" type="boolean" defaultValue="false">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_outcome_at_to_dot11_channel_switches" author="lennartkoopmann">
+        <addColumn tableName="dot11_channel_switches">
+            <column name="outcome_at" type="timestamptz" />
+        </addColumn>
+
+        <createIndex tableName="dot11_channel_switches" indexName="dot11_channel_switches_outcome_at_idx">
+            <column name="outcome_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_protection_and_sequence_columns_to_dot11_disco_frames" author="lennartkoopmann">
+        <dropNotNullConstraint tableName="dot11_disco_frames" columnName="reason_code" columnDataType="integer" />
+
+        <addColumn tableName="dot11_disco_frames">
+            <column name="is_protected" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+            <column name="retry_frames" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="pair_sequence_numbers" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="integrity_frames" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="order_frames" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamptz" />
+            <column name="last_seen" type="timestamptz" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_dot11_connection_frames" author="lennartkoopmann">
+        <createTable tableName="dot11_connection_frames">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_type" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+            <column name="transmitter" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="receiver" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="algorithm" type="integer" />
+            <column name="transaction" type="integer" />
+            <column name="status_code" type="integer" />
+            <column name="frequency" type="integer" />
+            <column name="signal_strength_min" type="integer" />
+            <column name="signal_strength_max" type="integer" />
+            <column name="signal_strength_average" type="float" />
+            <column name="frame_count" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="retry_frames" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_connection_frames" indexName="dot11_connection_frames_tap_uuid_created_at_idx">
+            <column name="tap_uuid" />
+            <column name="created_at" />
+        </createIndex>
+        <createIndex tableName="dot11_connection_frames" indexName="dot11_connection_frames_bssid_created_at_idx">
+            <column name="bssid" />
+            <column name="created_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_dot11_disco_anomalies" author="lennartkoopmann">
+        <createTable tableName="dot11_disco_anomalies">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid" defaultValueComputed="gen_random_uuid()">
+                <constraints nullable="false" unique="true" uniqueConstraintName="dot11_disco_anomalies_uuid_key" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="anomaly_type" type="varchar(48)">
+                <constraints nullable="false" />
+            </column>
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="client" type="varchar(17)" />
+            <column name="first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="evaluated_until" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="frames_from_bssid" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="peak" type="integer" />
+            <column name="threshold" type="integer" />
+            <column name="reason_codes" type="integer[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_types" type="text[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="sample_clients" type="text[]">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_disco_anomalies" indexName="dot11_disco_anomalies_tap_uuid_last_seen_idx">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+        <createIndex tableName="dot11_disco_anomalies" indexName="dot11_disco_anomalies_bssid_last_seen_idx">
+            <column name="bssid" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_signal_strengths_to_dot11_disco_anomalies" author="lennartkoopmann">
+        <addColumn tableName="dot11_disco_anomalies">
+            <column name="signal_strength" type="float" />
+            <column name="reference_signal_strength" type="float" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_signal_histogram_to_dot11_disco_frames" author="lennartkoopmann">
+        <addColumn tableName="dot11_disco_frames">
+            <column name="signal_histogram" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_signal_by_frequency_to_dot11_clients" author="lennartkoopmann">
+        <addColumn tableName="dot11_clients">
+            <column name="signal_by_frequency" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_signal_by_frequency_to_dot11_bssid_clients" author="lennartkoopmann">
+        <dropDefaultValue tableName="dot11_bssid_clients" columnName="signal_strength_average" />
+        <dropDefaultValue tableName="dot11_bssid_clients" columnName="signal_strength_min" />
+        <dropDefaultValue tableName="dot11_bssid_clients" columnName="signal_strength_max" />
+        <dropNotNullConstraint tableName="dot11_bssid_clients" columnName="signal_strength_average" />
+        <dropNotNullConstraint tableName="dot11_bssid_clients" columnName="signal_strength_min" />
+        <dropNotNullConstraint tableName="dot11_bssid_clients" columnName="signal_strength_max" />
+
+        <addColumn tableName="dot11_bssid_clients">
+            <column name="signal_by_frequency" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_dot11_frame_overflows" author="lennartkoopmann">
+        <createTable tableName="dot11_frame_overflows">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_type" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+            <column name="frame_count" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_frame_overflows" indexName="dot11_frame_overflows_tap_uuid_created_at_idx">
+            <column name="tap_uuid" />
+            <column name="created_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_signal_judgement_to_dot11_channel_switches" author="lennartkoopmann">
+        <addColumn tableName="dot11_channel_switches">
+            <column name="signal_histograms" type="jsonb" />
+            <column name="signal_judged_at" type="timestamptz" />
+        </addColumn>
+
+        <createIndex tableName="dot11_channel_switches" indexName="dot11_channel_switches_signal_judged_at_idx">
+            <column name="signal_judged_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_declared_frequencies_to_dot11_ssids" author="lennartkoopmann">
+        <addColumn tableName="dot11_ssids">
+            <column name="declared_frequencies" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_dot11_known_hidden_access_points" author="lennartkoopmann">
+        <createTable tableName="dot11_known_hidden_access_points">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" unique="true"
+                             uniqueConstraintName="dot11_known_hidden_access_points_uuid_key" />
+            </column>
+
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="is_approved" type="boolean" defaultValue="false">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="is_ignored" type="boolean" defaultValue="false">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="sibling_ssids" type="text[]">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="revealed_ssids" type="text[]">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="hints_refreshed_at" type="timestamp with time zone">
+                <constraints nullable="true" />
+            </column>
+
+            <column name="first_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="last_seen" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_known_hidden_access_points"
+                     indexName="dot11_known_hidden_access_points_org_tenant_id_bssid_key" unique="true">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="bssid" />
+        </createIndex>
+
+        <addForeignKeyConstraint baseTableName="dot11_known_hidden_access_points"
+                                 baseColumnNames="tenant_id"
+                                 constraintName="dot11_known_hidden_access_points_tenant_id_fkey"
+                                 referencedTableName="auth_tenants"
+                                 referencedColumnNames="uuid"
+                                 onDelete="CASCADE" />
+    </changeSet>
+
+    <changeSet id="add_hidden_network_to_dot11_bssids" author="lennartkoopmann">
+        <addColumn tableName="dot11_bssids">
+            <column name="hidden_beacon_advertisements" type="bigint" />
+            <column name="hidden_proberesp_advertisements" type="bigint" />
+            <column name="hidden_channel_statistics" type="jsonb" />
+            <column name="hidden_signal_histogram" type="jsonb" />
+            <column name="hidden_declared_frequencies" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_taps_to_dot11_timeline_events" author="lennartkoopmann">
+        <addColumn tableName="dot11_timeline_events">
+            <column name="taps" type="integer[]" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_alert_taps_to_dot11_known_hidden_access_points" author="lennartkoopmann">
+        <addColumn tableName="dot11_known_hidden_access_points">
+            <column name="alert_taps" type="uuid[]" />
+            <column name="alert_taps_evaluated_at" type="timestamp with time zone" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_alert_taps_to_dot11_known_networks" author="lennartkoopmann">
+        <addColumn tableName="dot11_known_networks">
+            <column name="alert_taps" type="uuid[]" />
+            <column name="alert_taps_evaluated_at" type="timestamp with time zone" />
+        </addColumn>
+
+        <createIndex tableName="dot11_known_networks" indexName="dot11_known_networks_org_tenant_id_ssid_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="ssid" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_dot11_ssids_ssid_created_at_idx" author="lennartkoopmann" runInTransaction="false">
+        <sql>
+            CREATE INDEX CONCURRENTLY dot11_ssids_ssid_created_at_idx
+                ON dot11_ssids (ssid, created_at);
+        </sql>
+        <rollback>
+            DROP INDEX CONCURRENTLY dot11_ssids_ssid_created_at_idx;
+        </rollback>
+    </changeSet>
+
+    <changeSet id="remove_organization_subscriptions_of_superadmin_mfa_disabled_event" author="lennartkoopmann">
+        <!-- The event type was offered to organizations by mistake. It only fires on the cluster level. -->
+        <sql>
+            DELETE FROM event_subscriptions WHERE event_type = 'SYSTEM'
+                AND reference = 'AUTHENTICATION_SUPERADMIN_MFA_DISABLED' AND organization_id IS NOT NULL
+        </sql>
+    </changeSet>
+
+    <changeSet id="create_portal_integrity_control_urls" author="lennartkoopmann">
+        <createTable tableName="portal_integrity_control_urls">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="probe_name" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="control_url" type="text">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="ip_version" type="smallint">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="expectation" type="text" defaultValue="NOT_MONITORED">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="expected_final_urls" type="text[]" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="expected_addresses" type="text[]" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="expected_certificates" type="text[]" defaultValue="{}">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="last_report_uuid" type="uuid" />
+
+            <column name="last_probed_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="report_interval_seconds" type="integer" />
+
+            <column name="last_error" type="text" />
+
+            <column name="last_hop_count" type="integer">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="last_portal_presented" type="boolean" />
+
+            <column name="last_final_url" type="text" />
+
+            <column name="last_final_address" type="text" />
+
+            <column name="last_final_certificate" type="text" />
+
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="portal_integrity_control_urls"
+                     indexName="portal_integrity_control_urls_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+
+        <createIndex tableName="portal_integrity_control_urls"
+                     indexName="portal_integrity_control_urls_tap_probe_url_ip_version_key" unique="true">
+            <column name="tap_uuid" />
+            <column name="probe_name" />
+            <column name="control_url" />
+            <column name="ip_version" />
+        </createIndex>
+
+        <createIndex tableName="portal_integrity_control_urls"
+                     indexName="portal_integrity_control_urls_org_tenant_id_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+        </createIndex>
+
+        <addForeignKeyConstraint baseTableName="portal_integrity_control_urls"
+                                 baseColumnNames="tenant_id"
+                                 constraintName="portal_integrity_control_urls_tenant_id_fkey"
+                                 referencedTableName="auth_tenants"
+                                 referencedColumnNames="uuid"
+                                 onDelete="CASCADE" />
+    </changeSet>
+
+    <changeSet id="add_in_tap_configuration_since_to_portal_integrity_control_urls" author="lennartkoopmann">
+        <addColumn tableName="portal_integrity_control_urls">
+            <column name="in_tap_configuration_since" type="timestamp with time zone" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="rename_last_probed_at_of_portal_integrity_control_urls" author="lennartkoopmann">
+        <renameColumn tableName="portal_integrity_control_urls"
+                      oldColumnName="last_probed_at" newColumnName="last_report_at" />
+    </changeSet>
+
+    <changeSet id="add_portal_integrity_probes_to_taps" author="lennartkoopmann">
+        <addColumn tableName="taps">
+            <column name="portal_integrity_probes" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="keep_alert_settings_of_existing_tenants_20261128" author="lennartkoopmann">
+        <!-- Only the alerts that 2.0.0-alpha.20 raised without a setting. No other alert setting was released enabled. -->
+        <sql>
+            INSERT INTO registry(key, value, organization_id, tenant_id)
+            SELECT k.key, 'true', t.organization_id, t.uuid
+            FROM auth_tenants AS t
+            CROSS JOIN (VALUES
+                ('core.assets_alert_on_new_asset'),
+                ('core.assets_dhcp_fingerprint_monitoring_enabled'),
+                ('core.dot11_bandits_alert_on_built_in')
+            ) AS k(key)
+            WHERE NOT EXISTS (
+                SELECT 1 FROM registry AS r
+                WHERE r.key = k.key AND r.organization_id = t.organization_id AND r.tenant_id = t.uuid
+            )
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_client_confirmed_to_vpn_tunnels" author="lennartkoopmann">
+        <addColumn tableName="vpn_tunnels">
+            <column name="client_confirmed" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+
+        <sql>UPDATE vpn_tunnels SET client_confirmed = true WHERE l4_type = 'TCP' OR handshake_status &lt;&gt; 'NotObserved'</sql>
+    </changeSet>
+
+    <changeSet id="remove_asset_roles_and_gateways_for_rebuild_20261130" author="lennartkoopmann">
+        <sql>
+            DELETE FROM assets_attributes
+            WHERE dimension = 'GATEWAY_MAC' OR (dimension = 'ROLE' AND value &lt;&gt; 'NAME_RESOLUTION_RESPONDER')
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_offloads_to_tap_captures" author="lennartkoopmann">
+        <addColumn tableName="tap_captures">
+            <column name="offloads" type="jsonb" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_signal_strength_to_dot11_known_networks" author="lennartkoopmann">
+        <addColumn tableName="dot11_known_networks">
+            <column name="signal_strength_low" type="integer" />
+            <column name="signal_strength_high" type="integer" />
+            <column name="signal_strength_tap" type="uuid" />
+            <column name="signal_strength_measured_at" type="timestamp with time zone" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="create_tap_report_receipts" author="lennartkoopmann">
+        <createTable tableName="tap_report_receipts">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="report_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="stored" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <addUniqueConstraint tableName="tap_report_receipts" columnNames="tap_uuid, report_id"
+                             constraintName="tap_report_receipts_tap_uuid_report_id_key" />
+        <createIndex tableName="tap_report_receipts" indexName="tap_report_receipts_created_at_idx">
+            <column name="created_at" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create_tap_backfills" author="lennartkoopmann">
+        <createTable tableName="tap_backfills">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="data_from" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="data_until" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="started_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_report_at" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="completed_at" type="timestamptz" />
+        </createTable>
+
+        <sql>
+            CREATE UNIQUE INDEX tap_backfills_open_tap_uuid_key ON tap_backfills (tap_uuid) WHERE completed_at IS NULL;
+        </sql>
+        <createIndex tableName="tap_backfills" indexName="tap_backfills_tenant_completed_at_idx">
+            <column name="organization_id" />
+            <column name="tenant_id" />
+            <column name="completed_at" />
+        </createIndex>
+        <createIndex tableName="tap_backfills" indexName="tap_backfills_tap_uuid_data_from_idx">
+            <column name="tap_uuid" />
+            <column name="data_from" />
+        </createIndex>
+
+        <createTable tableName="tap_backfill_replays">
+            <column name="backfill_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="tap_backfill_replays_backfill_id_fkey"
+                             references="tap_backfills(id)" deleteCascade="true" />
+            </column>
+            <column name="detector" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+            <column name="replayed_until" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="finished_at" type="timestamptz" />
+        </createTable>
+
+        <addPrimaryKey tableName="tap_backfill_replays" columnNames="backfill_id, detector"
+                       constraintName="tap_backfill_replays_pkey" />
+    </changeSet>
+
+    <changeSet id="rename_tap_backfills_index_and_constraint" author="lennartkoopmann">
+        <sql>
+            ALTER INDEX tap_backfills_tenant_completed_at_idx RENAME TO tap_backfills_organization_id_tenant_id_completed_at_idx;
+            ALTER TABLE tap_backfill_replays RENAME CONSTRAINT tap_backfill_replays_backfill_id_fkey TO link_tap_backfill_replays2tap_backfills;
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_detection_alert_timeline_alert_seen_to_index" author="lennartkoopmann">
+        <createIndex tableName="detection_alert_timeline" indexName="detection_alert_timeline_detection_alert_id_seen_to_idx">
+            <column name="detection_alert_id" />
+            <column name="seen_to" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="replace_floor_plans_with_floor_layouts" author="lennartkoopmann">
+        <sql>UPDATE taps SET floor_uuid = NULL;</sql>
+        <dropColumn tableName="taps" columnName="floor_location_x" />
+        <dropColumn tableName="taps" columnName="floor_location_y" />
+        <addColumn tableName="taps">
+            <column name="floor_x" type="double precision" />
+            <column name="floor_y" type="double precision" />
+        </addColumn>
+        <dropTable tableName="auth_tenants_locations_floors" />
+
+        <createTable tableName="location_floors">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="location_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="number" type="integer">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="varchar(128)" />
+            <column name="ceiling_height" type="real" defaultValueNumeric="3.0">
+                <constraints nullable="false" />
+            </column>
+            <column name="path_loss_exponent" type="real" defaultValueNumeric="3.0">
+                <constraints nullable="false" />
+            </column>
+            <column name="layout_floor_id" type="uuid" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="location_floors" indexName="location_floors_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="location_floors" indexName="location_floors_location_id_number_key" unique="true">
+            <column name="location_id" />
+            <column name="number" />
+        </createIndex>
+        <createIndex tableName="location_floors" indexName="location_floors_layout_floor_id_idx">
+            <column name="layout_floor_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_location_floors2locations"
+                                 baseTableName="location_floors"
+                                 baseColumnNames="location_id"
+                                 referencedTableName="auth_tenants_locations"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_location_floors2layout_floors"
+                                 baseTableName="location_floors"
+                                 baseColumnNames="layout_floor_id"
+                                 referencedTableName="location_floors"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="NO ACTION" />
+
+        <createTable tableName="location_floor_shapes">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="floor_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="kind" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="outdoor_type" type="varchar(16)" />
+            <column name="name" type="varchar(128)" />
+            <column name="closed" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="path_loss_exponent" type="real" />
+            <column name="points" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="position" type="integer">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="location_floor_shapes" indexName="location_floor_shapes_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="location_floor_shapes" indexName="location_floor_shapes_floor_id_position_idx">
+            <column name="floor_id" />
+            <column name="position" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_location_floor_shapes2location_floors"
+                                 baseTableName="location_floor_shapes"
+                                 baseColumnNames="floor_id"
+                                 referencedTableName="location_floors"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+
+        <createTable tableName="location_infrastructure">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="floor_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="device_type" type="varchar(32)">
+                <constraints nullable="false" />
+            </column>
+            <column name="name" type="varchar(128)">
+                <constraints nullable="false" />
+            </column>
+            <column name="x" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="y" type="double precision">
+                <constraints nullable="false" />
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="location_infrastructure" indexName="location_infrastructure_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="location_infrastructure" indexName="location_infrastructure_floor_id_idx">
+            <column name="floor_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_location_infrastructure2location_floors"
+                                 baseTableName="location_infrastructure"
+                                 baseColumnNames="floor_id"
+                                 referencedTableName="location_floors"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+
+        <createTable tableName="location_connections">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="location_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="infrastructure_a_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="infrastructure_b_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="speed_mbps" type="integer" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="location_connections" indexName="location_connections_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="location_connections" indexName="location_connections_location_id_idx">
+            <column name="location_id" />
+        </createIndex>
+        <createIndex tableName="location_connections" indexName="location_connections_infrastructure_a_id_idx">
+            <column name="infrastructure_a_id" />
+        </createIndex>
+        <createIndex tableName="location_connections" indexName="location_connections_infrastructure_b_id_idx">
+            <column name="infrastructure_b_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_location_connections2locations"
+                                 baseTableName="location_connections"
+                                 baseColumnNames="location_id"
+                                 referencedTableName="auth_tenants_locations"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_location_connections2infrastructure_a"
+                                 baseTableName="location_connections"
+                                 baseColumnNames="infrastructure_a_id"
+                                 referencedTableName="location_infrastructure"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_location_connections2infrastructure_b"
+                                 baseTableName="location_connections"
+                                 baseColumnNames="infrastructure_b_id"
+                                 referencedTableName="location_infrastructure"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+
+        <createTable tableName="location_tap_attachments">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="attachment_type" type="varchar(16)">
+                <constraints nullable="false" />
+            </column>
+            <column name="infrastructure_id" type="uuid" />
+            <column name="connection_id" type="uuid" />
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="location_tap_attachments" indexName="location_tap_attachments_uuid_key" unique="true">
+            <column name="uuid" />
+        </createIndex>
+        <createIndex tableName="location_tap_attachments" indexName="location_tap_attachments_tap_uuid_key" unique="true">
+            <column name="tap_uuid" />
+        </createIndex>
+        <createIndex tableName="location_tap_attachments" indexName="location_tap_attachments_infrastructure_id_idx">
+            <column name="infrastructure_id" />
+        </createIndex>
+        <createIndex tableName="location_tap_attachments" indexName="location_tap_attachments_connection_id_idx">
+            <column name="connection_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_location_tap_attachments2taps"
+                                 baseTableName="location_tap_attachments"
+                                 baseColumnNames="tap_uuid"
+                                 referencedTableName="taps"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_location_tap_attachments2infrastructure"
+                                 baseTableName="location_tap_attachments"
+                                 baseColumnNames="infrastructure_id"
+                                 referencedTableName="location_infrastructure"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_location_tap_attachments2connections"
+                                 baseTableName="location_tap_attachments"
+                                 baseColumnNames="connection_id"
+                                 referencedTableName="location_connections"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <sql>
+            ALTER TABLE location_tap_attachments ADD CONSTRAINT location_tap_attachments_target_check
+                CHECK ((infrastructure_id IS NULL) != (connection_id IS NULL));
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_building_revision_to_locations" author="lennartkoopmann">
+        <addColumn tableName="auth_tenants_locations">
+            <column name="building_revision" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_mac_address_to_location_infrastructure" author="lennartkoopmann">
+        <addColumn tableName="location_infrastructure">
+            <column name="mac_address" type="varchar(17)" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_room_use_and_surroundings_to_floor_layouts" author="lennartkoopmann">
+        <addColumn tableName="location_floor_shapes">
+            <column name="room_use" type="varchar(32)" />
+            <column name="color" type="varchar(7)" />
+            <column name="width" type="real" />
+            <column name="landmark_type" type="varchar(16)" />
+        </addColumn>
+
+        <addColumn tableName="location_infrastructure">
+            <column name="type_label" type="varchar(64)" />
+        </addColumn>
+
+        <addColumn tableName="auth_tenants_locations">
+            <column name="building_north" type="real" />
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="make_streets_areas_in_floor_layouts" author="lennartkoopmann">
+        <sql>DELETE FROM location_floor_shapes WHERE kind = 'STREET' AND closed = false</sql>
+
+        <dropColumn tableName="location_floor_shapes" columnName="width" />
+    </changeSet>
+
+    <changeSet id="create_location_infrastructure_bssids" author="lennartkoopmann">
+        <createTable tableName="location_infrastructure_bssids">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="infrastructure_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="tenant_id" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="bssid" type="varchar(17)">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="location_infrastructure_bssids" indexName="location_infrastructure_bssids_tenant_bssid_key" unique="true">
+            <column name="tenant_id" />
+            <column name="bssid" />
+        </createIndex>
+        <createIndex tableName="location_infrastructure_bssids" indexName="location_infrastructure_bssids_infrastructure_id_idx">
+            <column name="infrastructure_id" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_location_infrastructure_bssids2infrastructure"
+                                 baseTableName="location_infrastructure_bssids"
+                                 baseColumnNames="infrastructure_id"
+                                 referencedTableName="location_infrastructure"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+    </changeSet>
+
+    <changeSet id="create_tap_placements" author="lennartkoopmann">
+        <createTable tableName="tap_placements">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="floor_uuid" type="uuid" />
+            <column name="x" type="double precision" />
+            <column name="y" type="double precision" />
+            <column name="placed_at" type="timestamp with time zone">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        <createIndex tableName="tap_placements" indexName="tap_placements_tap_uuid_placed_at_idx">
+            <column name="tap_uuid" />
+            <column name="placed_at" />
+        </createIndex>
+        <createIndex tableName="tap_placements" indexName="tap_placements_floor_uuid_idx">
+            <column name="floor_uuid" />
+        </createIndex>
+        <addForeignKeyConstraint constraintName="link_tap_placements2taps"
+                                 baseTableName="tap_placements"
+                                 baseColumnNames="tap_uuid"
+                                 referencedTableName="taps"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="CASCADE" />
+        <addForeignKeyConstraint constraintName="link_tap_placements2location_floors"
+                                 baseTableName="tap_placements"
+                                 baseColumnNames="floor_uuid"
+                                 referencedTableName="location_floors"
+                                 referencedColumnNames="uuid"
+                                 onUpdate="NO ACTION"
+                                 onDelete="SET NULL" />
+
+        <sql>
+            INSERT INTO tap_placements(tap_uuid, floor_uuid, x, y, placed_at)
+            SELECT t.uuid, t.floor_uuid, t.floor_x, t.floor_y, t.created_at FROM taps t
+            WHERE t.deleted = false AND t.floor_x IS NOT NULL AND t.floor_y IS NOT NULL
+              AND EXISTS (SELECT 1 FROM location_floors f WHERE f.uuid = t.floor_uuid)
+        </sql>
+    </changeSet>
+
+    <changeSet id="add_l4_sessions_long_sessions_idx" author="lennartkoopmann" runInTransaction="false">
+        <sql>
+            CREATE INDEX CONCURRENTLY l4_sessions_long_tap_uuid_most_recent_segment_time_idx
+                ON l4_sessions (tap_uuid, most_recent_segment_time) INCLUDE (start_time, source_mac)
+                WHERE most_recent_segment_time - start_time > interval '30 minutes';
+        </sql>
+        <rollback>
+            DROP INDEX CONCURRENTLY l4_sessions_long_tap_uuid_most_recent_segment_time_idx;
+        </rollback>
+    </changeSet>
+
+    <changeSet id="add_arp_packets_tap_uuid_timestamp_idx" author="lennartkoopmann" runInTransaction="false">
+        <sql>
+            CREATE INDEX CONCURRENTLY arp_packets_tap_uuid_timestamp_idx ON arp_packets (tap_uuid, timestamp);
+        </sql>
+        <rollback>
+            DROP INDEX CONCURRENTLY arp_packets_tap_uuid_timestamp_idx;
+        </rollback>
+    </changeSet>
+
+    <changeSet id="drop_arp_packets_tap_uuid_idx" author="lennartkoopmann" runInTransaction="false">
+        <sql>
+            DROP INDEX CONCURRENTLY arp_packets_tap_uuid_idx;
+        </sql>
+        <rollback>
+            CREATE INDEX CONCURRENTLY arp_packets_tap_uuid_idx ON arp_packets (tap_uuid);
+        </rollback>
+    </changeSet>
+
+    <changeSet id="create_dot11_fingerprints" author="lennartkoopmann">
+        <createTable tableName="dot11_fingerprints">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="tap_uuid" type="uuid">
+                <constraints nullable="false" />
+            </column>
+            <column name="fingerprint" type="varchar(64)">
+                <constraints nullable="false" />
+            </column>
+            <column name="parameters" type="jsonb">
+                <constraints nullable="false" />
+            </column>
+            <column name="first_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+            <column name="last_seen" type="timestamptz">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+
+        <createIndex tableName="dot11_fingerprints" indexName="dot11_fingerprints_fingerprint_tap_uuid_idx" unique="true">
+            <column name="fingerprint" />
+            <column name="tap_uuid" />
+        </createIndex>
+        <createIndex tableName="dot11_fingerprints" indexName="dot11_fingerprints_tap_uuid_last_seen_idx">
+            <column name="tap_uuid" />
+            <column name="last_seen" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="add_fingerprint_resolution_to_dot11_monitored_networks" author="lennartkoopmann">
+        <addColumn tableName="dot11_monitored_networks">
+            <column name="dconf_fingerprint_resolution" type="varchar(16)" defaultValue="HIGH">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add_fingerprint_frame_types_to_dot11_bssids" author="lennartkoopmann">
+        <sql>
+            ALTER TABLE dot11_bssids ADD COLUMN fingerprint_frame_types smallint[];
+        </sql>
+    </changeSet>
+
+    <changeSet id="delete_dot11_fingerprints_of_earlier_hashing" author="lennartkoopmann">
+        <sql>DELETE FROM dot11_fingerprints;</sql>
+    </changeSet>
+
+    <changeSet id="add_lower_resolutions_to_dot11_fingerprints" author="lennartkoopmann">
+        <addColumn tableName="dot11_fingerprints">
+            <column name="fingerprint_medium" type="varchar(64)" />
+            <column name="fingerprint_low" type="varchar(64)" />
+        </addColumn>
+
+        <createIndex tableName="dot11_fingerprints" indexName="dot11_fingerprints_fingerprint_medium_idx">
+            <column name="fingerprint_medium" />
+        </createIndex>
+        <createIndex tableName="dot11_fingerprints" indexName="dot11_fingerprints_fingerprint_low_idx">
+            <column name="fingerprint_low" />
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="rebuild_dot11_monitored_network_fingerprints" author="lennartkoopmann">
+        <validCheckSum>9:b2efc0c2efb5f762dd53f9e42a1b66ec</validCheckSum>
+
+        <sql>
+            UPDATE dot11_monitored_networks SET enabled = false
+            WHERE id IN (SELECT monitored_network_id FROM dot11_monitored_networks_bssids);
+
+            DELETE FROM dot11_monitored_networks_fingerprints;
+        </sql>
+
+        <dropColumn tableName="dot11_monitored_networks" columnName="dconf_fingerprint_resolution" />
+
+        <addColumn tableName="dot11_monitored_networks_bssids">
+            <column name="fingerprint_resolution" type="varchar(16)" defaultValue="HIGH">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+
+        <addColumn tableName="dot11_monitored_networks_fingerprints">
+            <column name="parameters" type="jsonb" />
+            <column name="frame_types" type="smallint" defaultValueNumeric="3">
+                <constraints nullable="false" />
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="delete_dot11_fingerprints_of_earlier_parameters" author="lennartkoopmann">
+        <sql>DELETE FROM dot11_fingerprints;</sql>
+    </changeSet>
+
+    <changeSet id="rework_dot11_fingerprints_indexes" author="lennartkoopmann">
+        <sql>
+            ALTER INDEX dot11_fingerprints_fingerprint_tap_uuid_idx RENAME TO dot11_fingerprints_fingerprint_tap_uuid_key;
+        </sql>
+
+        <dropIndex tableName="dot11_fingerprints" indexName="dot11_fingerprints_tap_uuid_last_seen_idx" />
+        <createIndex tableName="dot11_fingerprints" indexName="dot11_fingerprints_tap_uuid_idx">
+            <column name="tap_uuid" />
+        </createIndex>
+
+        <createIndex tableName="dot11_monitored_networks_fingerprints"
+                     indexName="dot11_monitored_networks_fingerprints_bssid_id_idx">
+            <column name="monitored_network_bssid_id" />
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

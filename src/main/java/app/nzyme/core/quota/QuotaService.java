@@ -97,6 +97,8 @@ public class QuotaService {
                 }
 
                 return users;
+            case LOCATIONS:
+                return (int) nzyme.getAuthenticationService().countAllLocationsOfOrganization(organizationUuid);
         };
 
         return -1;
@@ -116,6 +118,8 @@ public class QuotaService {
                 return nzyme.getAuthenticationService()
                         .findAllUsersOfTenant(organizationUuid, tenantUuid, Integer.MAX_VALUE, 0)
                         .size();
+            case LOCATIONS:
+                return (int) nzyme.getAuthenticationService().countAllTenantLocations(organizationUuid, tenantUuid);
         };
 
         return -1;

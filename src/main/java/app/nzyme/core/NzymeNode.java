@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -32,6 +32,8 @@ import app.nzyme.core.events.EventEngine;
 import app.nzyme.core.integrations.geoip.GeoIpService;
 import app.nzyme.core.monitoring.health.HealthMonitor;
 import app.nzyme.core.database.maintenance.DatabaseMaintenance;
+import app.nzyme.core.floorplans.FloorPlans;
+import app.nzyme.core.search.SearchService;
 import app.nzyme.core.monitors.Monitors;
 import app.nzyme.core.ouis.OuiService;
 import app.nzyme.core.quota.QuotaService;
@@ -95,6 +97,8 @@ public interface NzymeNode extends PluginEntryPoint, DatabaseProvider, NodeIdent
 
     EventEngine getEventEngine();
     Monitors getMonitors();
+    FloorPlans getFloorPlans();
+    SearchService getSearch();
 
     TapManager getTapManager();
 

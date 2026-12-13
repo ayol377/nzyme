@@ -1,14 +1,18 @@
 package app.nzyme.core.assets;
 
+import app.nzyme.core.taps.intake.ReportIntake;
 import app.nzyme.core.assets.identity.AssetIdentity;
 import app.nzyme.core.assets.profile.AssetProfiles;
+import app.nzyme.core.assets.tags.AssetTags;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.assets.db.AssetEntry;
 import app.nzyme.core.assets.db.AssetHostnameEntry;
 import app.nzyme.core.assets.db.AssetIpAddressEntry;
 import app.nzyme.core.database.OrderDirection;
+import app.nzyme.core.detection.alerts.AlertOrigin;
 import app.nzyme.core.detection.alerts.DetectionType;
 import app.nzyme.core.shared.db.GenericIntegerHistogramEntry;
+import app.nzyme.core.taps.Tap;
 import app.nzyme.core.util.Bucketing;
 import app.nzyme.core.util.TimeRange;
 import app.nzyme.core.util.filters.FilterSql;
@@ -22,13 +26,14 @@ import org.jdbi.v3.core.Handle;
 import org.joda.time.DateTime;
 
 import java.net.InetAddress;
+import javax.annotation.Nullable;
 import java.util.*;
 
 public class AssetManager {
 
     private static final Logger LOG = LogManager.getLogger(AssetManager.class);
 
-    private static final int ACTIVE_ASSET_TIMEOUT_MINUTES = 30;
+    static final int ACTIVE_ASSET_TIMEOUT_MINUTES = 30;
 
     public enum OrderColumn {
 
@@ -90,11 +95,13 @@ public class AssetManager {
 
     private final AssetProfiles profiles;
     private final AssetIdentity identity;
+    private final AssetTags tags;
 
     public AssetManager(NzymeNode nzyme) {
         this.nzyme = nzyme;
         this.profiles = new AssetProfiles(nzyme);
         this.identity = new AssetIdentity(nzyme);
+        this.tags = new AssetTags(nzyme);
     }
 
     public AssetProfiles profiles() {
@@ -103,6 +110,10 @@ public class AssetManager {
 
     public AssetIdentity identity() {
         return identity;
+    }
+
+    public AssetTags tags() {
+        return tags;
     }
 
     public long countActiveAssets(UUID organizationId, UUID tenantId) {
@@ -238,6 +249,43 @@ public class AssetManager {
         );
     }
 
+    @Nullable
+    private static String dhcpFingerprintColumn(String transactionType) {
+        return switch (transactionType) {
+            case "Initial" -> "dhcp_fingerprint_initial";
+            case "Renew" -> "dhcp_fingerprint_renew";
+            case "Reboot" -> "dhcp_fingerprint_reboot";
+            case "Rebind" -> "dhcp_fingerprint_rebind";
+            default -> null;
+        };
+    }
+
+    @Nullable
+    public static String dhcpFingerprintOf(AssetEntry asset, String transactionType) {
+        return switch (transactionType) {
+            case "Initial" -> asset.dhcpFingerprintInitial();
+            case "Renew" -> asset.dhcpFingerprintRenew();
+            case "Reboot" -> asset.dhcpFingerprintReboot();
+            case "Rebind" -> asset.dhcpFingerprintRebind();
+            default -> null;
+        };
+    }
+
+    public void setDhcpFingerprint(long assetId, String transactionType, String fingerprint) {
+        String column = dhcpFingerprintColumn(transactionType);
+        if (column == null) {
+            throw new IllegalArgumentException("Unknown DHCP transaction type.");
+        }
+
+        nzyme.getDatabase().useHandle(handle ->
+                handle.createUpdate("UPDATE assets SET " + column + " = :fingerprint, updated_at = NOW() " +
+                                "WHERE id = :id")
+                        .bind("fingerprint", fingerprint)
+                        .bind("id", assetId)
+                        .execute()
+        );
+    }
+
     public Optional<AssetEntry> findAsset(UUID uuid, UUID organizationId, UUID tenantId) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT " + ASSET_COLUMNS + ASSET_JOINS +
@@ -266,11 +314,60 @@ public class AssetManager {
         );
     }
 
+    public record AssetState(UUID uuid, boolean isActive) { }
+
+    public Map<String, AssetState> findAssetStatesByMacs(Collection<String> macs, UUID organizationId, UUID tenantId) {
+        Map<String, AssetState> states = Maps.newHashMap();
+        if (macs.isEmpty()) {
+            return states;
+        }
+
+        nzyme.getDatabase().useHandle(handle ->
+                handle.createQuery("SELECT a.mac, a.uuid, " + ACTIVE_CONDITION + " AS is_active FROM assets AS a " +
+                                "WHERE a.mac = ANY(:macs) AND a.organization_id = :organization_id " +
+                                "AND a.tenant_id = :tenant_id")
+                        .bind("macs", macs.toArray(new String[0]))
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .map((rs, ctx) -> Map.entry(rs.getString("mac"),
+                                new AssetState(UUID.fromString(rs.getString("uuid")), rs.getBoolean("is_active"))))
+                        .forEach(row -> states.put(row.getKey(), row.getValue())));
+
+        return states;
+    }
+
+    // The TCP and UDP sources record the source MAC of a packet. A router is the source MAC of everything it
+    // forwards and is recorded with every address behind it, so an asset only counts as the device that has an
+    // address if it claimed the address by ARP or, for IPv6, by neighbor discovery.
+    public static final String IP_ADDRESS_CLAIM_SOURCES_SQL = "('Arp', 'Ndp')";
+
+    // For a row of assets_ip_addresses: if the asset of the row claimed the address of the row.
+    public static String ipAddressClaimed(String alias) {
+        return "EXISTS (SELECT 1 FROM assets_ip_addresses AS claim WHERE claim.asset_id = " + alias + ".asset_id " +
+                "AND claim.address = " + alias + ".address AND claim.source IN " + IP_ADDRESS_CLAIM_SOURCES_SQL + ") ";
+    }
+
+    public boolean claimedIpAddress(String mac, InetAddress ip, UUID organizationId, UUID tenantId) {
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT EXISTS (SELECT 1 FROM assets_ip_addresses AS i " +
+                                "JOIN assets AS a ON a.id = i.asset_id WHERE a.mac = :mac " +
+                                "AND a.organization_id = :organization_id AND a.tenant_id = :tenant_id " +
+                                "AND i.address = :ip AND i.source IN " + IP_ADDRESS_CLAIM_SOURCES_SQL + ")")
+                        .bind("mac", mac)
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .bind("ip", ip)
+                        .mapTo(Boolean.class)
+                        .one()
+        );
+    }
+
     public long countAssetsOfIpAddress(InetAddress ip, UUID organizationId, DateTime ipActivityCutoff, UUID tenantId) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT COUNT(DISTINCT a.id) FROM assets AS a " +
                                 "INNER JOIN assets_ip_addresses AS i ON i.asset_id = a.id " +
                                 "WHERE i.address = :ip AND i.last_seen > :ip_activity_cutoff " +
+                                "AND " + ipAddressClaimed("i") +
                                 "AND a.organization_id = :organization_id AND a.tenant_id = :tenant_id")
                         .bind("ip", ip)
                         .bind("ip_activity_cutoff", ipActivityCutoff)
@@ -289,8 +386,9 @@ public class AssetManager {
                                                   int offset) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT " + ASSET_COLUMNS + ASSET_JOINS +
-                                "WHERE a.id IN (SELECT asset_id FROM assets_ip_addresses WHERE address = :ip " +
-                                "  AND last_seen > :ip_activity_cutoff) " +
+                                "WHERE a.id IN (SELECT used.asset_id FROM assets_ip_addresses AS used " +
+                                "WHERE used.address = :ip AND used.last_seen > :ip_activity_cutoff " +
+                                "AND " + ipAddressClaimed("used") + ") " +
                                 "AND a.organization_id = :organization_id " +
                                 "AND a.tenant_id = :tenant_id " +
                                 "GROUP BY a.id ORDER BY a.last_seen DESC LIMIT :limit OFFSET :offset")
@@ -305,22 +403,134 @@ public class AssetManager {
         );
     }
 
+    /*
+     * The taps that recorded activity of a MAC address since the given time, and the taps that last did. The latest
+     * bucket is taken from the rows of the MAC address: MAX(bucket) in a subquery is answered from the index on
+     * the bucket alone, which reads every bucket of all MAC addresses when this one has no recent activity.
+     */
+    public List<UUID> findTapsOfMac(Handle handle, String mac, UUID organizationId, UUID tenantId, DateTime since) {
+        return handle.createQuery("SELECT DISTINCT tap_uuid FROM (SELECT tap_uuid, bucket, " +
+                        "MAX(bucket) OVER () AS latest FROM assets_activity " +
+                        "WHERE organization_id = :organization_id AND tenant_id = :tenant_id AND mac = :mac) AS a " +
+                        "WHERE bucket = latest OR bucket >= date_trunc('hour', :since::timestamptz)")
+                .bind("organization_id", organizationId)
+                .bind("tenant_id", tenantId)
+                .bind("mac", mac)
+                .bind("since", since)
+                .mapTo(UUID.class)
+                .list();
+    }
+
+    public enum SeenBy {
+        ARP("seen_arp"),
+        TCP("seen_tcp"),
+        UDP("seen_udp"),
+        DHCP("seen_dhcp"),
+        NDP("seen_ndp");
+
+        private final String column;
+
+        SeenBy(String column) {
+            this.column = column;
+        }
+    }
+
+    public record NewAsset(UUID uuid, String mac) { }
+
+    public void registerSeen(Handle handle, Tap tap, String mac, DateTime firstSeen, DateTime lastSeen, SeenBy seenBy) {
+        upsertSeen(handle, tap, mac, firstSeen, lastSeen, seenBy).ifPresent(asset -> onNewAssets(tap, List.of(asset)));
+    }
+
+    /*
+     * One statement, so that reports of two taps that see the same new asset at the same time do not fail each
+     * other. Answers the asset if this created it. Whoever calls this within a transaction announces new assets
+     * with onNewAssets after it, and calls it in the order of the MAC addresses, so that two transactions do not wait
+     * for each other's rows.
+     */
+    public Optional<NewAsset> upsertSeen(Handle handle, Tap tap, String mac, DateTime firstSeen, DateTime lastSeen, SeenBy seenBy) {
+        UUID uuid = UUID.randomUUID();
+
+        firstSeen = withinWhatATapCanReport(firstSeen);
+        lastSeen = withinWhatATapCanReport(lastSeen);
+
+        boolean inserted = handle.createQuery("INSERT INTO assets(uuid, organization_id, tenant_id, mac, " +
+                        "first_seen, last_seen, " + seenBy.column + ", updated_at, created_at) " +
+                        "VALUES(:uuid, :organization_id, :tenant_id, :mac, :first_seen, :last_seen, true, " +
+                        "NOW(), NOW()) " +
+                        "ON CONFLICT (mac, organization_id, tenant_id) DO UPDATE SET " +
+                        "first_seen = LEAST(assets.first_seen, EXCLUDED.first_seen), " +
+                        "last_seen = GREATEST(assets.last_seen, EXCLUDED.last_seen), " +
+                        seenBy.column + " = true, updated_at = NOW() " +
+                        "RETURNING (xmax = 0) AS inserted")
+                .bind("uuid", uuid)
+                .bind("organization_id", tap.organizationId())
+                .bind("tenant_id", tap.tenantId())
+                .bind("mac", mac)
+                .bind("first_seen", firstSeen)
+                .bind("last_seen", lastSeen)
+                .mapTo(Boolean.class)
+                .one();
+
+        return inserted ? Optional.of(new NewAsset(uuid, mac)) : Optional.empty();
+    }
+
+    /*
+     * The times in a report are the clock of the tap. They are kept, the earliest and the latest of all reports,
+     * so a time far off would stay for good.
+     */
+    public static DateTime withinWhatATapCanReport(DateTime time) {
+        DateTime now = DateTime.now();
+
+        if (time.isAfter(now)) {
+            return now;
+        }
+
+        DateTime earliest = now.minus(ReportIntake.MAX_REPORT_AGE);
+        return time.isBefore(earliest) ? earliest : time;
+    }
+
+    // Once the report that brought the assets is stored: no alert for an asset that was not kept in the end.
+    public void onNewAssets(Tap tap, List<NewAsset> assets) {
+        if (assets.isEmpty()) {
+            return;
+        }
+
+        ReportIntake.afterStored(() -> {
+            for (NewAsset asset : assets) {
+                try {
+                    onNewAsset(Subsystem.ETHERNET, asset.uuid(), asset.mac(), tap.organizationId(), tap.tenantId(), tap.uuid());
+                } catch (Exception e) {
+                    LOG.error("Could not raise alert for new asset [{}] with MAC address [{}].", asset.uuid(), asset.mac(), e);
+                }
+            }
+        });
+    }
+
+    public boolean newAssetAlertEnabled(UUID organizationId, UUID tenantId) {
+        return Boolean.parseBoolean(nzyme.getDatabaseCoreRegistry()
+                .getValue(AssetRegistryKeys.ALERT_ON_NEW_ASSET.key(), organizationId, tenantId)
+                .orElse(AssetRegistryKeys.ALERT_ON_NEW_ASSET.defaultValue().orElseThrow()));
+    }
+
     public void onNewAsset(Subsystem subsystem,
                            UUID assetUuid,
                            String mac,
                            UUID organizationId,
                            UUID tenantId,
                            UUID tapUuid) {
+        if (!newAssetAlertEnabled(organizationId, tenantId)) {
+            return;
+        }
+
         Map<String, String> attributes = Maps.newHashMap();
         attributes.put("asset_uuid", assetUuid.toString());
         attributes.put("mac", mac);
 
-        // TODO only if alert enabled.
         nzyme.getDetectionAlertService().raiseAlert(
                 organizationId,
                 tenantId,
                 null,
-                tapUuid,
+                AlertOrigin.tap(tapUuid),
                 DetectionType.ASSETS_NEW,
                 subsystem,
                 "New asset with MAC address \"" + mac + "\" detected.",
@@ -503,10 +713,16 @@ public class AssetManager {
     private static final String INACTIVE_CONDITION =
             "(a.last_seen < (NOW() - interval '" + ACTIVE_ASSET_TIMEOUT_MINUTES + " minute'))";
 
+    public static final int MAX_LISTED_IP_ADDRESSES = 100;
+
+    private static final String LINK_LOCAL_LAST = "(address <<= 'fe80::/10'::inet OR address <<= '169.254.0.0/16'::inet)";
+
     private static final String ASSET_COLUMNS =
             "a.*, " + ACTIVE_CONDITION + " AS is_active, " +
                     "COALESCE(array_agg(DISTINCT h.hostname) FILTER (WHERE h.hostname IS NOT NULL), '{}') AS hostnames, " +
-                    "COALESCE(array_agg(DISTINCT host(i.address)) FILTER (WHERE i.address IS NOT NULL), '{}') AS ip_addresses ";
+                    "ARRAY(SELECT host(o.address) FROM assets_ip_addresses AS o WHERE o.asset_id = a.id " +
+                    "GROUP BY o.address ORDER BY " + LINK_LOCAL_LAST.replace("address", "o.address") +
+                    ", MAX(o.last_seen) DESC, o.address LIMIT " + MAX_LISTED_IP_ADDRESSES + ") AS ip_addresses ";
 
     private static final String ASSET_JOINS =
             "FROM assets AS a " +

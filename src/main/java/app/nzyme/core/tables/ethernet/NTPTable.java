@@ -48,7 +48,7 @@ public class NTPTable implements DataTable {
     }
 
     public void handleReport(UUID tapUuid, DateTime timestamp, NTPTransactionsReport report) {
-        tablesService.getNzyme().getDatabase().useHandle(handle -> {
+        tablesService.getNzyme().getDatabase().useTransaction(handle -> {
             try (Timer.Context ignored1 = totalReportTimer.time()) {
                 PreparedBatch batch = handle.prepareBatch("INSERT INTO ntp_transactions(tap_uuid, " +
                         "transaction_key, complete, notes, client_mac, server_mac, client_address, server_address, " +
@@ -152,7 +152,9 @@ public class NTPTable implements DataTable {
             return;
         }
 
-        AssetProfileBatch profile = new AssetProfileBatch(tap.get());
+        AssetProfileBatch profile = new AssetProfileBatch(
+                tap.get(), tablesService.getNzyme().getEthernet().internalAddresses().ofTap(tap.get())
+        );
 
         for (NTPTransactionReport tx : txs) {
             DateTime timestamp = tx.timestampClientTapReceive() != null
@@ -167,7 +169,11 @@ public class NTPTable implements DataTable {
 
             if (AssetProfileBatch.isUsableMac(tx.serverMac())) {
                 profile.tap(tx.serverMac(), timestamp, 1);
-                profile.attribute(tx.serverMac(), AssetAttributeDimension.ROLE, AssetRole.NTP_SERVER.name(), timestamp);
+            }
+
+            // Only a request that was answered shows a server.
+            if (tx.complete()) {
+                profile.serverRole(tx.serverMac(), tx.serverAddress(), AssetRole.NTP_SERVER, timestamp, 1);
             }
         }
 

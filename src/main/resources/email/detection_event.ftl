@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 
 <head>
-    <title> nzyme - Detection Event </title>
+    <title> Nzyme - Detection Event </title>
     <!--[if !mso]><!-->
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <!--<![endif]-->
@@ -84,7 +84,7 @@
 </head>
 
 <body style="word-spacing:normal;background-color:#edf2f4;">
-<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;"> nzyme - Detection Event </div>
+<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;"> Nzyme - Detection Event </div>
 <div style="background-color:#edf2f4;">
     <table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background:#2b2d42;background-color:#2b2d42;width:100%;">
         <tbody>
@@ -185,7 +185,14 @@
                                             <tr>
                                                 <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
                                                     <div style="font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#637381;">
-                                                        ${event_details}
+                                                        ${event_details?html}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
+                                                    <div style="font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#637381;">
+                                                        Location: ${event_location_name?html}
                                                     </div>
                                                 </td>
                                             </tr>

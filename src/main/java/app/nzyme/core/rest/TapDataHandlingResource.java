@@ -9,6 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -19,18 +20,29 @@ public class TapDataHandlingResource extends UserAuthenticatedResource {
     protected final List<UUID> parseAndValidateTapIds(AuthenticatedUser requestingUser,
                                                       NzymeNode nzyme,
                                                       String queryParamDataCsv) {
-        List<UUID> userAccessibleTaps = nzyme.getTapManager().allTapUUIDsAccessibleByUser(requestingUser);
-
         if (Strings.isNullOrEmpty(queryParamDataCsv)) {
             return Lists.newArrayList();
         }
 
         if (queryParamDataCsv.equals("*")) {
-            return userAccessibleTaps;
+            return allAccessibleTapIds(requestingUser, nzyme);
         }
 
         return parseAndValidateTapIds(
-                requestingUser, Splitter.on(",").splitToList(queryParamDataCsv), userAccessibleTaps
+                requestingUser,
+                Splitter.on(",").splitToList(queryParamDataCsv),
+                nzyme.getTapManager().allTapUUIDsAccessibleByUser(requestingUser)
+        );
+    }
+
+    protected final List<UUID> allAccessibleTapIds(AuthenticatedUser requestingUser, NzymeNode nzyme) {
+        Optional<SelectedTenant> selected = selectedTenant();
+        if (selected.isEmpty()) {
+            return nzyme.getTapManager().allTapUUIDsAccessibleByUser(requestingUser);
+        }
+
+        return nzyme.getTapManager().allTapUUIDsAccessibleByUser(
+                requestingUser, selected.get().organizationId(), selected.get().tenantId()
         );
     }
 

@@ -4,7 +4,8 @@ public enum QuotaType {
 
     TAPS("Taps"),
     TENANTS("Tenants"),
-    TENANT_USERS("Users");
+    TENANT_USERS("Users"),
+    LOCATIONS("Locations");
 
     private final String humanReadable;
 

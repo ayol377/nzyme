@@ -1,5 +1,6 @@
 package app.nzyme.core.rest.resources.ethernet;
 
+import app.nzyme.core.ethernet.InternalAddresses;
 import org.joda.time.LocalDate;
 import org.joda.time.Days;
 import app.nzyme.plugin.RegistryKey;
@@ -14,6 +15,7 @@ import app.nzyme.core.assets.profile.AssetProfiles;
 import app.nzyme.core.assets.profile.AssetAttributeDimension;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.assets.AssetManager;
+import app.nzyme.core.ethernet.dhcp.DHCPFingerprintExclusionMatcher;
 import app.nzyme.core.assets.AssetRegistryKeys;
 import java.util.regex.Pattern;
 import com.google.common.net.InetAddresses;
@@ -23,6 +25,7 @@ import app.nzyme.core.ethernet.l4.db.L4AddressData;
 import app.nzyme.core.ethernet.L4Type;
 import app.nzyme.core.rest.RestHelpers;
 import app.nzyme.core.assets.db.AssetEntry;
+import app.nzyme.core.assets.tags.AssetTags;
 import app.nzyme.core.assets.db.AssetHostnameEntry;
 import app.nzyme.core.assets.db.AssetIpAddressEntry;
 import app.nzyme.core.context.db.MacAddressContextEntry;
@@ -34,7 +37,9 @@ import app.nzyme.core.rest.responses.ethernet.assets.profile.AssetInboundPortPro
 import app.nzyme.core.rest.responses.ethernet.assets.profile.AssetInboundPortResponse;
 import app.nzyme.core.rest.responses.ethernet.assets.profile.AssetInboundPortsResponse;
 import app.nzyme.core.rest.TapDataHandlingResource;
+import app.nzyme.core.rest.requests.AcceptAssetDHCPFingerprintRequest;
 import app.nzyme.core.rest.requests.GenericConfigurationUpdateRequest;
+import app.nzyme.core.rest.responses.context.MacAddressTagResponse;
 import app.nzyme.core.rest.responses.context.NetworkContextDetailsResponse;
 import app.nzyme.core.rest.responses.ethernet.EthernetMacAddressContextResponse;
 import app.nzyme.core.rest.responses.ethernet.EthernetMacAddressResponse;
@@ -44,8 +49,6 @@ import app.nzyme.core.shared.db.GenericIntegerHistogramEntry;
 import app.nzyme.core.util.Bucketing;
 import app.nzyme.core.util.TimeRange;
 import app.nzyme.core.util.filters.Filters;
-import app.nzyme.plugin.distributed.messaging.ClusterMessage;
-import app.nzyme.plugin.distributed.messaging.MessageType;
 import app.nzyme.core.registry.RegistryChangeValidator;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryResponse;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryValueType;
@@ -76,7 +79,6 @@ import java.net.InetAddress;
 import java.util.*;
 
 import static app.nzyme.core.rest.RestHelpers.macContextEntryToResponse;
-import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/ethernet/assets")
 @Produces(MediaType.APPLICATION_JSON)
@@ -109,7 +111,7 @@ public class AssetsResource extends TapDataHandlingResource {
                               @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                               @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -128,9 +130,14 @@ public class AssetsResource extends TapDataHandlingResource {
 
         long total = nzyme.getAssetsManager().countAssets(timeRange, filters, organizationId, tenantId);
 
+        List<AssetEntry> page = nzyme.getAssetsManager()
+                .findAllAssets(organizationId, tenantId, timeRange, filters, limit, offset, orderColumn, orderDirection);
+
+        Map<Long, List<AssetTags.TagReference>> tags = nzyme.getAssetsManager().tags()
+                .findTagsOfAssets(page.stream().map(AssetEntry::id).toList());
+
         List<AssetSummaryResponse> assets = Lists.newArrayList();
-        for (AssetEntry asset : nzyme.getAssetsManager()
-                .findAllAssets(organizationId, tenantId, timeRange, filters, limit, offset, orderColumn, orderDirection)) {
+        for (AssetEntry asset : page) {
 
             Optional<MacAddressContextEntry> context = nzyme.getContextService().findMacAddressContext(
                     asset.mac(), organizationId, tenantId
@@ -149,6 +156,9 @@ public class AssetsResource extends TapDataHandlingResource {
                     asset.isActive(),
                     context.map(MacAddressContextEntry::name).orElse(null),
                     asset.hostnames(),
+                    tags.getOrDefault(asset.id(), Collections.emptyList()).stream()
+                            .map(tag -> MacAddressTagResponse.create(tag.uuid(), tag.name(), tag.description()))
+                            .toList(),
                     asset.ipAddresses(),
                     asset.dhcpFingerprintInitial(),
                     asset.dhcpFingerprintRenew(),
@@ -207,7 +217,7 @@ public class AssetsResource extends TapDataHandlingResource {
                                  @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                  @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -272,7 +282,7 @@ public class AssetsResource extends TapDataHandlingResource {
                                               @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                               @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -362,6 +372,7 @@ public class AssetsResource extends TapDataHandlingResource {
                 asset.get().dhcpFingerprintReboot(),
                 asset.get().dhcpFingerprintRebind(),
                 asset.get().seenArp(),
+                asset.get().seenNdp(),
                 asset.get().seenDhcp(),
                 asset.get().seenTcp(),
                 asset.get().seenUdp(),
@@ -504,12 +515,49 @@ public class AssetsResource extends TapDataHandlingResource {
         return Response.ok(AssetIpAddressesListResponse.create(total, addresses)).build();
     }
 
+    @PUT
+    @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "ethernet_assets_manage" })
+    @Path("/show/{asset_id}/dhcp/fingerprints/{transaction_type}/organization/{organization_id}/tenant/{tenant_id}")
+    @Operation(operationId = "acceptAssetDhcpFingerprint", summary = "Accept a DHCP fingerprint of an asset",
+            description = "Replaces the known DHCP fingerprint of the asset for one transaction type, so that "
+                    + "transactions with this fingerprint no longer raise a new fingerprint alert. The previous "
+                    + "fingerprint raises the alert from then on. "
+                    + "Requires the ethernet_assets_manage feature permission.")
+    @ApiResponse(responseCode = "200", description = "Fingerprint accepted.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Unknown transaction type or the fingerprint is not 64 hexadecimal characters.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Asset not found, or organization or tenant not accessible by the calling user.", content = @Content)
+    public Response acceptDhcpFingerprint(@Parameter(hidden = true) @Context SecurityContext sc,
+                                          @Parameter(description = "Asset UUID.") @PathParam("asset_id") UUID assetId,
+                                          @Parameter(description = "DHCP transaction type: Initial, Renew, Reboot or Rebind.") @PathParam("transaction_type") String transactionType,
+                                          @Parameter(description = "Organization UUID.") @PathParam("organization_id") UUID organizationId,
+                                          @Parameter(description = "Tenant UUID.") @PathParam("tenant_id") UUID tenantId,
+                                          @RequestBody(description = "The fingerprint to accept.", required = true, content = @Content(mediaType = "application/json"))
+                                          @Valid AcceptAssetDHCPFingerprintRequest req) {
+        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        if (!DHCPFingerprintExclusionMatcher.TRANSACTION_TYPES.contains(transactionType)
+                || !DHCP_FINGERPRINT_PATTERN.matcher(req.fingerprint()).matches()) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Optional<AssetEntry> asset = nzyme.getAssetsManager().findAsset(assetId, organizationId, tenantId);
+
+        if (asset.isEmpty()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        nzyme.getAssetsManager().setDhcpFingerprint(asset.get().id(), transactionType, req.fingerprint());
+
+        return Response.ok().build();
+    }
+
     @DELETE
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "ethernet_assets_manage" })
     @Path("/show/{asset_id}/hostnames/{hostname_id}/organization/{organization_id}/tenant/{tenant_id}")
     @Operation(operationId = "deleteAssetHostname", summary = "Delete a hostname of an asset",
-            description = "Removes one hostname from the asset and invalidates the asset caches on all online "
-                    + "nodes. The hostname comes back if a tap reports it again. Requires the "
+            description = "Removes one hostname from the asset. The hostname comes back if a tap reports it again. Requires the "
                     + "ethernet_assets_manage feature permission.")
     @ApiResponse(responseCode = "200", description = "Hostname deleted.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Asset not found, or organization or tenant not accessible by the calling user.", content = @Content)
@@ -530,8 +578,6 @@ public class AssetsResource extends TapDataHandlingResource {
 
         nzyme.getAssetsManager().deleteHostnameOfAsset(asset.get().id(), hostnameId);
 
-        invalidateAssetByMacCachesClusterWide();
-
         return Response.ok().build();
     }
 
@@ -539,8 +585,8 @@ public class AssetsResource extends TapDataHandlingResource {
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "ethernet_assets_manage" })
     @Path("/show/{asset_id}/ip_addresses/{address_id}/organization/{organization_id}/tenant/{tenant_id}")
     @Operation(operationId = "deleteAssetIpAddress", summary = "Delete an IP address of an asset",
-            description = "Removes one IP address from the asset and invalidates the asset caches on all online "
-                    + "nodes. The address comes back if a tap reports it again. Requires the "
+            description = "Removes one IP address from the asset. "
+                    + "The address comes back if a tap reports it again. Requires the "
                     + "ethernet_assets_manage feature permission.")
     @ApiResponse(responseCode = "200", description = "IP address deleted.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Asset not found, or organization or tenant not accessible by the calling user.", content = @Content)
@@ -561,8 +607,6 @@ public class AssetsResource extends TapDataHandlingResource {
 
         nzyme.getAssetsManager().deleteIpAddressOfAsset(asset.get().id(), addressId);
 
-        invalidateAssetByMacCachesClusterWide();
-
         return Response.ok().build();
     }
 
@@ -572,8 +616,9 @@ public class AssetsResource extends TapDataHandlingResource {
     @Operation(operationId = "findAssetsConfiguration", summary = "Get the asset configuration of a tenant",
             description = "Returns the asset settings of the tenant: the retention time of asset statistics in "
                     + "days, which defaults to 365, the retention times of the long-term asset activity (default "
-                    + "365), attribute (default 730) and communication (default 90) data in days, and whether DHCP "
-                    + "fingerprint monitoring is enabled, which defaults to true. Requires the ethernet_assets_manage feature permission.",
+                    + "365), attribute (default 730) and communication (default 90) data in days, whether DHCP "
+                    + "fingerprint monitoring is enabled and whether a new asset raises an alert, which both default "
+                    + "to false. Requires the ethernet_assets_manage feature permission.",
             externalDocs = @ExternalDocumentation(description = "Asset configuration in the Nzyme documentation",
                     url = "https://go.nzyme.org/assets-config"))
     @ApiResponse(responseCode = "200", description = "Configuration found.",
@@ -609,6 +654,8 @@ public class AssetsResource extends TapDataHandlingResource {
                         "Asset Attributes Retention Time (Days)", organizationId, tenantId),
                 retentionEntry(AssetRegistryKeys.ASSETS_COMMUNICATION_RETENTION_TIME_DAYS,
                         "Asset Communication Retention Time (Days)", organizationId, tenantId),
+                retentionEntry(AssetRegistryKeys.ASSETS_IP_ADDRESSES_RETENTION_TIME_DAYS,
+                        "Asset IP Addresses Retention Time (Days)", organizationId, tenantId),
                 ConfigurationEntryResponse.create(
                         AssetRegistryKeys.DHCP_FINGERPRINT_MONITORING_ENABLED.key(),
                         "DHCP Fingerprint Monitoring Enabled",
@@ -617,6 +664,16 @@ public class AssetsResource extends TapDataHandlingResource {
                         AssetRegistryKeys.DHCP_FINGERPRINT_MONITORING_ENABLED.defaultValue().orElse(null),
                         AssetRegistryKeys.DHCP_FINGERPRINT_MONITORING_ENABLED.requiresRestart(),
                         AssetRegistryKeys.DHCP_FINGERPRINT_MONITORING_ENABLED.constraints().orElse(Collections.emptyList()),
+                        "assets-config"
+                ),
+                ConfigurationEntryResponse.create(
+                        AssetRegistryKeys.ALERT_ON_NEW_ASSET.key(),
+                        "Alert on New Asset",
+                        nzyme.getAssetsManager().newAssetAlertEnabled(organizationId, tenantId),
+                        ConfigurationEntryValueType.BOOLEAN,
+                        AssetRegistryKeys.ALERT_ON_NEW_ASSET.defaultValue().orElse(null),
+                        AssetRegistryKeys.ALERT_ON_NEW_ASSET.requiresRestart(),
+                        AssetRegistryKeys.ALERT_ON_NEW_ASSET.constraints().orElse(Collections.emptyList()),
                         "assets-config"
                 )
         )).build();
@@ -631,10 +688,12 @@ public class AssetsResource extends TapDataHandlingResource {
                     + "assets_statistics_retention_time_days, the number of days asset statistics are kept, "
                     + "assets_activity_retention_time_days, assets_attributes_retention_time_days and "
                     + "assets_communication_retention_time_days, the retention of the long-term asset activity, "
-                    + "attribute and communication data, and "
+                    + "attribute and communication data, assets_ip_addresses_retention_time_days, the number of "
+                    + "days an address stays with an asset after it was last seen, "
                     + "assets_dhcp_fingerprint_monitoring_enabled, which controls whether a changed DHCP "
-                    + "fingerprint of an asset raises an alert. Requires the ethernet_assets_manage feature "
-                    + "permission.",
+                    + "fingerprint of an asset raises an alert, and assets_alert_on_new_asset, which controls "
+                    + "whether an asset that is seen for the first time raises an alert. Requires the "
+                    + "ethernet_assets_manage feature permission.",
             externalDocs = @ExternalDocumentation(description = "Asset configuration in the Nzyme documentation",
                     url = "https://go.nzyme.org/assets-config"))
     @ApiResponse(responseCode = "200", description = "Configuration updated.", content = @Content)
@@ -658,7 +717,9 @@ public class AssetsResource extends TapDataHandlingResource {
                         AssetRegistryKeys.ASSETS_ACTIVITY_RETENTION_TIME_DAYS,
                         AssetRegistryKeys.ASSETS_ATTRIBUTES_RETENTION_TIME_DAYS,
                         AssetRegistryKeys.ASSETS_COMMUNICATION_RETENTION_TIME_DAYS,
-                        AssetRegistryKeys.DHCP_FINGERPRINT_MONITORING_ENABLED)
+                        AssetRegistryKeys.ASSETS_IP_ADDRESSES_RETENTION_TIME_DAYS,
+                        AssetRegistryKeys.DHCP_FINGERPRINT_MONITORING_ENABLED,
+                        AssetRegistryKeys.ALERT_ON_NEW_ASSET)
                 .validate(req.change());
 
         if (changes.isEmpty()) {
@@ -782,7 +843,9 @@ public class AssetsResource extends TapDataHandlingResource {
                     + "first and last seen timestamps and a count. Dimensions include fingerprints, protocols, "
                     + "inbound ports, external networks, infrastructure servers, roles and taps. Dimensions can be "
                     + "excluded, which the web interface does for inbound ports since those have their own paginated "
-                    + "endpoint and can number in the thousands on a scanned host.")
+                    + "endpoint and can number in the thousands on a scanned host. With a time range, only values "
+                    + "last seen in it are returned. Counts and bytes are always totals since the value was first "
+                    + "seen.")
     @ApiResponse(responseCode = "200", description = "Attributes found.",
             content = @Content(schema = @Schema(implementation = AssetAttributesResponse.class)))
     @ApiResponse(responseCode = "404", description = "Asset not found, or organization or tenant not accessible by the calling user.", content = @Content)
@@ -790,26 +853,24 @@ public class AssetsResource extends TapDataHandlingResource {
                                       @Parameter(description = "Asset UUID.") @PathParam("asset_id") UUID assetId,
                                       @Parameter(description = "Organization UUID.") @QueryParam("organization_id") UUID organizationId,
                                       @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") UUID tenantId,
-                                      @Parameter(description = "Comma-separated dimensions to leave out, like INBOUND_PORT,INBOUND_PORT_PROTOCOL.") @QueryParam("exclude_dimensions") String excludeDimensions) {
+                                      @Parameter(description = "Comma-separated dimensions to leave out, like INBOUND_PORT,INBOUND_PORT_PROTOCOL.") @QueryParam("exclude_dimensions") String excludeDimensions,
+                                      @Parameter(description = "Comma-separated dimensions to return, like ROLE,PROTOCOL_CLIENT. All dimensions if not set.") @QueryParam("dimensions") String onlyDimensions,
+                                      @Parameter(description = "Time range the values were last seen in. All values if not set.") @QueryParam("time_range") @Valid String timeRangeParameter) {
         Optional<AssetEntry> asset = resolveAsset(sc, assetId, organizationId, tenantId);
         if (asset.isEmpty()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        Set<String> excluded = new HashSet<>();
-        if (!Strings.isNullOrEmpty(excludeDimensions)) {
-            for (String dimension : excludeDimensions.split(",")) {
-                if (!dimension.isBlank()) {
-                    excluded.add(dimension.trim().toUpperCase());
-                }
-            }
-        }
+        Set<String> excluded = dimensionNames(excludeDimensions);
+        Set<String> dimensions = dimensionNames(onlyDimensions);
+        TimeRange lastSeen = optionalTimeRange(timeRangeParameter);
 
         Map<String, Integer> externalResolved = new HashMap<>();
+        InternalAddresses.Rules internalAddresses = nzyme.getEthernet().internalAddresses().of(organizationId, tenantId);
 
         Map<String, List<AssetAttributeResponse>> attributes = new LinkedHashMap<>();
         for (AssetProfiles.AttributeEntry a : nzyme.getAssetsManager().profiles()
-                .attributes(organizationId, tenantId, asset.get().mac(), excluded)) {
+                .attributes(organizationId, tenantId, asset.get().mac(), excluded, dimensions, lastSeen)) {
             L4AddressResponse l4Address = null;
             EthernetMacAddressResponse macAddress = null;
 
@@ -819,7 +880,7 @@ public class AssetsResource extends TapDataHandlingResource {
                 } else {
                     InetAddress ip = parseAddress(a.value());
                     if (ip != null) {
-                        boolean local = ip.isSiteLocalAddress() || ip.isLinkLocalAddress();
+                        boolean local = internalAddresses.isSiteLocal(ip);
                         int resolved = externalResolved.getOrDefault(a.dimension(), 0);
                         if (local || resolved < EXTERNAL_INFRASTRUCTURE_RESOLVED) {
                             l4Address = infrastructureAddress(ip, a.value(), organizationId, tenantId);
@@ -845,7 +906,9 @@ public class AssetsResource extends TapDataHandlingResource {
             description = "Returns one page of the ports the asset accepted sessions on, each with the session "
                     + "and byte counts, first and last seen timestamps and the protocols served on it, busiest "
                     + "first. The totals and maximums cover every port of the asset, not only the page. Sorted by "
-                    + "port, count, bytes, first_seen or last_seen.")
+                    + "port, count, bytes, first_seen or last_seen. With a time range, only ports and protocols "
+                    + "last seen in it are returned and counted. Session and byte counts are always totals since "
+                    + "the port was first seen.")
     @ApiResponse(responseCode = "200", description = "Inbound ports found.",
             content = @Content(schema = @Schema(implementation = AssetInboundPortsResponse.class)))
     @ApiResponse(responseCode = "400", description = "Invalid sort column.", content = @Content)
@@ -854,6 +917,7 @@ public class AssetsResource extends TapDataHandlingResource {
                                         @Parameter(description = "Asset UUID.") @PathParam("asset_id") UUID assetId,
                                         @Parameter(description = "Organization UUID.") @QueryParam("organization_id") UUID organizationId,
                                         @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") UUID tenantId,
+                                        @Parameter(description = "Time range the ports were last seen in. All ports if not set.") @QueryParam("time_range") @Valid String timeRangeParameter,
                                         @Parameter(description = "Sort column: port, count, bytes, first_seen or last_seen. Defaults to count.") @QueryParam("order_by") String orderBy,
                                         @Parameter(description = "Sort direction: ASC or DESC. Defaults to DESC.") @QueryParam("order_direction") String orderDirection,
                                         @Parameter(description = "Page size, at most 100.") @QueryParam("limit") int limit,
@@ -875,12 +939,13 @@ public class AssetsResource extends TapDataHandlingResource {
 
         AssetProfiles profiles = nzyme.getAssetsManager().profiles();
         String mac = asset.get().mac();
+        TimeRange lastSeen = optionalTimeRange(timeRangeParameter);
 
-        List<AssetProfiles.AttributeEntry> page = profiles.inboundPorts(organizationId, tenantId, mac, order, direction,
-                Math.max(1, Math.min(limit <= 0 ? 10 : limit, 100)), Math.max(0, offset));
+        List<AssetProfiles.AttributeEntry> page = profiles.inboundPorts(organizationId, tenantId, mac, lastSeen, order,
+                direction, Math.max(1, Math.min(limit <= 0 ? 10 : limit, 100)), Math.max(0, offset));
 
         Map<String, List<AssetInboundPortProtocolResponse>> protocolsByPort = new HashMap<>();
-        for (AssetProfiles.AttributeEntry p : profiles.inboundPortProtocols(organizationId, tenantId, mac,
+        for (AssetProfiles.AttributeEntry p : profiles.inboundPortProtocols(organizationId, tenantId, mac, lastSeen,
                 page.stream().map(AssetProfiles.AttributeEntry::value).toList())) {
             int separator = p.value().indexOf(' ');
             if (separator < 0) {
@@ -906,11 +971,35 @@ public class AssetsResource extends TapDataHandlingResource {
             ));
         }
 
-        AssetProfiles.InboundPortTotals totals = profiles.inboundPortTotals(organizationId, tenantId, mac);
+        AssetProfiles.InboundPortTotals totals = profiles.inboundPortTotals(organizationId, tenantId, mac, lastSeen);
 
         return Response.ok(AssetInboundPortsResponse.create(
                 totals.ports(), totals.sessions(), totals.bytes(), totals.maxSessions(), totals.maxBytes(), ports
         )).build();
+    }
+
+    @DELETE
+    @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "ethernet_assets_manage" })
+    @Path("/show/{asset_id}/profile/roles-and-protocols/organization/{organization_id}/tenant/{tenant_id}")
+    @Operation(operationId = "clearAssetRolesAndProtocols", summary = "Clear the roles and protocols of an asset",
+            description = "Deletes every recorded role, name resolution protocol, client and server protocol, "
+                    + "inbound port and inbound port protocol of the asset, whenever it was last seen. A value "
+                    + "comes back with new counts and a new first seen time when it is observed again. "
+                    + "Requires the ethernet_assets_manage feature permission.")
+    @ApiResponse(responseCode = "200", description = "Roles and protocols cleared.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Asset not found, or organization or tenant not accessible by the calling user.", content = @Content)
+    public Response clearRolesAndProtocols(@Parameter(hidden = true) @Context SecurityContext sc,
+                                           @Parameter(description = "Asset UUID.") @PathParam("asset_id") UUID assetId,
+                                           @Parameter(description = "Organization UUID.") @PathParam("organization_id") UUID organizationId,
+                                           @Parameter(description = "Tenant UUID.") @PathParam("tenant_id") UUID tenantId) {
+        Optional<AssetEntry> asset = resolveAsset(sc, assetId, organizationId, tenantId);
+        if (asset.isEmpty()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        nzyme.getAssetsManager().profiles().clearRolesAndProtocols(organizationId, tenantId, asset.get().mac());
+
+        return Response.ok().build();
     }
 
     @GET
@@ -941,7 +1030,7 @@ public class AssetsResource extends TapDataHandlingResource {
         List<AssetActivityCellResponse> heatmap = new ArrayList<>();
         for (AssetProfiles.ActivityCell c : profiles.activityHeatmap(organizationId, tenantId, asset.get().mac(), lookback, tz)) {
             heatmap.add(AssetActivityCellResponse.create(c.dayOfWeek(), c.hour(), c.events(), c.bytes(),
-                    c.arpPackets(), c.dhcpTransactions(), c.dnsQueries(), c.tcpSessions(), c.udpSessions()));
+                    c.arpPackets(), c.ndpMessages(), c.dhcpTransactions(), c.dnsQueries(), c.tcpSessions(), c.udpSessions()));
         }
 
         List<AssetActivityDayResponse> calendar = new ArrayList<>();
@@ -952,7 +1041,7 @@ public class AssetsResource extends TapDataHandlingResource {
         LocalDate previous = null;
         for (AssetProfiles.ActivityDay d : profiles.activityCalendar(organizationId, tenantId, asset.get().mac(), lookback, tz)) {
             calendar.add(AssetActivityDayResponse.create(d.day().toString(), d.events(), d.bytes(), d.arpPackets(),
-                    d.dhcpTransactions(), d.dnsQueries(), d.tcpSessions(), d.udpSessions()));
+                    d.ndpMessages(), d.dhcpTransactions(), d.dnsQueries(), d.tcpSessions(), d.udpSessions()));
             totalEvents += d.events();
             totalBytes += d.bytes();
 
@@ -1020,7 +1109,7 @@ public class AssetsResource extends TapDataHandlingResource {
             }
 
             AssetPeerAssetResponse peerAsset = null;
-            if (e.peerMac() != null) {
+            if (e.peerMac() != null && !RestHelpers.macWithoutAsset(peerAddress)) {
                 Optional<AssetEntry> peer = nzyme.getAssetsManager().findAssetByMac(e.peerMac(), organizationId, tenantId);
                 if (peer.isPresent()) {
                     peerAsset = AssetPeerAssetResponse.create(
@@ -1143,7 +1232,7 @@ public class AssetsResource extends TapDataHandlingResource {
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         AssetProfiles profiles = nzyme.getAssetsManager().profiles();
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         AssetProfiles.TimelineOrder order;
         try {
@@ -1191,7 +1280,7 @@ public class AssetsResource extends TapDataHandlingResource {
 
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         Map<DateTime, Integer> histogram = Maps.newHashMap();
         for (GenericIntegerHistogramEntry bucket : nzyme.getAssetsManager().profiles()
@@ -1337,16 +1426,27 @@ public class AssetsResource extends TapDataHandlingResource {
         return nzyme.getAssetsManager().findAsset(assetId, organizationId, tenantId);
     }
 
-    private void invalidateAssetByMacCachesClusterWide() {
-        nzyme.getMessageBus().sendToAllOnlineNodes(ClusterMessage.create(
-                MessageType.INVALIDATE_CACHE,
-                Map.of("cache_type", "asset_by_mac"),
-                false
-        ));
+
+    private static Set<String> dimensionNames(@Nullable String commaSeparated) {
+        Set<String> names = new HashSet<>();
+        if (!Strings.isNullOrEmpty(commaSeparated)) {
+            for (String dimension : commaSeparated.split(",")) {
+                if (!dimension.isBlank()) {
+                    names.add(dimension.trim().toUpperCase());
+                }
+            }
+        }
+
+        return names;
     }
 
+    @Nullable
+    private TimeRange optionalTimeRange(@Nullable String timeRangeParameter) {
+        return Strings.isNullOrEmpty(timeRangeParameter) ? null : parseTimeRangeQueryParameter(timeRangeParameter);
+    }
 
     private static final Set<String> INFRASTRUCTURE_DIMENSIONS = Set.of("GATEWAY_MAC", "DNS_SERVER", "DHCP_SERVER", "NTP_SERVER");
+    private static final Pattern DHCP_FINGERPRINT_PATTERN = Pattern.compile("^[0-9a-f]{64}$");
     private static final Pattern MAC_PATTERN = Pattern.compile("^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$");
     private static final int EXTERNAL_INFRASTRUCTURE_RESOLVED = 25;
     private static final int INFRASTRUCTURE_ASSET_LOOKBACK_DAYS = 30;
@@ -1361,7 +1461,7 @@ public class AssetsResource extends TapDataHandlingResource {
     }
 
     private L4AddressResponse infrastructureAddress(InetAddress ip, String value, UUID organizationId, UUID tenantId) {
-        boolean local = ip.isSiteLocalAddress() || ip.isLinkLocalAddress();
+        boolean local = nzyme.getEthernet().internalAddresses().of(organizationId, tenantId).isSiteLocal(ip);
 
         String mac = null;
         if (local) {

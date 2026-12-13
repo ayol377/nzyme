@@ -45,9 +45,11 @@ public class AssetProfiles {
         this.nzyme = nzyme;
     }
 
-    public record ActivityCell(int dayOfWeek, int hour, long events, long bytes, long arpPackets, long dhcpTransactions,
+    public record ActivityCell(int dayOfWeek, int hour, long events, long bytes, long arpPackets, long ndpMessages,
+                               long dhcpTransactions,
                                long dnsQueries, long tcpSessions, long udpSessions) {}
-    public record ActivityDay(LocalDate day, long events, long bytes, long arpPackets, long dhcpTransactions,
+    public record ActivityDay(LocalDate day, long events, long bytes, long arpPackets, long ndpMessages,
+                              long dhcpTransactions,
                               long dnsQueries, long tcpSessions, long udpSessions) {}
     public record AttributeEntry(String dimension, String value, long count, long bytes, DateTime firstSeen, DateTime lastSeen) {}
     public record CommunicationEdge(String direction, String l4Type, String peerType, String peerKey,
@@ -65,13 +67,20 @@ public class AssetProfiles {
     public record ExclusionMatch(String type, UUID uuid, String name, boolean enabled, String matchedBy,
                                  long matchCount, @Nullable DateTime lastMatchedAt) {}
 
+    public static final Set<AssetAttributeDimension> ROLES_AND_PROTOCOLS_DIMENSIONS = Set.of(
+            AssetAttributeDimension.ROLE, AssetAttributeDimension.NAME_RESOLUTION_PROTOCOL,
+            AssetAttributeDimension.PROTOCOL_CLIENT, AssetAttributeDimension.PROTOCOL_SERVER,
+            AssetAttributeDimension.INBOUND_PORT, AssetAttributeDimension.INBOUND_PORT_PROTOCOL
+    );
+
     public List<ActivityCell> activityHeatmap(UUID organizationId, UUID tenantId, String mac, int days,
                                               int timezoneOffsetMinutes) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT EXTRACT(ISODOW FROM shifted)::int AS dow, " +
                                 "EXTRACT(HOUR FROM shifted)::int AS hour, " +
-                                "SUM(arp_packets + dhcp_transactions + dns_queries + tcp_sessions + udp_sessions) AS events, " +
+                                "SUM(arp_packets + ndp_messages + dhcp_transactions + dns_queries + tcp_sessions + udp_sessions) AS events, " +
                                 "SUM(bytes_rx + bytes_tx) AS bytes, SUM(arp_packets) AS arp_packets, " +
+                                "SUM(ndp_messages) AS ndp_messages, " +
                                 "SUM(dhcp_transactions) AS dhcp_transactions, SUM(dns_queries) AS dns_queries, " +
                                 "SUM(tcp_sessions) AS tcp_sessions, SUM(udp_sessions) AS udp_sessions " +
                                 "FROM (SELECT (bucket AT TIME ZONE 'UTC') + make_interval(mins => :tz) AS shifted, * " +
@@ -85,7 +94,7 @@ public class AssetProfiles {
                         .bind("tz", timezoneOffsetMinutes)
                         .map((rs, ctx) -> new ActivityCell(rs.getInt("dow"), rs.getInt("hour"),
                                 rs.getLong("events"), rs.getLong("bytes"), rs.getLong("arp_packets"),
-                                rs.getLong("dhcp_transactions"), rs.getLong("dns_queries"),
+                                rs.getLong("ndp_messages"), rs.getLong("dhcp_transactions"), rs.getLong("dns_queries"),
                                 rs.getLong("tcp_sessions"), rs.getLong("udp_sessions")))
                         .list()
         );
@@ -95,8 +104,9 @@ public class AssetProfiles {
                                               int timezoneOffsetMinutes) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT ((bucket AT TIME ZONE 'UTC') + make_interval(mins => :tz))::date AS day, " +
-                                "SUM(arp_packets + dhcp_transactions + dns_queries + tcp_sessions + udp_sessions) AS events, " +
+                                "SUM(arp_packets + ndp_messages + dhcp_transactions + dns_queries + tcp_sessions + udp_sessions) AS events, " +
                                 "SUM(bytes_rx + bytes_tx) AS bytes, SUM(arp_packets) AS arp_packets, " +
+                                "SUM(ndp_messages) AS ndp_messages, " +
                                 "SUM(dhcp_transactions) AS dhcp_transactions, SUM(dns_queries) AS dns_queries, " +
                                 "SUM(tcp_sessions) AS tcp_sessions, SUM(udp_sessions) AS udp_sessions " +
                                 "FROM assets_activity WHERE organization_id = :organization_id " +
@@ -110,7 +120,7 @@ public class AssetProfiles {
                         .map((rs, ctx) -> new ActivityDay(
                                 LocalDate.parse(rs.getString("day")),
                                 rs.getLong("events"), rs.getLong("bytes"), rs.getLong("arp_packets"),
-                                rs.getLong("dhcp_transactions"), rs.getLong("dns_queries"),
+                                rs.getLong("ndp_messages"), rs.getLong("dhcp_transactions"), rs.getLong("dns_queries"),
                                 rs.getLong("tcp_sessions"), rs.getLong("udp_sessions")))
                         .list()
         );
@@ -121,18 +131,29 @@ public class AssetProfiles {
     }
 
     public List<AttributeEntry> attributes(UUID organizationId, UUID tenantId, String mac, Set<String> excludedDimensions) {
+        return attributes(organizationId, tenantId, mac, excludedDimensions, Set.of(), null);
+    }
+
+    // An empty set of dimensions selects all of them.
+    public List<AttributeEntry> attributes(UUID organizationId, UUID tenantId, String mac, Set<String> excludedDimensions,
+                                           Set<String> dimensions, @Nullable TimeRange lastSeen) {
         String exclusion = excludedDimensions.isEmpty() ? "" : "AND dimension NOT IN (<excluded>) ";
+        String inclusion = dimensions.isEmpty() ? "" : "AND dimension IN (<dimensions>) ";
 
         return nzyme.getDatabase().withHandle(handle -> {
             Query query = handle.createQuery("SELECT dimension, value, count, bytes, first_seen, last_seen FROM assets_attributes " +
                             "WHERE organization_id = :organization_id AND tenant_id = :tenant_id AND mac = :mac " +
-                            exclusion + "ORDER BY dimension ASC, last_seen DESC")
+                            exclusion + inclusion + lastSeenSql(lastSeen) + "ORDER BY dimension ASC, last_seen DESC")
                     .bind("organization_id", organizationId)
                     .bind("tenant_id", tenantId)
                     .bind("mac", mac);
             if (!excludedDimensions.isEmpty()) {
                 query.bindList("excluded", new ArrayList<>(excludedDimensions));
             }
+            if (!dimensions.isEmpty()) {
+                query.bindList("dimensions", new ArrayList<>(dimensions));
+            }
+            bindLastSeen(query, lastSeen);
             return query.map((rs, ctx) -> new AttributeEntry(rs.getString("dimension"), rs.getString("value"),
                             rs.getLong("count"), rs.getLong("bytes"), dateTime(rs.getTimestamp("first_seen")),
                             dateTime(rs.getTimestamp("last_seen"))))
@@ -146,13 +167,14 @@ public class AssetProfiles {
         PORT, COUNT, BYTES, FIRST_SEEN, LAST_SEEN
     }
 
-    public InboundPortTotals inboundPortTotals(UUID organizationId, UUID tenantId, String mac) {
+    public InboundPortTotals inboundPortTotals(UUID organizationId, UUID tenantId, String mac,
+                                               @Nullable TimeRange lastSeen) {
         return nzyme.getDatabase().withHandle(handle ->
-                handle.createQuery("SELECT COUNT(*) AS ports, COALESCE(SUM(count), 0) AS sessions, " +
+                bindLastSeen(handle.createQuery("SELECT COUNT(*) AS ports, COALESCE(SUM(count), 0) AS sessions, " +
                                 "COALESCE(SUM(bytes), 0) AS bytes, COALESCE(MAX(count), 0) AS max_sessions, " +
                                 "COALESCE(MAX(bytes), 0) AS max_bytes FROM assets_attributes " +
                                 "WHERE organization_id = :organization_id AND tenant_id = :tenant_id AND mac = :mac " +
-                                "AND dimension = 'INBOUND_PORT'")
+                                "AND dimension = 'INBOUND_PORT' " + lastSeenSql(lastSeen)), lastSeen)
                         .bind("organization_id", organizationId)
                         .bind("tenant_id", tenantId)
                         .bind("mac", mac)
@@ -163,7 +185,8 @@ public class AssetProfiles {
     }
 
     // Values look like "TCP/22".
-    public List<AttributeEntry> inboundPorts(UUID organizationId, UUID tenantId, String mac, InboundPortOrder order,
+    public List<AttributeEntry> inboundPorts(UUID organizationId, UUID tenantId, String mac,
+                                             @Nullable TimeRange lastSeen, InboundPortOrder order,
                                              OrderDirection direction, int limit, int offset) {
         String dir = direction == OrderDirection.ASC ? "ASC" : "DESC";
         String orderBy = switch (order) {
@@ -175,9 +198,10 @@ public class AssetProfiles {
         };
 
         return nzyme.getDatabase().withHandle(handle ->
-                handle.createQuery("SELECT dimension, value, count, bytes, first_seen, last_seen FROM assets_attributes " +
+                bindLastSeen(handle.createQuery("SELECT dimension, value, count, bytes, first_seen, last_seen FROM assets_attributes " +
                                 "WHERE organization_id = :organization_id AND tenant_id = :tenant_id AND mac = :mac " +
-                                "AND dimension = 'INBOUND_PORT' ORDER BY " + orderBy + " LIMIT :limit OFFSET :offset")
+                                "AND dimension = 'INBOUND_PORT' " + lastSeenSql(lastSeen) +
+                                "ORDER BY " + orderBy + " LIMIT :limit OFFSET :offset"), lastSeen)
                         .bind("organization_id", organizationId)
                         .bind("tenant_id", tenantId)
                         .bind("mac", mac)
@@ -191,16 +215,17 @@ public class AssetProfiles {
     }
 
     // Values look like "TCP/22 SSH".
-    public List<AttributeEntry> inboundPortProtocols(UUID organizationId, UUID tenantId, String mac, List<String> ports) {
+    public List<AttributeEntry> inboundPortProtocols(UUID organizationId, UUID tenantId, String mac,
+                                                     @Nullable TimeRange lastSeen, List<String> ports) {
         if (ports.isEmpty()) {
             return List.of();
         }
 
         return nzyme.getDatabase().withHandle(handle ->
-                handle.createQuery("SELECT dimension, value, count, bytes, first_seen, last_seen FROM assets_attributes " +
+                bindLastSeen(handle.createQuery("SELECT dimension, value, count, bytes, first_seen, last_seen FROM assets_attributes " +
                                 "WHERE organization_id = :organization_id AND tenant_id = :tenant_id AND mac = :mac " +
                                 "AND dimension = 'INBOUND_PORT_PROTOCOL' AND split_part(value, ' ', 1) IN (<ports>) " +
-                                "ORDER BY count DESC, value ASC")
+                                lastSeenSql(lastSeen) + "ORDER BY count DESC, value ASC"), lastSeen)
                         .bind("organization_id", organizationId)
                         .bind("tenant_id", tenantId)
                         .bind("mac", mac)
@@ -209,6 +234,30 @@ public class AssetProfiles {
                                 rs.getLong("count"), rs.getLong("bytes"), dateTime(rs.getTimestamp("first_seen")),
                                 dateTime(rs.getTimestamp("last_seen"))))
                         .list()
+        );
+    }
+
+    private static String lastSeenSql(@Nullable TimeRange lastSeen) {
+        return lastSeen == null ? "" : "AND last_seen >= :tr_from AND last_seen <= :tr_to ";
+    }
+
+    private static Query bindLastSeen(Query query, @Nullable TimeRange lastSeen) {
+        if (lastSeen != null) {
+            query.bind("tr_from", lastSeen.from()).bind("tr_to", lastSeen.to());
+        }
+
+        return query;
+    }
+
+    public int clearRolesAndProtocols(UUID organizationId, UUID tenantId, String mac) {
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createUpdate("DELETE FROM assets_attributes WHERE organization_id = :organization_id " +
+                                "AND tenant_id = :tenant_id AND mac = :mac AND dimension IN (<dimensions>)")
+                        .bind("organization_id", organizationId)
+                        .bind("tenant_id", tenantId)
+                        .bind("mac", mac)
+                        .bindList("dimensions", ROLES_AND_PROTOCOLS_DIMENSIONS.stream().map(Enum::name).toList())
+                        .execute()
         );
     }
 

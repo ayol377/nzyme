@@ -94,7 +94,7 @@ public enum SystemEventType {
 
     AUTHENTICATION_SUPERADMIN_MFA_DISABLED(
             SystemEventCategory.AUTHENTICATION,
-            SystemEventScope.ORGANIZATION,
+            SystemEventScope.SYSTEM,
             "A super administrator MFA was disabled",
             "A super administrator MFA requirement was disabled."
     ),
@@ -119,6 +119,14 @@ public enum SystemEventType {
             SystemEventScope.SYSTEM,
             "An API key for a super administrator was created",
             "A super administrator created an API key that is valid for their scope of access."
+    ),
+
+    DASHBOARD_DISPLAY_TOKEN_CREATED(
+            SystemEventCategory.AUTHENTICATION,
+            SystemEventScope.ORGANIZATION,
+            "A dashboard display token was created",
+            "A user created a dashboard display or replaced its token. The token lets a screen show the " +
+                    "dashboards of the display without a user session."
     ),
 
     HEALTH_INDICATOR_CRYPTO_SYNC_TOGGLED(
@@ -182,6 +190,20 @@ public enum SystemEventType {
             SystemEventScope.SYSTEM,
             "\"Tap Message Drop\" Health Indicator was toggled",
             "The state of the \"Tap Message Drop\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_TAP_OFFLOAD_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Tap Offload\" Health Indicator was toggled",
+            "The state of the \"Tap Offload\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_TAP_JOURNAL_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Tap Journal\" Health Indicator was toggled",
+            "The state of the \"Tap Journal\" system health indicator has changed from a previously different state."
     ),
 
     HEALTH_INDICATOR_TAP_BUFFER_TOGGLED(
@@ -254,6 +276,13 @@ public enum SystemEventType {
             "The state of the \"Asset Identity Backlog\" system health indicator has changed from a previously different state."
     ),
 
+    HEALTH_INDICATOR_SEGMENTATION_LAG_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Segmentation Lag\" Health Indicator was toggled",
+            "The state of the \"Segmentation Lag\" system health indicator has changed from a previously different state."
+    ),
+
     HEALTH_INDICATOR_DB_CONFIGURATION_TOGGLED(
             SystemEventCategory.HEALTH_INDICATOR,
             SystemEventScope.SYSTEM,
@@ -287,6 +316,13 @@ public enum SystemEventType {
             SystemEventScope.SYSTEM,
             "\"Database Transactions\" Health Indicator was toggled",
             "The state of the \"Database Transactions\" system health indicator has changed from a previously different state."
+    ),
+
+    HEALTH_INDICATOR_NODE_HEAP_TOGGLED(
+            SystemEventCategory.HEALTH_INDICATOR,
+            SystemEventScope.SYSTEM,
+            "\"Node Heap\" Health Indicator was toggled",
+            "The state of the \"Node Heap\" system health indicator has changed from a previously different state."
     );
 
     private final SystemEventCategory category;

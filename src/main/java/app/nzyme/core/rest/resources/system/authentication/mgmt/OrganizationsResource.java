@@ -42,8 +42,6 @@ import app.nzyme.core.subsystems.SubsystemRegistryKeys;
 import app.nzyme.core.taps.Tap;
 import app.nzyme.core.util.Tools;
 import app.nzyme.plugin.Subsystem;
-import app.nzyme.plugin.distributed.messaging.ClusterMessage;
-import app.nzyme.plugin.distributed.messaging.MessageType;
 import app.nzyme.core.registry.RegistryChangeValidator;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryResponse;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryValueType;
@@ -51,7 +49,6 @@ import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
-import com.google.common.io.BaseEncoding;
 import com.google.common.io.ByteStreams;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,11 +61,11 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bouncycastle.util.encoders.Base64;
-import org.glassfish.jersey.media.multipart.FormDataParam;
 import org.joda.time.DateTime;
 
 import jakarta.annotation.Nullable;
@@ -79,8 +76,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.*;
 
@@ -102,8 +97,13 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     + "counts. The page size is limited to 250. Requires super administrator permissions.")
     @ApiResponse(responseCode = "200", description = "Organizations found.",
             content = @Content(schema = @Schema(implementation = OrganizationsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250.", content = @Content)
     public Response findAll(@Parameter(description = "Page size.") @QueryParam("limit") int limit, @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
             return Response.status(Response.Status.UNAUTHORIZED).build();
@@ -151,7 +151,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @Operation(operationId = "createOrganization", summary = "Create an organization",
             description = "Requires super administrator permissions.")
     @ApiResponse(responseCode = "201", description = "Organization created.", content = @Content)
-    public Response create(@RequestBody(description = "Name and description of the new organization.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateOrganizationRequest req) {
+    public Response create(@RequestBody(description = "Name and description of the new organization.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid CreateOrganizationRequest req) {
         nzyme.getAuthenticationService().createOrganization(
                 req.name(),
                 req.description()
@@ -168,7 +168,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "200", description = "Organization updated.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not found.", content = @Content)
     public Response update(@Parameter(description = "Organization UUID.") @PathParam("id") UUID id,
-                           @RequestBody(description = "New name and description of the organization.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateOrganizationRequest req) {
+                           @RequestBody(description = "New name and description of the organization.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdateOrganizationRequest req) {
         Optional<OrganizationEntry> org = nzyme.getAuthenticationService().findOrganization(id);
 
         if (org.isEmpty()) {
@@ -297,7 +297,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "403", description = "The subsystem is disabled system-wide.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not found.", content = @Content)
     @ApiResponse(responseCode = "422", description = "No configuration values were passed or a value failed validation.", content = @Content)
-    public Response updateOrganizationSubsystemConfiguration(@Parameter(description = "Organization UUID.") @PathParam("id") UUID id, @RequestBody(description = "Map of subsystem configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json")) UpdateConfigurationRequest req) {
+    public Response updateOrganizationSubsystemConfiguration(@Parameter(description = "Organization UUID.") @PathParam("id") UUID id, @RequestBody(description = "Map of subsystem configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json")) @NotNull UpdateConfigurationRequest req) {
         if (req.change().isEmpty()) {
             LOG.info("Empty configuration parameters.");
             return Response.status(422).build();
@@ -390,7 +390,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "404", description = "Organization not found.", content = @Content)
     public Response setOrganizationQuota(@Parameter(description = "Organization UUID.") @PathParam("id") UUID id,
                                          @Parameter(description = "Quota type name.") @PathParam("quota_type") String quotaTypeParam,
-                                         @RequestBody(description = "The new quota limit. Pass null to reset the quota back to unlimited.", required = true, content = @Content(mediaType = "application/json")) @Valid ConfigureQuotaRequest req) {
+                                         @RequestBody(description = "The new quota limit. Pass null to reset the quota back to unlimited.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid ConfigureQuotaRequest req) {
         Optional<OrganizationEntry> org = nzyme.getAuthenticationService().findOrganization(id);
 
         if (org.isEmpty()) {
@@ -423,6 +423,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     + "limited to 250. Requires organization administrator permissions.", tags = {"Tenants"})
     @ApiResponse(responseCode = "200", description = "Tenants found.",
             content = @Content(schema = @Schema(implementation = TenantsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not found or not accessible by the calling user.", content = @Content)
     public Response findTenantsOfOrganization(@Parameter(hidden = true) @Context SecurityContext sc,
@@ -430,6 +431,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                               @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                               @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
@@ -467,6 +472,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     + "organization administrator permissions.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Organization administrators found.",
             content = @Content(schema = @Schema(implementation = UsersListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not found or not accessible by the calling user.", content = @Content)
     public Response findAllOrganizationAdministrators(@Parameter(hidden = true) @Context SecurityContext sc,
@@ -474,6 +480,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                                       @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                                       @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
@@ -561,7 +571,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "404", description = "Organization not found or not accessible by the calling user.", content = @Content)
     public Response createOrganizationAdministrator(@Parameter(hidden = true) @Context SecurityContext sc,
                                                     @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                                    @RequestBody(description = "Name, email address, password and MFA setting of the new organization administrator.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateUserRequest req) {
+                                                    @RequestBody(description = "Name, email address, password and MFA setting of the new organization administrator.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid CreateUserRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!validateCreateUserRequest(req)) {
@@ -571,6 +581,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
 
         // Check if user is org admin for this org.
         if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        if (!organizationExists(organizationId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -598,10 +612,11 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @PUT
     @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
     @Path("/show/{organizationId}/administrators/show/{id}")
+    @SessionOnly
     @Operation(operationId = "updateOrganizationAdministrator", summary = "Update an organization administrator",
             description = "Changes name, email address and the multi-factor authentication requirement. Turning "
                     + "multi-factor authentication off records a system event. Requires organization administrator "
-                    + "permissions.", tags = {"Users"})
+                    + "permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Organization administrator updated.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The request failed validation or the email address is already in use.",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -609,7 +624,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     public Response editOrganizationAdministrator(@Parameter(hidden = true) @Context SecurityContext sc,
                                                   @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                                   @Parameter(description = "User UUID.") @PathParam("id") UUID userId,
-                                                  @RequestBody(description = "New name, email address and MFA setting of the organization administrator.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateUserRequest req) {
+                                                  @RequestBody(description = "New name, email address and MFA setting of the organization administrator.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdateUserRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         Optional<UserEntry> orgAdmin = nzyme.getAuthenticationService().findOrganizationAdministrator(
@@ -629,7 +644,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return Response.status(Response.Status.UNAUTHORIZED).build();
         }
 
-        if (!orgAdmin.get().email().equals(req.email()) && nzyme.getAuthenticationService().userWithEmailExists(
+        if (!orgAdmin.get().email().equals(req.email().toLowerCase()) && nzyme.getAuthenticationService().userWithEmailExists(
                 req.email().toLowerCase())) {
             LOG.info("User with email address already exists.");
             return Response.status(Response.Status.UNAUTHORIZED).entity(
@@ -671,7 +686,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     public Response editOrganizationAdministratorPassword(@Parameter(hidden = true) @Context SecurityContext sc,
                                                           @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                                           @Parameter(description = "User UUID.") @PathParam("id") UUID userId,
-                                                          @RequestBody(description = "The new password.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdatePasswordRequest req) {
+                                                          @RequestBody(description = "The new password.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdatePasswordRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         Optional<UserEntry> orgAdmin = nzyme.getAuthenticationService().findOrganizationAdministrator(
@@ -715,9 +730,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @DELETE
     @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
     @Path("/show/{organizationId}/administrators/show/{id}")
+    @SessionOnly
     @Operation(operationId = "deleteOrganizationAdministrator", summary = "Delete an organization administrator",
             description = "Administrators cannot delete themselves. Requires organization administrator "
-                    + "permissions.", tags = {"Users"})
+                    + "permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Organization administrator deleted.", content = @Content)
     @ApiResponse(responseCode = "403", description = "The calling user tried to delete themselves.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization administrator not found or not accessible by the calling user.", content = @Content)
@@ -811,7 +827,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
 
         Optional<TenantEntry> tenant = nzyme.getAuthenticationService().findTenant(tenantId);
 
-        if (tenant.isEmpty()) {
+        if (tenant.isEmpty() || !tenant.get().organizationUuid().equals(organizationId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -829,11 +845,15 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "422", description = "The tenant quota of the organization is exhausted.", content = @Content)
     public Response createTenant(@Parameter(hidden = true) @Context SecurityContext sc,
                                  @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                 @RequestBody(description = "Name, description and timeout settings of the new tenant.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateTenantRequest req) {
+                                 @RequestBody(description = "Name, description and timeout settings of the new tenant.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid CreateTenantRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         // Check if user is org admin for this org.
         if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        if (!organizationExists(organizationId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -865,7 +885,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     public Response updateTenant(@Parameter(hidden = true) @Context SecurityContext sc,
                                  @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                  @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                 @RequestBody(description = "New name, description and timeout settings of the tenant.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateTenantRequest req) {
+                                 @RequestBody(description = "New name, description and timeout settings of the tenant.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdateTenantRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!organizationAndTenantExists(organizationId, tenantId)) {
@@ -931,7 +951,8 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     public Response getTenantQuotas(@Parameter(hidden = true) @Context SecurityContext sc,
                                     @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                     @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -981,11 +1002,12 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                                 @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
                                                 @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                                 @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
-        if (limit > 200 || offset < 0) {
+        if (limit > 200 || limit < 0 || offset < 0) {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -1056,8 +1078,9 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                                    @Parameter(description = "Quota type name.") @PathParam("quota_type") String quotaTypeParam,
-                                   @RequestBody(description = "The new quota limit. Pass null to reset the quota back to unlimited.", required = true, content = @Content(mediaType = "application/json")) @Valid ConfigureQuotaRequest req) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+                                   @RequestBody(description = "The new quota limit. Pass null to reset the quota back to unlimited.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid ConfigureQuotaRequest req) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -1075,11 +1098,11 @@ public class OrganizationsResource extends UserAuthenticatedResource {
 
         if (organizationQuota != null && req.quota() != null) {
             // Add up all tenant quotas of this type if organization quota is not unlimited.
-            int orgWideQuotaUse = nzyme.getAuthenticationService()
+            long orgWideQuotaUse = nzyme.getAuthenticationService()
                     .findAllTenantsOfOrganization(organizationId)
                     .stream()
                     .filter(t -> !t.uuid().equals(tenantId)) // Skip our own tenant.
-                    .mapToInt(t -> nzyme.getQuotaService()
+                    .mapToLong(t -> nzyme.getQuotaService()
                             .getTenantQuota(organizationId, t.uuid(), quotaType)
                             .orElse(0))
                     .sum();
@@ -1201,7 +1224,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     public Response updateTenantSubsystemConfiguration(@Parameter(hidden = true) @Context SecurityContext sc,
                                                        @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                                        @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                                       @RequestBody(description = "Map of subsystem configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json")) UpdateConfigurationRequest req) {
+                                                       @RequestBody(description = "Map of subsystem configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json")) @NotNull UpdateConfigurationRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!organizationAndTenantExists(organizationId, tenantId)) {
@@ -1249,6 +1272,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     + "limited to 250. Requires organization administrator permissions.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Users found.",
             content = @Content(schema = @Schema(implementation = UsersListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250, or organization or tenant not found.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not accessible by the calling user.", content = @Content)
     public Response findAllUsersOfTenant(@Parameter(hidden = true) @Context SecurityContext sc,
@@ -1257,6 +1281,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                          @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                          @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
@@ -1365,8 +1393,9 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     public Response createUserOfTenant(@Parameter(hidden = true) @Context SecurityContext sc,
                                        @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                        @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                       @RequestBody(description = "Name, email address, password and MFA setting of the new user.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateUserRequest req) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+                                       @RequestBody(description = "Name, email address, password and MFA setting of the new user.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid CreateUserRequest req) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -1405,10 +1434,11 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @PUT
     @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
     @Path("/show/{organizationId}/tenants/show/{tenantId}/users/show/{userId}")
+    @SessionOnly
     @Operation(operationId = "updateTenantUser", summary = "Update a user of a tenant",
             description = "Changes name, email address and the multi-factor authentication requirement. Turning "
                     + "multi-factor authentication off records a system event. Requires organization administrator "
-                    + "permissions.", tags = {"Users"})
+                    + "permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "User updated.", content = @Content)
     @ApiResponse(responseCode = "401", description = "Organization or tenant not found, the request failed validation, or the email address is already in use.",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -1417,7 +1447,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                      @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                      @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                                      @Parameter(description = "User UUID.") @PathParam("userId") UUID userId,
-                                     @RequestBody(description = "New name, email address and MFA setting of the user.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateUserRequest req) {
+                                     @RequestBody(description = "New name, email address and MFA setting of the user.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdateUserRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!organizationAndTenantExists(organizationId, tenantId)) {
@@ -1440,7 +1470,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        if (!user.get().email().equals(req.email()) && nzyme.getAuthenticationService().userWithEmailExists(
+        if (!user.get().email().equals(req.email().toLowerCase()) && nzyme.getAuthenticationService().userWithEmailExists(
                 req.email().toLowerCase())) {
             LOG.info("User with email address already exists.");
             return Response.status(Response.Status.UNAUTHORIZED).entity(
@@ -1470,18 +1500,20 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @PUT
     @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
     @Path("/show/{organizationId}/tenants/show/{tenantId}/users/show/{userId}/taps")
+    @SessionOnly
     @Operation(operationId = "updateTenantUserTapPermissions", summary = "Set tap permissions of a user",
             description = "Replaces the list of taps this user can access. Tap UUIDs that do not belong to the "
                     + "tenant are ignored. Set the allow all flag to grant access to every current and future tap "
-                    + "of the tenant. Requires organization administrator permissions.", tags = {"Users"})
+                    + "of the tenant. Requires organization administrator permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Tap permissions updated.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Missing request body or a tap UUID that is not a UUID.", content = @Content)
     @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
     @ApiResponse(responseCode = "404", description = "User not found or not accessible by the calling user.", content = @Content)
     public Response editUserOfTenantTapPermissions(@Parameter(hidden = true) @Context SecurityContext sc,
                                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                                                    @Parameter(description = "User UUID.") @PathParam("userId") UUID userId,
-                                                   @RequestBody(description = "List of tap UUIDs the user may access and the flag that grants access to all taps of the tenant.", required = true, content = @Content(mediaType = "application/json")) UpdateUserTapPermissionsRequest req) {
+                                                   @RequestBody(description = "List of tap UUIDs the user may access and the flag that grants access to all taps of the tenant.", required = true, content = @Content(mediaType = "application/json")) @NotNull UpdateUserTapPermissionsRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!organizationAndTenantExists(organizationId, tenantId)) {
@@ -1502,8 +1534,12 @@ public class OrganizationsResource extends UserAuthenticatedResource {
         // Update tap permissions.
         List<UUID> requestedPermissions = Lists.newArrayList();
 
-        for (String tap : req.taps()) {
-            requestedPermissions.add(UUID.fromString(tap));
+        try {
+            for (String tap : req.taps()) {
+                requestedPermissions.add(UUID.fromString(tap));
+            }
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
         List<UUID> newPermissions = Lists.newArrayList();
@@ -1526,18 +1562,20 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @PUT
     @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
     @Path("/show/{organizationId}/tenants/show/{tenantId}/users/show/{userId}/permissions")
+    @SessionOnly
     @Operation(operationId = "updateTenantUserPermissions", summary = "Set feature permissions of a user",
             description = "Replaces the feature permissions of this user with the passed permission ids. List the "
                     + "available ids with the permissions endpoint. Requires organization administrator "
-                    + "permissions.", tags = {"Users"})
+                    + "permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Permissions updated.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Missing request body or an unknown permission id.", content = @Content)
     @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
     @ApiResponse(responseCode = "404", description = "User not found or not accessible by the calling user.", content = @Content)
     public Response editUserOfTenantPermissions(@Parameter(hidden = true) @Context SecurityContext sc,
                                                 @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                                 @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                                                 @Parameter(description = "User UUID.") @PathParam("userId") UUID userId,
-                                                @RequestBody(description = "List of feature permission ids the user should have.", required = true, content = @Content(mediaType = "application/json")) UpdateUserPermissionsRequest req) {
+                                                @RequestBody(description = "List of feature permission ids the user should have.", required = true, content = @Content(mediaType = "application/json")) @NotNull UpdateUserPermissionsRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!organizationAndTenantExists(organizationId, tenantId)) {
@@ -1555,7 +1593,17 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        nzyme.getAuthenticationService().setUserPermissions(user.get().uuid(), req.permissions());
+        // Permissions that Nzyme no longer has can still be stored for a user and are sent back. They are dropped.
+        List<String> held = nzyme.getAuthenticationService().findPermissionsOfUser(user.get().uuid());
+
+        if (req.permissions().stream().anyMatch(p -> p == null || (!Permissions.ALL.containsKey(p) && !held.contains(p)))) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        nzyme.getAuthenticationService().setUserPermissions(
+                user.get().uuid(),
+                req.permissions().stream().filter(Permissions.ALL::containsKey).distinct().toList()
+        );
 
         return Response.ok().build();
     }
@@ -1563,8 +1611,9 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @DELETE
     @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
     @Path("/show/{organizationId}/tenants/show/{tenantId}/users/show/{userId}")
+    @SessionOnly
     @Operation(operationId = "deleteTenantUser", summary = "Delete a user of a tenant",
-            description = "Users cannot delete themselves. Requires organization administrator permissions.",
+            description = "Users cannot delete themselves. Requires organization administrator permissions. Requires an interactive session; API keys are rejected.",
             tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "User deleted.", content = @Content)
     @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
@@ -1616,7 +1665,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                              @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                              @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                                              @Parameter(description = "User UUID.") @PathParam("userId") UUID userId,
-                                             @RequestBody(description = "The new password.", required = true, content = @Content(mediaType = "application/json")) UpdatePasswordRequest req) {
+                                             @RequestBody(description = "The new password.", required = true, content = @Content(mediaType = "application/json")) @NotNull UpdatePasswordRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         if (!organizationAndTenantExists(organizationId, tenantId)) {
@@ -1710,8 +1759,13 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     + "administrator permissions.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Sessions found.",
             content = @Content(schema = @Schema(implementation = SessionsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250.", content = @Content)
     public Response findAllSessions(@Parameter(description = "Page size.") @QueryParam("limit") int limit, @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
             return Response.status(Response.Status.UNAUTHORIZED).build();
@@ -1750,6 +1804,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Sessions found.",
             content = @Content(schema = @Schema(implementation = SessionsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not found or not accessible by the calling user.", content = @Content)
     public Response findSessionsOfOrganization(@Parameter(hidden = true) @Context SecurityContext sc,
@@ -1757,6 +1812,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                                @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                                @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
@@ -1806,6 +1865,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Sessions found.",
             content = @Content(schema = @Schema(implementation = SessionsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250, or organization or tenant not found.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not accessible by the calling user.", content = @Content)
     public Response findSessionsOfTenant(@Parameter(hidden = true) @Context SecurityContext sc,
@@ -1814,6 +1874,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                          @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                          @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
@@ -1900,6 +1964,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             tags = {"Taps"})
     @ApiResponse(responseCode = "200", description = "Taps found.",
             content = @Content(schema = @Schema(implementation = TapPermissionsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250, or organization or tenant not found.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not accessible by the calling user.", content = @Content)
     public Response findAllTapsOfTenant(@Parameter(hidden = true) @Context SecurityContext sc,
@@ -1908,6 +1973,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                 @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                 @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
@@ -1927,11 +1996,11 @@ public class OrganizationsResource extends UserAuthenticatedResource {
         for (TapPermissionEntry tap : nzyme.getAuthenticationService()
                 .findAllTapsOfTenant(organizationId, tenantId, limit, offset)) {
             Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                    .findTenantLocation(organizationId, tenantId, tap.locationId());
+                    .findTenantLocation(tap.locationId(), organizationId, tenantId);
             Optional<TenantLocationFloorEntry> floor;
             if (location.isPresent()) {
-                floor = nzyme.getAuthenticationService()
-                        .findFloorOfTenantLocation(location.get().uuid(), tap.floorId());
+                floor = nzyme.getFloorPlans()
+                        .findFloor(location.get().uuid(), tap.floorId());
             } else {
                 floor = Optional.empty();
             }
@@ -1981,8 +2050,8 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                 .findTenantLocation(tap.get().locationId(), organizationId, tenantId);
         Optional<TenantLocationFloorEntry> floor;
         if (location.isPresent()) {
-            floor = nzyme.getAuthenticationService()
-                    .findFloorOfTenantLocation(location.get().uuid(), tap.get().floorId());
+            floor = nzyme.getFloorPlans()
+                    .findFloor(location.get().uuid(), tap.get().floorId());
         } else {
             floor = Optional.empty();
         }
@@ -1998,14 +2067,20 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     + "process with that secret to connect the tap. Requires organization administrator "
                     + "permissions.", tags = {"Taps"})
     @ApiResponse(responseCode = "201", description = "Tap created.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "The location does not belong to the tenant, the floor does not belong to the location, or a floor was passed without a location.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
     @ApiResponse(responseCode = "422", description = "The tap quota of the tenant is exhausted.", content = @Content)
     public Response createTap(@Parameter(hidden = true) @Context SecurityContext sc,
                               @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                               @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                              @RequestBody(description = "Name, description, location, floor and coordinates of the new tap.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateTapRequest req) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+                              @RequestBody(description = "Name, description, location, floor and coordinates of the new tap.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid CreateTapRequest req) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        if (!tapPlacementExists(organizationId, tenantId, req.location(), req.floor())) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
         // Check if there is room in the quota.
@@ -2013,7 +2088,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return Response.status(422).build();
         }
 
-        String secret = RandomStringUtils.random(64, true, true);
+        String secret = RandomStringUtils.secure().next(64, true, true);
 
         nzyme.getAuthenticationService().createTap(
                 organizationId,
@@ -2040,13 +2115,15 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             externalDocs = @ExternalDocumentation(description = "Locations in the Nzyme documentation",
                     url = "https://go.nzyme.org/locations"))
     @ApiResponse(responseCode = "200", description = "Tap updated.", content = @Content)
+    @ApiResponse(responseCode = "400", description = "The new location does not belong to the tenant, the new floor does not belong to the location, or a floor was passed without a location.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Tap not found, or organization or tenant not accessible by the calling user.", content = @Content)
     public Response editTap(@Parameter(hidden = true) @Context SecurityContext sc,
                             @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                             @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                             @Parameter(description = "Tap UUID.") @PathParam("tapUuid") UUID tapId,
-                            @RequestBody(description = "New name, description, location, floor and coordinates of the tap.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateTapRequest req) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+                            @RequestBody(description = "New name, description, location, floor and coordinates of the tap.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdateTapRequest req) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -2054,6 +2131,14 @@ public class OrganizationsResource extends UserAuthenticatedResource {
 
         if (tap.isEmpty()) {
             return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        // A tap keeps the placement it has, also one whose location was deleted since.
+        boolean placementChanged = !Objects.equals(req.location(), tap.get().locationId())
+                || !Objects.equals(req.floor(), tap.get().floorId());
+
+        if (placementChanged && !tapPlacementExists(organizationId, tenantId, req.location(), req.floor())) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
         nzyme.getAuthenticationService().editTap(
@@ -2083,7 +2168,8 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                               @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                               @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                               @Parameter(description = "Tap UUID.") @PathParam("tapUuid") UUID tapId) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -2115,7 +2201,8 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
                                    @Parameter(description = "Tap UUID.") @PathParam("tapUuid") UUID tapId) {
-        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+        if (!organizationAndTenantExists(organizationId, tenantId)
+                || !passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
@@ -2125,933 +2212,10 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        String newSecret = RandomStringUtils.random(64, true, true);
+        String newSecret = RandomStringUtils.secure().next(64, true, true);
         nzyme.getAuthenticationService().cycleTapSecret(organizationId, tenantId, tapId, newSecret);
 
         return Response.ok().build();
-    }
-
-    @GET
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}")
-    @Operation(operationId = "findTenantLocation", summary = "Get a location of a tenant",
-            description = "Returns the location with its floor and tap counts. Requires organization administrator "
-                    + "permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Location found.",
-            content = @Content(schema = @Schema(implementation = TenantLocationDetailsResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location not found or not accessible by the calling user.", content = @Content)
-    public Response findTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                       @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                       @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                       @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationEntry> result = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        TenantLocationEntry tl = result.get();
-        long floorCount = nzyme.getAuthenticationService().countFloorsOfTenantLocation(tl.uuid());
-        long tapCount = nzyme.getAuthenticationService().countTapsOfTenantLocation(tl.uuid());
-        return Response.ok(TenantLocationDetailsResponse.create(
-                tl.uuid(),
-                tl.name(),
-                tl.description(),
-                tl.longitude(),
-                tl.latitude(),
-                floorCount,
-                tapCount,
-                tl.environmentalAlertEventingEnabled(),
-                tl.createdAt(),
-                tl.updatedAt()
-        )).build();
-    }
-
-    @GET
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations")
-    @Operation(operationId = "findTenantLocations", summary = "List locations of a tenant",
-            description = "A location is a site such as a campus or a building. It groups the floors of that site "
-                    + "and the taps placed on them, which makes data easier to read when a tenant has taps spread "
-                    + "over several sites. Requires organization administrator permissions.", tags = {"Locations"},
-            externalDocs = @ExternalDocumentation(description = "Locations in the Nzyme documentation",
-                    url = "https://go.nzyme.org/locations"))
-    @ApiResponse(responseCode = "200", description = "Locations found.",
-            content = @Content(schema = @Schema(implementation = TenantLocationListResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Organization not accessible by the calling user.", content = @Content)
-    public Response findAllTenantLocations(@Parameter(hidden = true) @Context SecurityContext sc,
-                                           @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                           @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                           @Parameter(description = "Page size.") @QueryParam("limit") int limit,
-                                           @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        long locationCount = nzyme.getAuthenticationService().countAllTenantLocations(organizationId, tenantId);
-
-        List<TenantLocationDetailsResponse> locations = Lists.newArrayList();
-        for (TenantLocationEntry tl :
-                nzyme.getAuthenticationService().findAllTenantLocations(organizationId, tenantId, limit, offset)) {
-            long floorCount = nzyme.getAuthenticationService().countFloorsOfTenantLocation(tl.uuid());
-            long tapCount = nzyme.getAuthenticationService().countTapsOfTenantLocation(tl.uuid());
-
-            locations.add(TenantLocationDetailsResponse.create(
-                    tl.uuid(),
-                    tl.name(),
-                    tl.description(),
-                    tl.longitude(),
-                    tl.latitude(),
-                    floorCount,
-                    tapCount,
-                    tl.environmentalAlertEventingEnabled(),
-                    tl.createdAt(),
-                    tl.updatedAt()
-            ));
-        }
-
-        return Response.ok(TenantLocationListResponse.create(locationCount, locations)).build();
-    }
-
-    @POST
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations")
-    @Operation(operationId = "createTenantLocation", summary = "Create a location of a tenant",
-            description = "Creates a location for a tenant and invalidates the environment data cache on all "
-                    + "cluster nodes. Assign taps to the location afterwards to make use of it. Requires "
-                    + "organization administrator permissions.", tags = {"Locations"},
-            externalDocs = @ExternalDocumentation(description = "Locations in the Nzyme documentation",
-                    url = "https://go.nzyme.org/locations"))
-    @ApiResponse(responseCode = "201", description = "Location created.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Organization not accessible by the calling user.", content = @Content)
-    public Response createTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                         @RequestBody(description = "Name, description and coordinates of the new location.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateTenantLocationRequest req,
-                                         @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                         @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        String description = Strings.isNullOrEmpty(req.description()) ? null : req.description();
-
-        nzyme.getAuthenticationService().createTenantLocation(
-                organizationId, tenantId, req.name(), description, req.latitude(), req.longitude()
-        );
-
-        // Re-fetch environment data.
-        nzyme.getMessageBus().sendToAllOnlineNodes(ClusterMessage.create(
-                MessageType.INVALIDATE_CACHE,
-                Map.of("cache_type", "environment_data"),
-                true
-        ));
-
-        return Response.status(Response.Status.CREATED).build();
-    }
-
-    @PUT
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}")
-    @Operation(operationId = "updateTenantLocation", summary = "Update a location of a tenant",
-            description = "Invalidates the environment data cache on all cluster nodes. Requires organization "
-                    + "administrator permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Location updated.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location not found or not accessible by the calling user.", content = @Content)
-    public Response updateTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                         @RequestBody(description = "New name, description and coordinates of the location.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateTenantLocationRequest req,
-                                         @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                         @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                         @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Check if the location exists.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        String description = Strings.isNullOrEmpty(req.description()) ? null : req.description();
-
-        nzyme.getAuthenticationService().updateTenantLocation(
-                location.get().id(), req.name(), description, req.latitude(), req.longitude()
-        );
-
-        // Re-fetch environment data.
-        nzyme.getMessageBus().sendToAllOnlineNodes(ClusterMessage.create(
-                MessageType.INVALIDATE_CACHE,
-                Map.of("cache_type", "environment_data"),
-                true
-        ));
-
-        return Response.ok().build();
-    }
-
-    @DELETE
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}")
-    @Operation(operationId = "deleteTenantLocation", summary = "Delete a location of a tenant",
-            description = "A location can only be deleted after all of its floors are gone. Requires organization "
-                    + "administrator permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Location deleted.", content = @Content)
-    @ApiResponse(responseCode = "400", description = "The location still has floors and cannot be deleted.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location not found or not accessible by the calling user.", content = @Content)
-    public Response deleteTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                         @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                         @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                         @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationEntry> result = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        TenantLocationEntry tl = result.get();
-        long floorCount = nzyme.getAuthenticationService().countFloorsOfTenantLocation(tl.uuid());
-
-        if (floorCount > 0) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
-        nzyme.getAuthenticationService().deleteTenantLocation(tl.id());
-
-        return Response.ok().build();
-    }
-
-    @PUT
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/environment/alerts/eventing/enabled/{enabled}")
-    @Operation(operationId = "updateTenantLocationEnvironmentalAlertEventing",
-            summary = "Toggle environmental alert eventing of a location",
-            description = "Controls whether severe environmental alerts of this location raise detection events "
-                    + "and trigger the event actions subscribed to them. Environmental monitoring needs Nzyme "
-                    + "Connect and a location with latitude and longitude. Requires organization administrator "
-                    + "permissions.", tags = {"Locations"},
-            externalDocs = @ExternalDocumentation(description = "Environmental monitoring in the Nzyme documentation",
-                    url = "https://go.nzyme.org/environmental-monitoring"))
-    @ApiResponse(responseCode = "200", description = "Setting updated.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location not found or not accessible by the calling user.", content = @Content)
-    public Response setEnvironmentalAlertEventingOfTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                                                  @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                                                  @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                                                  @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                                                  @Parameter(description = "Set to true to enable eventing, false to disable it.") @PathParam("enabled") boolean enabled) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationEntry> result = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        nzyme.getAuthenticationService().setEnvironmentalAlertEventingOfTenantLocation(
-                result.get().id(), enabled
-        );
-
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(result.get().id());
-
-        return Response.ok().build();
-    }
-
-    @GET
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors")
-    @Operation(operationId = "findTenantLocationFloors", summary = "List floors of a location",
-            description = "Returns all floors with the taps placed on them and whether a floor plan has been "
-                    + "uploaded. Requires organization administrator permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Floors found.",
-            content = @Content(schema = @Schema(implementation = TenantLocationFloorListResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location not found or not accessible by the calling user.", content = @Content)
-    public Response findAllFloorsOfTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                                  @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                                  @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                                  @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                                  @Parameter(description = "Page size.") @QueryParam("limit") int limit,
-                                                  @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        long floorCount = nzyme.getAuthenticationService().countAllFloorsOfTenantLocation(location.get().uuid());
-        List<TenantLocationFloorDetailsResponse> floors = Lists.newArrayList();
-        for (TenantLocationFloorEntry floor : nzyme.getAuthenticationService()
-                .findAllFloorsOfTenantLocation(location.get().uuid(), limit, offset)) {
-            List<TapPositionResponse> tapPositions = Lists.newArrayList();
-            for (Tap t : nzyme.getTapManager().findAllTapsOnFloor(organizationId, tenantId, locationId, floor.uuid())) {
-                //noinspection DataFlowIssue
-                tapPositions.add(TapPositionResponse.create(
-                        t.uuid(), t.name(), t.x(), t.y(), t.lastReport(), Tools.isTapActive(t.lastReport())
-                ));
-            }
-
-            floors.add(TenantLocationFloorDetailsResponse.create(
-                    floor.uuid(),
-                    floor.locationId(),
-                    floor.number(),
-                    Tools.buildFloorName(floor),
-                    floor.plan() != null,
-                    tapPositions.size(),
-                    tapPositions,
-                    Tools.round(floor.pathLossExponent(), 1),
-                    floor.createdAt(),
-                    floor.updatedAt()
-            ));
-        }
-
-        return Response.ok(TenantLocationFloorListResponse.create(floorCount, floors)).build();
-    }
-
-    @GET
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}")
-    @Operation(operationId = "findTenantLocationFloor", summary = "Get a floor of a location",
-            description = "Returns the floor with the taps placed on it. Requires organization administrator "
-                    + "permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Floor found.",
-            content = @Content(schema = @Schema(implementation = TenantLocationFloorDetailsResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location or floor not found, or not accessible by the calling user.", content = @Content)
-    public Response findFloorOfTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                              @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                              @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                              @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                              @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> result = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        TenantLocationFloorEntry floor = result.get();
-
-        List<TapPositionResponse> tapPositions = Lists.newArrayList();
-        for (Tap t : nzyme.getTapManager().findAllTapsOnFloor(organizationId, tenantId, locationId, floor.uuid())) {
-            //noinspection DataFlowIssue
-            tapPositions.add(TapPositionResponse.create(
-                    t.uuid(), t.name(), t.x(), t.y(), t.lastReport(), Tools.isTapActive(t.lastReport())
-            ));
-        }
-
-        return Response.ok(TenantLocationFloorDetailsResponse.create(
-                floor.uuid(),
-                floor.locationId(),
-                floor.number(),
-                Tools.buildFloorName(floor),
-                floor.plan() != null,
-                tapPositions.size(),
-                tapPositions,
-                Tools.round(floor.pathLossExponent(), 1),
-                floor.createdAt(),
-                floor.updatedAt()
-        )).build();
-    }
-
-    @POST
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors")
-    @Operation(operationId = "createTenantLocationFloor", summary = "Create a floor of a location",
-            description = "The floor number must be unique within the location. The path loss exponent describes "
-                    + "how quickly signal strength drops on this floor and is used for trilateration. It is rounded "
-                    + "to one decimal. Requires organization administrator permissions.", tags = {"Locations"},
-            externalDocs = @ExternalDocumentation(description = "Trilateration in the Nzyme documentation",
-                    url = "https://go.nzyme.org/wifi-trilateration"))
-    @ApiResponse(responseCode = "201", description = "Floor created.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found, or the location already has a floor with that number.",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Location not found or not accessible by the calling user.", content = @Content)
-    public Response createFloorOfTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                                @RequestBody(description = "Number, name and path loss exponent of the new floor.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateFloorOfTenantLocationRequest req,
-                                                @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                                @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                                @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        if (nzyme.getAuthenticationService().tenantLocationHasFloorWithNumber(location.get().uuid(), req.number())) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(
-                    ErrorResponse.create("This location already has a floor with that number.")
-            ).build();
-        }
-
-        String name = Strings.isNullOrEmpty(req.name()) ? null : req.name();
-        nzyme.getAuthenticationService().createFloorOfTenantLocation(
-                location.get().uuid(), req.number(), name, Tools.round(req.pathLossExponent(), 1)
-        );
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.status(Response.Status.CREATED).build();
-    }
-
-    @PUT
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}")
-    @Operation(operationId = "updateTenantLocationFloor", summary = "Update a floor of a location",
-            description = "The floor number must stay unique within the location. Requires organization "
-                    + "administrator permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Floor updated.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found, or the location already has a floor with that number.",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Location or floor not found, or not accessible by the calling user.", content = @Content)
-    public Response updateFloorOfTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                                @RequestBody(description = "New number, name and path loss exponent of the floor.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateFloorOfTenantLocationRequest req,
-                                                @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                                @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                                @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                                @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> result = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        TenantLocationFloorEntry floor = result.get();
-
-        // Check if floor number already exists, but only if it's changing in this request.
-        if (floor.number() != req.number()
-                && nzyme.getAuthenticationService()
-                .tenantLocationHasFloorWithNumber(location.get().uuid(), req.number())) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(
-                    ErrorResponse.create("This location already has a floor with that number.")
-            ).build();
-        }
-
-        String name = Strings.isNullOrEmpty(req.name()) ? null : req.name();
-        nzyme.getAuthenticationService().updateFloorOfTenantLocation(
-                floor.id(), req.number(), name, Tools.round(req.pathLossExponent(), 1)
-        );
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.ok().build();
-    }
-
-    @DELETE
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}")
-    @Operation(operationId = "deleteTenantLocationFloor", summary = "Delete a floor of a location",
-            description = "All taps placed on the floor are removed from it first. Requires organization "
-                    + "administrator permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Floor deleted.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location or floor not found, or not accessible by the calling user.", content = @Content)
-    public Response deleteFloorOfTenantLocation(@Parameter(hidden = true) @Context SecurityContext sc,
-                                                @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                                @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                                @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                                @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> result = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        TenantLocationFloorEntry floor = result.get();
-
-        // Remove all taps from floor.
-        for (Tap tap : nzyme.getTapManager().findAllTapsOnFloor(organizationId, tenantId, locationId, floorId)) {
-            nzyme.getAuthenticationService().removeTapFromFloor(tap.id(), locationId, floorId);
-        }
-
-        nzyme.getAuthenticationService().deleteFloorOfTenantLocation(floor.id());
-        nzyme.getAuthenticationService().updateUpdatedAtOfTFloor(floor.id());
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.ok().build();
-    }
-
-    @GET
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}/plan")
-    @Operation(operationId = "findTenantLocationFloorPlan", summary = "Get the floor plan of a floor",
-            description = "Returns the floor plan image Base64 encoded, with its pixel dimensions and its real "
-                    + "world width and length in meters. Requires organization administrator permissions.",
-            tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Floor plan found.",
-            content = @Content(schema = @Schema(implementation = FloorPlanResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location or floor not found, no floor plan has been uploaded, or not accessible by the calling user.", content = @Content)
-    @ApiResponse(responseCode = "500", description = "The stored floor plan image could not be read.", content = @Content)
-    public Response findFloorPlan(@Parameter(hidden = true) @Context SecurityContext sc,
-                                  @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                  @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                  @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                  @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> floor = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (floor.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        if (floor.get().plan() == null) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        ByteArrayInputStream imageBytes = new ByteArrayInputStream(floor.get().plan());
-
-        try {
-            BufferedImage image = ImageIO.read(imageBytes);
-
-            //noinspection DataFlowIssue
-            return Response.ok(FloorPlanResponse.create(
-                    BaseEncoding.base64().encode(
-                            floor.get().plan()), image.getWidth(), image.getHeight(), floor.get().planWidthMeters(), floor.get().planLengthMeters()
-                    )
-            ).build();
-        } catch (Exception e) {
-            LOG.error("Could not read floor plan image data from database. Floor: {}", floor.get(), e);
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-
-    @POST
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}/plan")
-    @Operation(operationId = "uploadTenantLocationFloorPlan", summary = "Upload a floor plan",
-            description = "Takes a JPG or PNG file of up to 5MB as multipart form data and converts it to PNG. "
-                    + "Pass the real world width and length of the floor in meters so Nzyme can translate pixels "
-                    + "into distances. A floor plan with taps placed on it is what enables trilateration for the "
-                    + "subsystems that support it. Requires organization administrator permissions.",
-            tags = {"Locations"},
-            externalDocs = @ExternalDocumentation(description = "Trilateration in the Nzyme documentation",
-                    url = "https://go.nzyme.org/wifi-trilateration"))
-    @ApiResponse(responseCode = "201", description = "Floor plan uploaded.", content = @Content)
-    @ApiResponse(responseCode = "400", description = "The dimensions are not positive, or the file is empty, too large or not a readable JPG or PNG file.",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location or floor not found, or not accessible by the calling user.", content = @Content)
-    @ApiResponse(responseCode = "500", description = "The uploaded file could not be read.", content = @Content)
-    @RequestBody(description = "Multipart form with the floor plan image file.", required = true,
-            content = @Content(mediaType = "multipart/form-data",
-                    schemaProperties = @SchemaProperty(name = "plan",
-                            schema = @Schema(type = "string", format = "binary", description = "The file to upload."))))
-    public Response uploadFloorPlan(@Parameter(hidden = true) @Context SecurityContext sc,
-                                    @Parameter(hidden = true) @FormDataParam("plan") InputStream planFile,
-                                    @Parameter(hidden = true) @FormDataParam("width_meters") int widthMeters,
-                                    @Parameter(hidden = true) @FormDataParam("length_meters") int lengthMeters,
-                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                    @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                    @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (widthMeters <= 0 || lengthMeters <= 0) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> floor = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (floor.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        byte[] planBytes;
-        try {
-            /*
-             * Set the limit to 5MB plus 1 byte. If it fills this entirely, a file too large was uploaded.
-             * Another, larger limit is handled by our HTTP server itself.
-             */
-            planBytes = ByteStreams.limit(planFile, 5242881).readAllBytes();
-        } catch (IOException e) {
-            LOG.error(e);
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).build();
-        }
-
-        if (planBytes.length == 0) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(ErrorResponse.create("Uploaded floor plan file is empty."))
-                    .build();
-        }
-
-        if (planBytes.length == 5242881) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(ErrorResponse.create("Uploaded floor plan file is too large. Maximum file size is 5MB."))
-                    .build();
-        }
-
-        try {
-            // New input stream because the previous one had been consumed when checking the length.
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(planBytes));
-
-            if (image == null) {
-                return Response.status(Response.Status.BAD_REQUEST)
-                        .entity(ErrorResponse.create("Could not read image file. Make sure it is a JPG or PNG file."))
-                        .build();
-            }
-
-            ByteArrayOutputStream pngOut = new ByteArrayOutputStream();
-            ImageIO.write(image, "png", pngOut);
-
-            nzyme.getAuthenticationService().writeFloorPlan(
-                    floor.get().id(),
-                    pngOut.toByteArray(),
-                    image.getWidth(),
-                    image.getHeight(),
-                    widthMeters,
-                    lengthMeters
-            );
-        } catch (Exception e) {
-            LOG.warn("Could not process uploaded floor plan file.", e);
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(ErrorResponse.create("Could not process uploaded floor plan file. Make sure it is a JPG or " +
-                            "PNG file."))
-                    .build();
-        }
-
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.status(Response.Status.CREATED).build();
-    }
-
-    @DELETE
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}/plan")
-    @Operation(operationId = "deleteTenantLocationFloorPlan", summary = "Delete the floor plan of a floor",
-            description = "All taps placed on the floor are removed from it. Requires organization administrator "
-                    + "permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Floor plan deleted.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location or floor not found, or not accessible by the calling user.", content = @Content)
-    public Response deleteFloorPlan(@Parameter(hidden = true) @Context SecurityContext sc,
-                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                    @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                    @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> floor = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (floor.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Remove all taps from floor.
-        for (Tap tap : nzyme.getTapManager().findAllTapsOnFloor(organizationId, tenantId, locationId, floorId)) {
-            nzyme.getAuthenticationService().removeTapFromFloor(tap.id(), locationId, floorId);
-        }
-
-        nzyme.getAuthenticationService().deleteFloorPlan(floor.get().id());
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.ok().build();
-    }
-
-    @PUT
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}/plan/taps/show/{tapId}/coords")
-    @Operation(operationId = "placeTapOnFloor", summary = "Place a tap on a floor plan",
-            description = "Sets the pixel coordinates of the tap on the floor plan. Nzyme uses the positions of the "
-                    + "taps on a floor to trilaterate the position of signal sources. Requires organization "
-                    + "administrator permissions.", tags = {"Locations"},
-            externalDocs = @ExternalDocumentation(description = "Trilateration in the Nzyme documentation",
-                    url = "https://go.nzyme.org/wifi-trilateration"))
-    @ApiResponse(responseCode = "200", description = "Tap placed on the floor.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location, floor or tap not found, or not accessible by the calling user.", content = @Content)
-    public Response placeTapOnFloor(@Parameter(hidden = true) @Context SecurityContext sc,
-                                    @RequestBody(description = "Pixel coordinates of the tap on the floor plan.", required = true, content = @Content(mediaType = "application/json")) @Valid PlaceTapRequest req,
-                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                    @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                    @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId,
-                                    @Parameter(description = "Tap UUID.") @PathParam("tapId") UUID tapId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> floor = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (floor.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TapPermissionEntry> tap = nzyme.getAuthenticationService().findTap(organizationId, tenantId, tapId);
-        if (tap.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        nzyme.getAuthenticationService().placeTapOnFloor(tap.get().id(), locationId, floorId, req.x(), req.y());
-        nzyme.getAuthenticationService().updateUpdatedAtOfTFloor(floor.get().id());
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.status(Response.Status.OK).build();
-    }
-
-    @DELETE
-    @RESTSecured(PermissionLevel.ORGADMINISTRATOR)
-    @Path("/show/{organizationId}/tenants/show/{tenantId}/locations/show/{locationId}/floors/show/{floorId}/plan/taps/show/{tapId}")
-    @Operation(operationId = "removeTapFromFloor", summary = "Remove a tap from a floor plan",
-            description = "Requires organization administrator permissions.", tags = {"Locations"})
-    @ApiResponse(responseCode = "200", description = "Tap removed from the floor.", content = @Content)
-    @ApiResponse(responseCode = "401", description = "Organization or tenant not found.", content = @Content)
-    @ApiResponse(responseCode = "404", description = "Location, floor or tap not found, or not accessible by the calling user.", content = @Content)
-    public Response deleteTapFromFloor(@Parameter(hidden = true) @Context SecurityContext sc,
-                                    @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
-                                    @Parameter(description = "Tenant UUID.") @PathParam("tenantId") UUID tenantId,
-                                    @Parameter(description = "Location UUID.") @PathParam("locationId") UUID locationId,
-                                    @Parameter(description = "Floor UUID.") @PathParam("floorId") UUID floorId,
-                                    @Parameter(description = "Tap UUID.") @PathParam("tapId") UUID tapId) {
-        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
-
-        if (!organizationAndTenantExists(organizationId, tenantId)) {
-            return Response.status(Response.Status.UNAUTHORIZED).build();
-        }
-
-        // Check if user is org admin for this org.
-        if (!authenticatedUser.isSuperAdministrator() && !authenticatedUser.getOrganizationId().equals(organizationId)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        // Find location.
-        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
-                .findTenantLocation(locationId, organizationId, tenantId);
-
-        if (location.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TenantLocationFloorEntry> floor = nzyme.getAuthenticationService()
-                .findFloorOfTenantLocation(location.get().uuid(), floorId);
-
-        if (floor.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        Optional<TapPermissionEntry> tap = nzyme.getAuthenticationService().findTap(organizationId, tenantId, tapId);
-        if (tap.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        nzyme.getAuthenticationService().removeTapFromFloor(tap.get().id(), locationId, floorId);
-        nzyme.getAuthenticationService().updateUpdatedAtOfTFloor(floor.get().id());
-        nzyme.getAuthenticationService().updateUpdatedAtOfTenantLocation(location.get().id());
-
-        return Response.status(Response.Status.OK).build();
     }
 
     @GET
@@ -3066,12 +2230,17 @@ public class OrganizationsResource extends UserAuthenticatedResource {
                     url = "https://go.nzyme.org/detection-alerts-subscriptions"))
     @ApiResponse(responseCode = "200", description = "Event actions found.",
             content = @Content(schema = @Schema(implementation = EventActionsListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Organization not found or not accessible by the calling user.", content = @Content)
     public Response findAllEventActionsOfOrganization(@Parameter(hidden = true) @Context SecurityContext sc,
                                                       @Parameter(description = "Organization UUID.") @PathParam("organizationId") UUID organizationId,
                                                       @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                                       @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
 
         if (!organizationExists(organizationId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -3094,6 +2263,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             events.add(EventActionUtilities.eventActionEntryToResponse(
                     ea,
                     subscribedSystemEvents,
+                    eventEngine.isActionSubscribedToAllSystemEvents(ea.uuid()),
                     subscribedDetectionEvents
             ));
         }
@@ -3138,6 +2308,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
         return Response.ok(EventActionUtilities.eventActionEntryToResponse(
                 ea.get(),
                 subscribedSystemEvents,
+                eventEngine.isActionSubscribedToAllSystemEvents(ea.get().uuid()),
                 subscribedDetectionEvents
         )).build();
     }
@@ -3209,7 +2380,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             description = "Requires super administrator permissions.", tags = {"System"})
     @ApiResponse(responseCode = "200", description = "Configuration updated.", content = @Content)
     @ApiResponse(responseCode = "422", description = "A configuration value failed validation.", content = @Content)
-    public Response setGlobalSuperAdministratorConfiguration(@RequestBody(description = "Map of authentication configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json")) @Valid SuperadminSettingsUpdateRequest ur) {
+    public Response setGlobalSuperAdministratorConfiguration(@RequestBody(description = "Map of authentication configuration keys and their new values.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid SuperadminSettingsUpdateRequest ur) {
         Optional<List<RegistryChangeValidator.Change>> changes = RegistryChangeValidator
                 .allowing(AuthenticationRegistryKeys.SESSION_TIMEOUT_MINUTES,
                         AuthenticationRegistryKeys.SESSION_INACTIVITY_TIMEOUT_MINUTES,
@@ -3235,8 +2406,13 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Super administrators found.",
             content = @Content(schema = @Schema(implementation = UsersListResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The page size or offset is negative.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The requested page size is larger than 250.", content = @Content)
     public Response findAllSuperAdministrators(@Parameter(description = "Page size.") @QueryParam("limit") int limit, @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
+        if (limit < 0 || offset < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
         if (limit > 250) {
             LOG.warn("Requested limit larger than 250. Not allowed.");
             return Response.status(Response.Status.UNAUTHORIZED).build();
@@ -3310,7 +2486,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "201", description = "Super administrator created.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The request failed validation or the email address is already in use.",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public Response createSuperAdministrator(@RequestBody(description = "Name, email address, password and MFA setting of the new super administrator.", required = true, content = @Content(mediaType = "application/json")) @Valid CreateUserRequest req) {
+    public Response createSuperAdministrator(@RequestBody(description = "Name, email address, password and MFA setting of the new super administrator.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid CreateUserRequest req) {
         if (!validateCreateUserRequest(req)) {
             LOG.info("Invalid parameters in create user request.");
             return Response.status(Response.Status.UNAUTHORIZED).build();
@@ -3346,16 +2522,17 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @PUT
     @RESTSecured(PermissionLevel.SUPERADMINISTRATOR)
     @Path("/superadmins/show/{userId}")
+    @SessionOnly
     @Operation(operationId = "updateSuperAdministrator", summary = "Update a super administrator",
             description = "Changes name, email address and the multi-factor authentication requirement. Turning "
                     + "multi-factor authentication off records a system event. Requires super administrator "
-                    + "permissions.", tags = {"Users"})
+                    + "permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Super administrator updated.", content = @Content)
     @ApiResponse(responseCode = "401", description = "The request failed validation or the email address is already in use.",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Super administrator not found.", content = @Content)
     public Response editSuperAdministrator(@Parameter(description = "User UUID.") @PathParam("userId") UUID userId,
-                                           @RequestBody(description = "New name, email address and MFA setting of the super administrator.", required = true, content = @Content(mediaType = "application/json")) @Valid UpdateUserRequest req) {
+                                           @RequestBody(description = "New name, email address and MFA setting of the super administrator.", required = true, content = @Content(mediaType = "application/json")) @NotNull @Valid UpdateUserRequest req) {
         Optional<UserEntry> superAdmin = nzyme.getAuthenticationService().findSuperAdministrator(userId);
 
         if (superAdmin.isEmpty()) {
@@ -3367,7 +2544,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return Response.status(Response.Status.UNAUTHORIZED).build();
         }
 
-        if (!superAdmin.get().email().equals(req.email()) && nzyme.getAuthenticationService().userWithEmailExists(
+        if (!superAdmin.get().email().equals(req.email().toLowerCase()) && nzyme.getAuthenticationService().userWithEmailExists(
                 req.email().toLowerCase())) {
             LOG.info("User with email address already exists.");
             return Response.status(Response.Status.UNAUTHORIZED).entity(
@@ -3407,7 +2584,7 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @ApiResponse(responseCode = "404", description = "Super administrator not found.", content = @Content)
     public Response editSuperAdministratorPassword(@Parameter(hidden = true) @Context SecurityContext sc,
                                                    @Parameter(description = "User UUID.") @PathParam("userId") UUID userId,
-                                                   @RequestBody(description = "The new password.", required = true, content = @Content(mediaType = "application/json")) UpdatePasswordRequest req) {
+                                                   @RequestBody(description = "The new password.", required = true, content = @Content(mediaType = "application/json")) @NotNull UpdatePasswordRequest req) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         Optional<UserEntry> superAdmin = nzyme.getAuthenticationService().findSuperAdministrator(userId);
 
@@ -3445,10 +2622,11 @@ public class OrganizationsResource extends UserAuthenticatedResource {
     @DELETE
     @RESTSecured(PermissionLevel.SUPERADMINISTRATOR)
     @Path("/superadmins/show/{id}")
+    @SessionOnly
     @Operation(operationId = "deleteSuperAdministrator", summary = "Delete a super administrator",
             description = "Super administrators cannot delete themselves and the last remaining super "
                     + "administrator cannot be deleted. Records a system event. Requires super administrator "
-                    + "permissions.", tags = {"Users"})
+                    + "permissions. Requires an interactive session; API keys are rejected.", tags = {"Users"})
     @ApiResponse(responseCode = "200", description = "Super administrator deleted.", content = @Content)
     @ApiResponse(responseCode = "403", description = "The calling user tried to delete themselves or the last remaining super administrator.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Super administrator not found.", content = @Content)
@@ -3631,6 +2809,25 @@ public class OrganizationsResource extends UserAuthenticatedResource {
         );
     }
 
+    private boolean tapPlacementExists(UUID organizationId,
+                                       UUID tenantId,
+                                       @Nullable UUID locationId,
+                                       @Nullable UUID floorId) {
+        if (locationId == null) {
+            return floorId == null;
+        }
+
+        Optional<TenantLocationEntry> location = nzyme.getAuthenticationService()
+                .findTenantLocation(locationId, organizationId, tenantId);
+
+        if (location.isEmpty()) {
+            return false;
+        }
+
+        return floorId == null || nzyme.getFloorPlans()
+                .findFloor(location.get().uuid(), floorId).isPresent();
+    }
+
     private boolean organizationExists(UUID organizationId) {
         return nzyme.getAuthenticationService().findOrganization(organizationId).isPresent();
     }
@@ -3660,11 +2857,12 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return false;
         }
 
-        if (req.name() == null || req.name().trim().isEmpty()) {
+        if (req.name() == null || req.name().trim().isEmpty() || req.name().length() > 128) {
             return false;
         }
 
-        if (req.email() == null || !req.email().toLowerCase().matches("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$")) {
+        if (req.email() == null || req.email().length() > 128
+                || !req.email().toLowerCase().matches("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$")) {
             return false;
         }
 
@@ -3680,11 +2878,12 @@ public class OrganizationsResource extends UserAuthenticatedResource {
             return false;
         }
 
-        if (req.name() == null || req.name().trim().isEmpty()) {
+        if (req.name() == null || req.name().trim().isEmpty() || req.name().length() > 128) {
             return false;
         }
 
-        if (req.email() == null || !req.email().toLowerCase().matches("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$")) {
+        if (req.email() == null || req.email().length() > 128
+                || !req.email().toLowerCase().matches("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$")) {
             return false;
         }
 

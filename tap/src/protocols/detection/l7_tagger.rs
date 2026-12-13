@@ -11,7 +11,7 @@ use crate::helpers::timer::{record_timer, Timer};
 use crate::messagebus::bus::Bus;
 use crate::messagebus::channel_names::WiredChannelName;
 use crate::metrics::Metrics;
-use crate::protocols::detection::taggers::network_protocols::{derp_tagger, http_tagger, openvpn_tagger, rtsp_tagger, socks_tagger, ssh_tagger, tls_tagger, vpn_tagger_tools, wireguard_tagger};
+use crate::protocols::detection::taggers::network_protocols::{derp_tagger, http_tagger, openvpn_tagger, rtsp_tagger, socks_tagger, ssh_tagger, teredo_tagger, tls_tagger, vpn_tagger_tools, wireguard_tagger};
 use crate::protocols::detection::taggers::tunnel_payload::TunnelPayload;
 use crate::protocols::detection::taggers::tagger_command::TaggerCommand;
 use crate::protocols::parsers::{dtls_tagger, rtp_tagger, stun_tagger};
@@ -20,7 +20,7 @@ use crate::state::tables::udp_table::UdpConversation;
 use crate::to_pipeline;
 use crate::wired::ethernet::types::tls_session::TlsSession;
 use crate::wired::ethernet::types::webrtc_conversation::WebRtcConversation;
-use crate::wired::packets::VpnType;
+use crate::wired::packets::{Ipv6TransitionObservation, VpnType};
 
 #[allow(clippy::upper_case_acronyms)]
 #[derive(Debug, Display, PartialEq, Clone, Hash, Eq)]
@@ -38,6 +38,7 @@ pub enum L7Tag {
     RTSP,
     SOCKS,
     DHCP4,
+    DHCP6,
     NTP,
     STUN,
     TURN,
@@ -46,15 +47,16 @@ pub enum L7Tag {
     WebRTC,
     WireGuard,
     OpenVPN,
-    DERP
+    DERP,
+    Teredo
 }
 
 /*
  * Everything a TCP session exposes to the taggers that can change over the lifetime of the
  * session. A session is only re-tagged when this fingerprint differs from the one recorded at
  * its previous tagging run. Idle sessions (no new segments, no state change) are skipped
- * entirely, including the segment reassembly, which is the common case for long-lived
- * connections. If you add a session field that a tagger reads, add it here.
+ * entirely, which is the common case for long-lived connections. If you add a session field
+ * that a tagger reads, add it here.
  */
 #[derive(Debug, Clone, PartialEq)]
 pub struct TcpTaggingFingerprint {
@@ -93,25 +95,14 @@ pub fn tag_tcp_sessions(sessions: &mut MutexGuard<HashMap<L4Key, TcpSession>>,
             continue;
         }
 
-        let mut client_to_server_data: Vec<u8> = vec![];
-        let mut server_to_client_data: Vec<u8> = vec![];
-
-        for segment_data in session.segments_client_to_server.values() {
-            client_to_server_data.extend(segment_data);
-        }
-
-        for segment_data in session.segments_server_to_client.values() {
-            server_to_client_data.extend(segment_data);
-        }
-
         /*
          * The taggers should always be written extremely defensively and never throw any panics.
          * However, to increase reliability, we catch and log any panics that may still occur
          * because nobody is perfect.
          */
         let result = panic::catch_unwind(|| tag_all_tcp(
-            &client_to_server_data,
-            &server_to_client_data,
+            session.stream_client_to_server.assembled(),
+            session.stream_server_to_client.assembled(),
             session,
             &bus,
             &metrics
@@ -443,6 +434,7 @@ fn tag_all_udp(client_to_server: &[u8],
                      "tables.udp.timer.sessions.tagging.stun.untagged", metrics);
 
         tag_vpn_udp(conversation, bus, metrics, &mut tags, &mut commands);
+        tag_teredo(conversation, bus, &mut tags);
     }
 
     // Taggers on conversations with recent buffer enabled.
@@ -518,6 +510,25 @@ fn tag_all_udp(client_to_server: &[u8],
     }
 
     (tags, commands)
+}
+
+fn tag_teredo(conversation: &UdpConversation, bus: &Arc<Bus>, tags: &mut HashSet<L7Tag>) {
+    if !tags.is_empty() || conversation.tags.iter().any(|t| *t != L7Tag::Teredo) {
+        return;
+    }
+
+    if let Some(teredo) = teredo_tagger::tag_udp(conversation) {
+        tags.insert(L7Tag::Teredo);
+
+        let observation = Ipv6TransitionObservation::Teredo(teredo);
+        let len = observation.estimate_struct_size();
+        to_pipeline!(
+            WiredChannelName::Ipv6TransitionPipeline,
+            bus.ipv6_transition_pipeline.sender,
+            Arc::new(observation),
+            len
+        );
+    }
 }
 
 fn tag_vpn_udp(conversation: &UdpConversation,

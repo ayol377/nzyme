@@ -30,7 +30,9 @@ public class IcmpUnreachableHostFilters implements SqlFilterProvider {
             case "protocol":
                 return GeneratedSql.create(protocolMatch(bindId, prefix + "quoted_protocol", operator), "");
             case "code":
-                return GeneratedSql.create(numericMatch(bindId, prefix + "icmp_code", operator), "");
+                return GeneratedSql.create(numericMatch(bindId, IcmpSql.hostUnreachableCode(prefix), operator), "");
+            case "ip_version":
+                return GeneratedSql.create(numericMatch(bindId, prefix + "ip_version", operator), "");
             default:
                 throw new RuntimeException("Unknown field name [" + fieldName + "].");
         }
@@ -41,7 +43,7 @@ public class IcmpUnreachableHostFilters implements SqlFilterProvider {
             case EQUALS:
                 return column + " = :" + bindId + "::integer";
             case NOT_EQUALS:
-                return column + " <> :" + bindId + "::integer";
+                return notMatching(column + " = :" + bindId + "::integer");
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for protocol field.");
         }

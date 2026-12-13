@@ -34,7 +34,7 @@ public class NameResolutionTable implements DataTable {
         }
 
         try (Timer.Context ignored = totalReportTimer.time()) {
-            tablesService.getNzyme().getDatabase().useHandle(handle -> {
+            tablesService.getNzyme().getDatabase().useTransaction(handle -> {
                 PreparedBatch batch = handle.prepareBatch("INSERT INTO name_resolution_responses(uuid, tap_uuid, " +
                         "protocol, responder_mac, responder_address, name, answer_addresses, response_count, " +
                         "unicast_count, victims, first_seen, last_seen, created_at) VALUES(:uuid, :tap_uuid, " +
@@ -60,7 +60,9 @@ public class NameResolutionTable implements DataTable {
                 batch.execute();
 
                 tablesService.getNzyme().getTapManager().findTap(tapUuid).ifPresent(tap -> {
-                    AssetProfileBatch profile = new AssetProfileBatch(tap);
+                    AssetProfileBatch profile = new AssetProfileBatch(
+                            tap, tablesService.getNzyme().getEthernet().internalAddresses().ofTap(tap)
+                    );
                     for (NameResolutionResponseReport r : report.responses()) {
                         profile.tap(r.responderMac(), r.lastSeen(), 1);
                         profile.attribute(r.responderMac(), AssetAttributeDimension.ROLE,

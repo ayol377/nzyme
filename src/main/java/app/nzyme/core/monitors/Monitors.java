@@ -5,12 +5,11 @@ import app.nzyme.core.database.OrderDirection;
 import app.nzyme.core.monitoring.TimerEntryAverage;
 import app.nzyme.core.monitors.db.MonitorEntry;
 import app.nzyme.core.util.MetricNames;
+import app.nzyme.core.util.filters.FilterParser;
 import app.nzyme.core.util.filters.FilterSql;
 import app.nzyme.core.util.filters.FilterSqlFragment;
 import app.nzyme.core.util.filters.Filters;
 import org.joda.time.DateTime;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.Nullable;
 
 import java.sql.Types;
@@ -249,6 +248,7 @@ public class Monitors {
                               String name,
                               String description,
                               @Nullable List<UUID> taps,
+                              @Nullable UUID locationId,
                               int triggerCondition,
                               int interval,
                               int lookback,
@@ -264,20 +264,14 @@ public class Monitors {
             tapsArray = null;
         }
 
-        ObjectMapper om = new ObjectMapper();
-        String filtersString;
-        try {
-            filtersString = om.writeValueAsString(filters.filters());
-        } catch (JacksonException e) {
-            throw new RuntimeException(e);
-        }
+        String filtersString = FilterParser.serialize(filters);
 
         nzyme.getDatabase().useHandle(handle ->
                 handle.createUpdate("INSERT INTO monitors(uuid, organization_id, tenant_id, enabled, type, " +
-                                "name, description, taps, trigger_condition, interval, lookback, filters, " +
-                                "created_at, updated_at) VALUES(:uuid, :organization_id, :tenant_id, true, :type, " +
-                                ":name, :description, :taps, :trigger_condition, :interval, :lookback, " +
-                                ":filters::jsonb, NOW(), NOW())")
+                                "name, description, taps, location_id, trigger_condition, interval, lookback, " +
+                                "filters, created_at, updated_at) VALUES(:uuid, :organization_id, :tenant_id, " +
+                                "true, :type, :name, :description, :taps, :location_id, :trigger_condition, " +
+                                ":interval, :lookback, :filters::jsonb, NOW(), NOW())")
                         .bind("uuid", UUID.randomUUID())
                         .bind("organization_id", organizationId)
                         .bind("tenant_id", tenantId)
@@ -285,6 +279,7 @@ public class Monitors {
                         .bind("name", name)
                         .bind("description", description)
                         .bindBySqlType("taps", tapsArray, Types.ARRAY)
+                        .bindByType("location_id", locationId, UUID.class)
                         .bind("trigger_condition", triggerCondition)
                         .bind("interval", interval)
                         .bind("lookback", lookback)
@@ -297,16 +292,18 @@ public class Monitors {
     public void updateMonitorMetaInformation(UUID id,
                                              String name,
                                              String description,
+                                             @Nullable UUID locationId,
                                              int triggerCondition,
                                              int interval,
                                              int lookback) {
         nzyme.getDatabase().useHandle(handle ->
                 handle.createUpdate("UPDATE MONITORS set name = :name, description = :description, " +
-                                "trigger_condition = :trigger_condition, interval = :interval, " +
-                                "lookback = :lookback WHERE uuid = :uuid")
+                                "location_id = :location_id, trigger_condition = :trigger_condition, " +
+                                "interval = :interval, lookback = :lookback WHERE uuid = :uuid")
                         .bind("uuid", id)
                         .bind("name", name)
                         .bind("description", description)
+                        .bindByType("location_id", locationId, UUID.class)
                         .bind("trigger_condition", triggerCondition)
                         .bind("interval", interval)
                         .bind("lookback", lookback)
@@ -325,13 +322,7 @@ public class Monitors {
             tapsArray = null;
         }
 
-        ObjectMapper om = new ObjectMapper();
-        String filtersString;
-        try {
-            filtersString = om.writeValueAsString(filters.filters());
-        } catch (JacksonException e) {
-            throw new RuntimeException(e);
-        }
+        String filtersString = FilterParser.serialize(filters);
 
         nzyme.getDatabase().useHandle(handle ->
                 handle.createUpdate("UPDATE MONITORS SET taps = :taps, filters = :filters::jsonb " +
@@ -354,7 +345,8 @@ public class Monitors {
 
     public void setLastEventOfMonitor(UUID id, DateTime lastEvent) {
         nzyme.getDatabase().useHandle(handle ->
-                handle.createUpdate("UPDATE monitors SET last_event = :last_event WHERE uuid = :uuid")
+                // Never moved back: a monitor is also evaluated for the time of data that a tap delivered late.
+                handle.createUpdate("UPDATE monitors SET last_event = GREATEST(last_event, :last_event) WHERE uuid = :uuid")
                         .bind("uuid", id)
                         .bind("last_event", lastEvent)
                         .execute()

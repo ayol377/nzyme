@@ -33,7 +33,7 @@ public class SentinelOneActionTest {
         UUID alertId = UUID.randomUUID();
         DateTime at = new DateTime(1_760_000_000_000L);
         DetectionEvent event = DetectionEvent.create(alertId, DetectionType.DOT11_MONITOR_BSSID, "Unexpected BSSID.",
-                Map.of("bssid", "aa:bb:cc:dd:ee:ff", "client_mac", "11:22:33:44:55:66", "ssid", "corp"), at);
+                Map.of("bssid", "aa:bb:cc:dd:ee:ff", "client_mac", "11:22:33:44:55:66", "ssid", "corp"), null, "Unknown", at);
 
         int severity = SentinelOneAction.severityOf(event.detectionType());
         Map<String, Object> attrs = SentinelOneAction.detectionFinding(event, severity, "2.0.0");

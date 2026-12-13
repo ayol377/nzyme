@@ -33,7 +33,7 @@ public class SentinelOneUamActionTest {
         UUID alertId = UUID.randomUUID();
         DateTime at = new DateTime(1_760_000_000_000L);
         DetectionEvent event = DetectionEvent.create(alertId, DetectionType.SPOOFING_NAME_RESOLUTION_POISONING,
-                "Poisoned LLMNR answer.", Map.of("mac", "AA:BB:CC:DD:EE:FF", "protocol", "LLMNR"), at);
+                "Poisoned LLMNR answer.", Map.of("mac", "AA:BB:CC:DD:EE:FF", "protocol", "LLMNR"), null, "Unknown", at);
 
         Map<String, Object> alert = SentinelOneUamAction.securityAlert(event, "2.0.0", "nzyme-node-01");
 
@@ -62,7 +62,7 @@ public class SentinelOneUamActionTest {
     @SuppressWarnings("unchecked")
     public void testNodeStandsInWithoutDevice() {
         DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.RECON_SCAN_NEW,
-                "Port scan.", Map.of(), DateTime.now());
+                "Port scan.", Map.of(), null, "Unknown", DateTime.now());
 
         Map<String, Object> alert = SentinelOneUamAction.securityAlert(event, "2.0.0", "Nzyme Node 01");
         Map<String, Object> resource = ((List<Map<String, Object>>) alert.get("resources")).get(0);
@@ -78,7 +78,7 @@ public class SentinelOneUamActionTest {
         DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.RECON_FINGERPRINTING_NEW,
                 "OS Fingerprinting from [10.0.20.64] against [10.0.11.61] detected.",
                 Map.of("source", "10.0.20.64", "source_address", "10.0.20.64", "source_mac", "D0:AD:08:B6:9A:1D",
-                        "target", "10.0.11.61", "target_address", "10.0.11.61"), DateTime.now());
+                        "target", "10.0.11.61", "target_address", "10.0.11.61"), null, "Unknown", DateTime.now());
 
         Map<String, Object> resource = SentinelOneUamAction.resource(event, "nzyme-node-01");
 
@@ -90,7 +90,7 @@ public class SentinelOneUamActionTest {
     public void testSpoofingAttachesToTheSpoofer() {
         DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.SPOOFING_ARP_NEW,
                 "ARP poisoning.", Map.of("owner_mac", "00:11:22:33:44:55", "spoofer_mac", "66:77:88:99:AA:BB",
-                        "address", "10.0.11.1", "victim_count", "12"), DateTime.now());
+                        "address", "10.0.11.1", "victim_count", "12"), null, "Unknown", DateTime.now());
 
         assertEquals(SentinelOneUamAction.resource(event, "n").get("uid"), "nzyme-mac-66778899aabb");
     }
@@ -98,7 +98,7 @@ public class SentinelOneUamActionTest {
     @Test
     public void testBeaconAttachesToTheInternalHostByMac() {
         DetectionEvent event = DetectionEvent.create(UUID.randomUUID(), DetectionType.BEACON_NEW,
-                "New beacon.", Map.of("source_address", "10.0.20.9", "source_mac", "AA:AA:AA:AA:AA:01"), DateTime.now());
+                "New beacon.", Map.of("source_address", "10.0.20.9", "source_mac", "AA:AA:AA:AA:AA:01"), null, "Unknown", DateTime.now());
 
         Map<String, Object> resource = SentinelOneUamAction.resource(event, "n");
         assertEquals(resource.get("uid"), "nzyme-mac-aaaaaaaaaa01");

@@ -9,8 +9,8 @@ public class Permissions {
         put("alerts_manage", Permission.create(
                 "alerts_manage",
                 "Manage Alerts",
-                "Allows user to create, edit and delete alert definitions across data from all taps of tenant " +
-                        "the user belongs to. This includes classifying UAVs.",
+                "Allows user to mark triggered alerts as resolved and to delete them, across data from all " +
+                        "taps of tenant the user belongs to.",
                 false
         ));
         put("alerts_view", Permission.create(
@@ -68,6 +68,15 @@ public class Permissions {
                 "Manage Ethernet Assets",
                 "Allows user to create, edit and delete configurations related to Ethernet asset management, " +
                         "including DHCP fingerprint exclusions and deleting hostnames and IP addresses of assets.",
+                false
+        ));
+        put("locations_manage", Permission.create(
+                "locations_manage",
+                "Manage Locations",
+                "Allows user to create, edit and delete locations with their floors, floor layouts, " +
+                        "infrastructure devices and connections, and to place taps on floors and at " +
+                        "infrastructure. The user can only place taps the user can access, but deleting a floor, " +
+                        "a device or a connection also removes the placements of other taps there.",
                 false
         ));
         put("api_keys_manage_own", Permission.create(

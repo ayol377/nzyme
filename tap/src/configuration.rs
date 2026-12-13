@@ -7,7 +7,8 @@ use anyhow::{Result, bail, Error};
 use cidr::{Ipv4Cidr, Ipv6Cidr};
 use regex::Regex;
 use reqwest::Url;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use crate::wireless::bluetooth::adapter::AdapterSelector;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Configuration {
@@ -21,8 +22,17 @@ pub struct Configuration {
     pub performance: Performance,
     pub protocols: Protocols,
     pub misc: Misc,
+    pub journal: Journal,
     pub telemetry: Option<Telemetry>,
 }
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Journal {
+    pub directory: String,
+    pub max_size_bytes: u64
+}
+
+pub const JOURNAL_MIN_SIZE_BYTES: u64 = 64 * 1024 * 1024;
 
 /*
  * Local real-time telemetry feed consumed by `nzyme-util tap top`. The feed is unauthenticated
@@ -40,6 +50,8 @@ pub const TELEMETRY_DEFAULT_LISTEN: &str = "127.0.0.1:22910";
 pub const TELEMETRY_DEFAULT_TICK_MS: u64 = 100;
 pub const TELEMETRY_MIN_TICK_MS: u64 = 20;
 pub const TELEMETRY_MAX_TICK_MS: u64 = 5000;
+
+pub const CAPTURE_BUFFER_SIZE_MIN: i32 = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct General {
@@ -91,7 +103,8 @@ pub struct EthernetInterfaceNetwork {
 #[derive(Debug, Clone, Deserialize)]
 pub struct WifiInterface {
     pub active: bool,
-    pub channel_width_hopping_mode: Option<ChannelWidthHoppingMode>,
+    #[serde(default)]
+    pub channel_width_hopping_mode: ChannelWidthHoppingMode,
     pub disable_hopper: Option<bool>,
     pub channels_2g: Option<Vec<u16>>,
     pub channels_5g: Option<Vec<u16>>,
@@ -113,9 +126,11 @@ pub enum EngagementTarget {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Deserialize, Eq, PartialEq)]
+#[derive(Debug, Clone, Default, Deserialize, Eq, PartialEq)]
 pub enum ChannelWidthHoppingMode {
-    full, limited
+    full,
+    #[default]
+    limited
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -127,7 +142,7 @@ pub struct BluetoothInterface {
     pub dbus_method_call_timeout_seconds: i32
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct PortalIntegrityConfiguration {
     pub active: bool,
     pub interface: String,
@@ -135,6 +150,7 @@ pub struct PortalIntegrityConfiguration {
     pub interval_minutes: u64,
     pub control_urls: Vec<String>,
     pub max_redirects: u32,
+    pub ipv6: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -143,6 +159,7 @@ pub struct Performance {
     pub wifi_brokers: i32,
     pub wifi_broker_buffer_capacity: usize,
     pub ethernet_broker_buffer_capacity: usize,
+    pub capture_buffer_size: i32,
     pub bluetooth_devices_pipeline_size: Option<i32>,
     pub shared_protocol_processors: Option<i32>
 }
@@ -151,7 +168,10 @@ pub struct Performance {
 pub struct Misc {
     pub context_mac_ip_retention_hours: i32,
     pub context_mac_hostname_retention_hours: i32,
-    pub panic_log_file_path: Option<String>
+    pub panic_log_file_path: Option<String>,
+    pub cgnat_is_internal: Option<bool>,
+    pub internal_networks: Vec<String>,
+    pub accept_offloaded_checksums: bool
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -162,15 +182,18 @@ pub struct Protocols {
     pub dns: ProtocolsDns,
     pub arp: ProtocolsArp,
     pub icmp: ProtocolsIcmp,
+    pub ndp: ProtocolsNdp,
     pub ssh: ProtocolsSsh,
     pub tls: ProtocolsTls,
     pub socks: ProtocolsSocks,
     pub dhcpv4: ProtocolsDhcpv4,
+    pub dhcpv6: ProtocolsDhcpv6,
     pub ntp: ProtocolsNtp,
     pub rtsp: ProtocolsRtsp,
     pub stun: ProtocolsStun,
     pub webrtc: ProtocolsWebRtc,
     pub vpn: ProtocolsVpn,
+    pub ipv6_transition: ProtocolsIpv6Transition,
     pub uav_remote_id: ProtocolsUavRemoteId,
 }
 
@@ -211,6 +234,11 @@ pub struct ProtocolsIcmp {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct ProtocolsNdp {
+    pub pipeline_size: i32
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsSsh {
     pub pipeline_size: i32
 }
@@ -227,6 +255,11 @@ pub struct ProtocolsSocks {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsDhcpv4 {
+    pub pipeline_size: i32
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProtocolsDhcpv6 {
     pub pipeline_size: i32
 }
 
@@ -256,6 +289,11 @@ pub struct ProtocolsVpn {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct ProtocolsIpv6Transition {
+    pub pipeline_size: i32
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct ProtocolsUavRemoteId {
     pub pipeline_size: i32
 }
@@ -270,6 +308,12 @@ pub fn load(path: String) -> Result<Configuration, Error> {
         Ok(scs) => scs,
         Err(e) => bail!("Could not substitute environment variables in configuration file: {}", e)
     };
+
+    // The parser names a missing section with the first line of the file, which has helped nobody yet.
+    if toml::from_str::<toml::Table>(&substituted_config_str).is_ok_and(|table| !table.contains_key("journal")) {
+        bail!("Configuration section `[journal]` is missing. It is required and holds `directory` and \
+            `max_size_bytes`. Copy it from the example configuration file. See https://go.nzyme.org/taps-journal-config");
+    }
 
     let doc: Configuration = match toml::from_str(&substituted_config_str) {
         Ok(d) => d,
@@ -310,11 +354,25 @@ pub fn load(path: String) -> Result<Configuration, Error> {
             greater than 0.");
     }
 
+    if doc.performance.capture_buffer_size < CAPTURE_BUFFER_SIZE_MIN {
+        bail!("Configuration variable `capture_buffer_size` must be set to a value of at least {}.",
+            CAPTURE_BUFFER_SIZE_MIN);
+    }
+
     if let Some(size) = doc.performance.bluetooth_devices_pipeline_size {
         if size <= 0 {
             bail!("Configuration variable `bluetooth_devices_pipeline_size` must be set to a \
                 value greater than 0.");
         }
+    }
+
+    if !std::path::Path::new(&doc.journal.directory).is_absolute() {
+        bail!("Configuration variable `journal.directory` must be an absolute path.");
+    }
+
+    if doc.journal.max_size_bytes < JOURNAL_MIN_SIZE_BYTES {
+        bail!("Configuration variable `journal.max_size_bytes` must be set to a value of at least {}.",
+            JOURNAL_MIN_SIZE_BYTES);
     }
 
     // Telemetry.
@@ -337,6 +395,12 @@ pub fn load(path: String) -> Result<Configuration, Error> {
                 bail!("Configuration variable `telemetry.tick_ms` must be between {} and {}.",
                     TELEMETRY_MIN_TICK_MS, TELEMETRY_MAX_TICK_MS);
             }
+        }
+    }
+
+    for network in &doc.misc.internal_networks {
+        if !is_valid_cidr(network) {
+            bail!("Internal network [{}] is not a valid CIDR.", network);
         }
     }
 
@@ -434,6 +498,11 @@ pub fn load(path: String) -> Result<Configuration, Error> {
             greater than 0.");
     }
 
+    if doc.protocols.ndp.pipeline_size <= 0 {
+        bail!("Configuration variable `protocols.ndp.pipeline_size` must be set to a value \
+            greater than 0.");
+    }
+
     // ARP.
     if doc.protocols.arp.pipeline_size <= 0 {
         bail!("Configuration variable `protocols.arp.pipeline_size` must be set to a value \
@@ -463,6 +532,11 @@ pub fn load(path: String) -> Result<Configuration, Error> {
         bail!("Configuration variable `protocols.dhcpv4.pipeline_size` must be set to a value \
             greater than 0.");
     }
+
+    if doc.protocols.dhcpv6.pipeline_size <= 0 {
+        bail!("Configuration variable `protocols.dhcpv6.pipeline_size` must be set to a value \
+            greater than 0.");
+    }
     
     // NTP.
     if doc.protocols.ntp.pipeline_size <= 0 {
@@ -485,6 +559,11 @@ pub fn load(path: String) -> Result<Configuration, Error> {
     // VPN.
     if doc.protocols.vpn.pipeline_size <= 0 {
         bail!("Configuration variable `protocols.vpn.pipeline_size` must be set to a value \
+            greater than 0.");
+    }
+
+    if doc.protocols.ipv6_transition.pipeline_size <= 0 {
+        bail!("Configuration variable `protocols.ipv6_transition.pipeline_size` must be set to a value \
             greater than 0.");
     }
 
@@ -542,7 +621,14 @@ pub fn load(path: String) -> Result<Configuration, Error> {
 
     // Validate Bluetooth interfaces configuration.
     if let Some(bluetooth_interfaces) = &doc.bluetooth_interfaces {
-        for interface in bluetooth_interfaces.values() {
+        let mut selectors = Vec::new();
+        for (interface_name, interface) in bluetooth_interfaces {
+            let selector = AdapterSelector::from_interface_name(interface_name)?;
+            if selectors.contains(&selector) {
+                bail!("Bluetooth interface [{}] is configured more than once.", interface_name);
+            }
+            selectors.push(selector);
+
             if interface.discovery_period_seconds <= 0 {
                 bail!("Configuration variable `bluetooth_interfaces.*.discovery_period_seconds` \
                     must be set to a value greater than 0.");

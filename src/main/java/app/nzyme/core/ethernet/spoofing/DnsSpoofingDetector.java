@@ -1,11 +1,13 @@
 package app.nzyme.core.ethernet.spoofing;
 
 import app.nzyme.core.NzymeNode;
+import app.nzyme.core.detection.alerts.AlertOrigin;
 import app.nzyme.core.detection.alerts.DetectionType;
 import app.nzyme.core.ethernet.spoofing.db.DnsSpoofingFindingEntry;
 import app.nzyme.core.ethernet.spoofing.db.SpoofingExclusionEntry;
 import app.nzyme.plugin.Subsystem;
 import app.nzyme.core.taps.Tap;
+import app.nzyme.core.taps.intake.DetectionReplay;
 import app.nzyme.core.util.MetricNames;
 import com.codahale.metrics.Timer;
 import com.google.common.collect.Lists;
@@ -85,14 +87,34 @@ public class DnsSpoofingDetector {
         DateTime lastSeen;
     }
 
+    public void replayForTenant(UUID organizationId, UUID tenantId, DetectionReplay.Budget budget) {
+        nzyme.getTablesService().backfills().replay().replayWindows(
+                "spoofing_dns",
+                organizationId,
+                tenantId,
+                () -> DetectionReplay.stepOf(spoofing.getConfiguration(organizationId, tenantId).dnsDetectionWindowMinutes()),
+                budget,
+                moment -> runForTenant(organizationId, tenantId, moment)
+        );
+    }
+
     public void runForTenant(UUID organizationId, UUID tenantId) {
+        runForTenant(organizationId, tenantId, null);
+    }
+
+    // Null is now. False if another node was running this detection for the tenant.
+    public boolean runForTenant(UUID organizationId, UUID tenantId, @Nullable DateTime moment) {
+        DateTime now = moment == null ? DateTime.now() : moment;
+
         SpoofingConfiguration config = spoofing.getConfiguration(organizationId, tenantId);
 
-        spoofing.retentionCleanDnsFindings(organizationId, tenantId, DateTime.now().minusDays(config.dnsRetentionTimeDays()));
+        if (moment == null) {
+            spoofing.retentionCleanDnsFindings(organizationId, tenantId, DateTime.now().minusDays(config.dnsRetentionTimeDays()));
+        }
 
         if (!config.dnsDetectionEnabled()) {
             LOG.debug("DNS spoofing detection disabled for tenant [{}/{}]. Skipping.", organizationId, tenantId);
-            return;
+            return true;
         }
 
         List<UUID> taps = nzyme.getTapManager().findAllTapsOfTenant(organizationId, tenantId)
@@ -100,15 +122,15 @@ public class DnsSpoofingDetector {
 
         if (taps.isEmpty()) {
             LOG.debug("Tenant [{}/{}] has no taps. Skipping DNS spoofing detection.", organizationId, tenantId);
-            return;
+            return true;
         }
 
-        DateTime until = DateTime.now().minusSeconds(SETTLE_SECONDS);
+        DateTime until = now.minusSeconds(SETTLE_SECONDS);
         DateTime since = until.minusMinutes(config.dnsDetectionWindowMinutes());
         DateTime lookbackSince = until.minusHours(config.dnsOwnerLookbackHours());
 
         try (Timer.Context ignored = runTimer.time()) {
-            nzyme.getDatabase().useTransaction(handle -> {
+            return nzyme.getDatabase().inTransaction(handle -> {
                 // Only one node of a cluster processes a tenant at a time.
                 boolean locked = handle.createQuery("SELECT pg_try_advisory_xact_lock(hashtext(:key))")
                         .bind("key", "spoofing_dns_detection:" + organizationId + ":" + tenantId)
@@ -118,7 +140,7 @@ public class DnsSpoofingDetector {
                 if (!locked) {
                     LOG.debug("DNS spoofing detection for tenant [{}/{}] is running on another node. Skipping.",
                             organizationId, tenantId);
-                    return;
+                    return false;
                 }
 
                 List<Conflict> conflicts = readConflicts(handle, taps, config, since, until, lookbackSince);
@@ -127,6 +149,8 @@ public class DnsSpoofingDetector {
                         conflicts.size(), organizationId, tenantId);
 
                 processConflicts(handle, conflicts, config, since, until, lookbackSince, organizationId, tenantId);
+
+                return true;
             });
         }
     }
@@ -232,6 +256,11 @@ public class DnsSpoofingDetector {
 
         Map<String, DnsSpoofingFindingEntry> activeFindings = Maps.newHashMap();
         for (DnsSpoofingFindingEntry finding : spoofing.findActiveDnsFindingsOfTenant(handle, organizationId, tenantId, since)) {
+            // A finding that began after the time that is looked at belongs to a later episode.
+            if (finding.firstSeen().isAfter(until)) {
+                continue;
+            }
+
             activeFindings.put(identity(finding.serverAddress(), finding.spooferMac()), finding);
         }
 
@@ -390,9 +419,11 @@ public class DnsSpoofingDetector {
                         lastSeen == null ? conflict.lastSeen : lastSeen
                 );
 
-                if (newFinding && config.dnsAlertOnNew()) {
-                    spoofing.findDnsFindingById(handle, finding.id())
-                            .ifPresent(refreshed -> raiseNewFindingAlert(refreshed, organizationId, tenantId));
+                if (config.dnsAlertOnNew() && (newFinding || AlertOrigin.seenElsewhere(finding.tapUuids(), taps))) {
+                    List<UUID> alertedTaps = newFinding ? List.of() : finding.tapUuids();
+                    spoofing.findDnsFindingById(handle, finding.id()).ifPresent(refreshed -> raiseFindingAlert(
+                            refreshed, alertedTaps, organizationId, tenantId
+                    ));
                 }
             } catch (Exception e) {
                 LOG.error("Could not process DNS spoofing conflict [{}/{}] of tenant [{}/{}]. Skipping.",
@@ -480,7 +511,10 @@ public class DnsSpoofingDetector {
         return null;
     }
 
-    private void raiseNewFindingAlert(DnsSpoofingFindingEntry finding, UUID organizationId, UUID tenantId) {
+    private void raiseFindingAlert(DnsSpoofingFindingEntry finding,
+                                   List<UUID> alertedTaps,
+                                   UUID organizationId,
+                                   UUID tenantId) {
         Map<String, String> attributes = Maps.newHashMap();
         attributes.put("finding_uuid", finding.uuid().toString());
         attributes.put("server_address", finding.serverAddress());
@@ -498,7 +532,7 @@ public class DnsSpoofingDetector {
                 organizationId,
                 tenantId,
                 null,
-                null,
+                AlertOrigin.taps(finding.tapUuids()).excludingLocationsOf(alertedTaps),
                 DetectionType.SPOOFING_DNS_NEW,
                 Subsystem.ETHERNET,
                 "DNS spoofing of resolver [" + finding.serverAddress() + "] by [" + finding.spooferMac() + "] " +

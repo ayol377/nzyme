@@ -1,12 +1,13 @@
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::thread::sleep;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use anyhow::{bail, Error};
 use chrono::{DateTime, Utc};
 use crossbeam_channel::{bounded, tick, Receiver, Sender};
 use log::{debug, error, info};
 use pcap::{Capture, Error as PcapErr, Linktype};
+use crate::helpers::capture_stats::CaptureDropCounters;
 use crate::helpers::network::{dot11_channel_to_frequency, Nl80211Band};
 use crate::messagebus::bus::Bus;
 use crate::metrics::Metrics;
@@ -54,17 +55,188 @@ impl Dot11EngagementCapture {
             cmd_rx
         }
     }
+
+    fn capture(&self) {
+        if let Err(e) = prepare_device(&self.parent_interface.name) {
+            error!("Could not prepare device [{}]: {}", self.parent_interface.name, e);
+            return;
+        }
+
+        // Without a snapshot length, every frame takes 262,144 bytes of the capture buffer.
+        let device = match Capture::from_device(self.parent_interface.name.as_ref()) {
+            Ok(device) => device.promisc(true).immediate_mode(true).snaplen(65_535),
+            Err(e) => {
+                error!("Could not get PCAP device handle on [{}]: {}", self.parent_interface.name, e);
+                return;
+            }
+        };
+
+        let mut handle = match device.open() {
+            Ok(h) => h,
+            Err(e) => {
+                error!("Could not get PCAP capture handle on [{}]: {}",
+                self.parent_interface.name, e);
+                return;
+            }
+        };
+
+        if let Err(e) = handle.set_datalink(Linktype::IEEE802_11_RADIOTAP) {
+            error!("Could not set datalink type on [{}]: {}", self.parent_interface.name, e);
+            return;
+        }
+
+        handle = match handle.setnonblock() {
+            Ok(handle) => handle,
+            Err(e) => {
+                error!("Could not set PCAP capture handle to non-blocking on [{}]: {}",
+                    self.parent_interface.name, e);
+                return;
+            }
+        };
+
+        let filter = self.current_target().map_or("less 0".to_string(), |target| target_filter(&target));
+        if let Err(e) = handle.filter(&filter, true) {
+            error!("Could not set filter on [{}]: {}", self.parent_interface.name, e);
+            return;
+        }
+
+        let mut drops = CaptureDropCounters::of_new_handle(&self.metrics, &self.parent_interface.name);
+
+        let t = tick(Duration::from_millis(100));
+
+        'run: loop {
+            crossbeam_channel::select! {
+                recv(self.cmd_rx) -> msg => match msg {
+                    Ok(Cmd::SetFilter(filter)) => {
+                        match handle.filter(&filter, true) {
+                            Ok(_) => debug!("Updated filter on [{}] to: {}",
+                                self.parent_interface.name, filter),
+                            Err(e) => error!("Failed to set filter on [{}]: {}",
+                                self.parent_interface.name, e),
+                        }
+                    }
+
+                    Err(_) => {
+                        EngagementControl::engagement_log(
+                            self.metrics.clone(),
+                            format!("Stopping capture on [{}]", self.parent_interface.name)
+                        );
+                        break 'run;
+                    }
+                },
+
+                recv(t) -> _ => {
+                    drops.poll(&mut handle, &self.parent_interface.name);
+
+                    // Drain all frames.
+                    loop {
+                        let frame = match handle.next_packet() {
+                            Ok(packet) => packet,
+                            Err(PcapErr::NoMorePackets) | Err(PcapErr::TimeoutExpired) => break,
+                            Err(e) => {
+                                error!("Engagement capture on [{}] failed: {}", self.parent_interface.name, e);
+                                return;
+                            }
+                        };
+
+                        match self.last_tracked_frame_timestamp.lock() {
+                            Ok(mut timestamp) => {
+                                if timestamp.is_none() {
+                                    EngagementControl::engagement_log(
+                                        self.metrics.clone(),
+                                        format!("Initial lock on engagement capture [{}].",
+                                            self.parent_interface.name)
+                                    );
+                                }
+
+                                // Set new timestamp.
+                                *timestamp = Some(Utc::now());
+                            },
+                            Err(e) => error!("Could not acquire engagement capture \
+                                timestamp: {}", e)
+                        }
+
+                        let length = frame.data.len();
+
+                        match self.metrics.lock() {
+                            Ok(mut metrics) => {
+                                metrics.increment_processed_bytes_total(length as u32);
+                                metrics.update_capture(
+                                    &self.parent_interface.name,
+                                    true,
+                                    Some(drops.dropped),
+                                    Some(drops.if_dropped),
+                                    true
+                                );
+                            },
+                            Err(e) => error!("Could not acquire metrics mutex: {}", e)
+                        }
+
+                        if length < 4 {
+                            debug!("Packet too small. Wouldn't even fit radiotap length \
+                                information. Skipping.");
+                            continue;
+                        }
+
+                        let data = Dot11RawFrame {
+                            capture_source: Engagement,
+                            interface_name: self.parent_interface.name.clone(),
+                            data: frame.data.to_vec(),
+                            captured_at: Instant::now()
+                        };
+
+                        // Figure out what frequency this came from.
+                        match self.last_contact_frequency.lock() {
+                            Ok(mut frequency) => {
+                                // Parse data to get radiotap header and frequency.
+                                let packet_freq = match dot11_header_parser
+                                    ::parse(&Arc::new(data.clone())) {
+
+                                    Ok((header, _)) => {
+                                        match header.header.frequency {
+                                            Some(frequency) => frequency,
+                                            None => {
+                                                debug!("802.11 header is missing frequency.");
+                                                continue;
+                                            }
+                                        }
+                                    },
+                                    Err(e) => {
+                                        debug!("Could not parse 802.11 header: {}", e);
+                                        continue;
+                                    }
+                                };
+
+                                // Set new timestamp.
+                                *frequency = Some(packet_freq);
+                            },
+                            Err(e) => error!("Could not acquire engagement capture \
+                                timestamp: {}", e)
+                        }
+
+                        // Write to Dot11 broker pipeline.
+                        if self.current_status() == Engaging {
+                            match self.bus.dot11_broker.sender.lock() {
+                                Ok(mut sender) => { sender.send_packet(Arc::new(data), length as u32) },
+                                Err(e) => error!("Could not acquire 802.11 handler broker mutex: {}", e)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn target_filter(target: &UavEngagementRequest) -> String {
+    format!("(wlan type mgt subtype beacon or wlan type mgt subtype probe-resp) and (wlan addr2 {})",
+        target.mac_address)
 }
 
 impl EngagementCapture for Dot11EngagementCapture {
 
     fn run(&self) {
         info!("Starting WiFi engagement capture on [{}]", self.parent_interface.name);
-
-        if let Err(e) = prepare_device(&self.parent_interface.name) {
-            error!("Could not prepare device [{}]: {}", self.parent_interface.name, e);
-            return;
-        }
 
         // Start seeker.
         let parent_interface = self.parent_interface.clone();
@@ -121,168 +293,15 @@ impl EngagementCapture for Dot11EngagementCapture {
             }
         });
 
-        let device = Capture::from_device(self.parent_interface.name.as_ref())
-            .unwrap()
-            .promisc(true)
-            .immediate_mode(true);
+        loop {
+            self.capture();
 
-        let mut handle = match device.open() {
-            Ok(h) => h,
-            Err(e) => {
-                error!("Could not get PCAP capture handle on [{}]: {}",
-                self.parent_interface.name, e);
-                return;
+            error!("WiFi engagement capture [{}] disconnected. Retrying in 5 seconds.", self.parent_interface.name);
+            match self.metrics.lock() {
+                Ok(mut metrics) => metrics.mark_capture_as_failed(&self.parent_interface.name),
+                Err(e) => error!("Could not acquire mutex of metrics: {}", e)
             }
-        };
-
-        if let Err(e) = handle.set_datalink(Linktype::IEEE802_11_RADIOTAP) {
-            error!("Could not set datalink type on [{}]: {}", self.parent_interface.name, e);
-            return;
-        }
-
-        handle = handle.setnonblock()
-            .map_err(|e| {
-                error!("Could not set PCAP capture handle to non-blocking on [{}]: {}",
-                self.parent_interface.name, e);
-                e
-            })
-            .ok()
-            .unwrap();
-
-        if let Err(e) = handle.filter("less 0", true) {
-            error!("Could not set filter on [{}]: {}", self.parent_interface.name, e);
-            return;
-        }
-
-        let stats = handle.stats();
-
-        let t = tick(Duration::from_millis(100));
-
-        'run: loop {
-            crossbeam_channel::select! {
-                recv(self.cmd_rx) -> msg => match msg {
-                    Ok(Cmd::SetFilter(filter)) => {
-                        match handle.filter(&filter, true) {
-                            Ok(_) => debug!("Updated filter on [{}] to: {}",
-                                self.parent_interface.name, filter),
-                            Err(e) => error!("Failed to set filter on [{}]: {}",
-                                self.parent_interface.name, e),
-                        }
-                    }
-
-                    Err(_) => {
-                        EngagementControl::engagement_log(
-                            self.metrics.clone(),
-                            format!("Stopping capture on [{}]", self.parent_interface.name)
-                        );
-                        break 'run;
-                    }
-                },
-
-                recv(t) -> _ => {
-                    // Drain all frames.
-                    loop {
-                        let frame = match handle.next_packet() {
-                            Ok(packet) => packet,
-                            Err(PcapErr::NoMorePackets) | Err(PcapErr::TimeoutExpired) => break,
-                            Err(e) => {
-                                error!("Engagement capture exception: {}", e);
-                                continue;
-                            }
-                        };
-
-                        match self.last_tracked_frame_timestamp.lock() {
-                            Ok(mut timestamp) => {
-                                if timestamp.is_none() {
-                                    EngagementControl::engagement_log(
-                                        self.metrics.clone(),
-                                        format!("Initial lock on engagement capture [{}].",
-                                            self.parent_interface.name)
-                                    );
-                                }
-
-                                // Set new timestamp.
-                                *timestamp = Some(Utc::now());
-                            },
-                            Err(e) => error!("Could not acquire engagement capture \
-                                timestamp: {}", e)
-                        }
-
-                        let length = frame.data.len();
-
-                        match self.metrics.lock() {
-                            Ok(mut metrics) => {
-                                match stats {
-                                    Ok(stats) => {
-                                        metrics.increment_processed_bytes_total(length as u32);
-                                        metrics.update_capture(
-                                            &self.parent_interface.name,
-                                            true,
-                                            stats.dropped,
-                                            stats.if_dropped,
-                                            true
-                                        );
-                                    },
-                                    Err(ref e) => { // TOOD add error
-                                        error!("Could not fetch handle stats for capture \
-                                            [{}] metrics update: {}", self.parent_interface.name, e);
-                                    }
-                                }
-                            },
-                            Err(e) => error!("Could not acquire metrics mutex: {}", e)
-                        }
-
-                        if length < 4 {
-                            debug!("Packet too small. Wouldn't even fit radiotap length \
-                                information. Skipping.");
-                            continue;
-                        }
-
-                        let data = Dot11RawFrame {
-                            capture_source: Engagement,
-                            interface_name: self.parent_interface.name.clone(),
-                            data: frame.data.to_vec()
-                        };
-
-                        // Figure out what frequency this came from.
-                        match self.last_contact_frequency.lock() {
-                            Ok(mut frequency) => {
-                                // Parse data to get radiotap header and frequency.
-                                let packet_freq = match dot11_header_parser
-                                    ::parse(&Arc::new(data.clone())) {
-
-                                    Ok((header, _)) => {
-                                        match header.header.frequency {
-                                            Some(frequency) => frequency,
-                                            None => {
-                                                debug!("802.11 header is missing frequency.");
-                                                continue;
-                                            }
-                                        }
-                                    },
-                                    Err(e) => {
-                                        debug!("Could not parse 802.11 header: {}", e);
-                                        continue;
-                                    }
-                                };
-
-                                // Set new timestamp.
-                                *frequency = Some(packet_freq);
-                            },
-                            Err(e) => error!("Could not acquire engagement capture \
-                                timestamp: {}", e)
-                        }
-
-                        // Write to Dot11 broker pipeline.
-                        if self.current_status() == Engaging {
-                            match self.bus.dot11_broker.sender.lock() {
-                                Ok(mut sender) => { sender.send_packet(Arc::new(data), length as u32) },
-                                Err(e) => error!("Could not acquire 802.11 handler broker mutex: {}", e)
-                            }
-                        }
-                    }
-                }
-            }
+            sleep(Duration::from_secs(5));
         }
     }
 
@@ -317,8 +336,7 @@ impl EngagementCapture for Dot11EngagementCapture {
             target.initial_frequency,
             target.initial_channel_width);
 
-        let filter = format!("(wlan type mgt subtype beacon or wlan type mgt subtype probe-resp) \
-            and (wlan addr2 {})", target.mac_address);
+        let filter = target_filter(target);
 
         debug!("Setting new engagement capture [{}] filter: {}",
             self.parent_interface.name, filter);

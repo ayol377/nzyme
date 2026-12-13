@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -35,6 +35,8 @@ import app.nzyme.core.events.EventEngineImpl;
 import app.nzyme.core.integrations.geoip.GeoIpService;
 import app.nzyme.core.monitoring.health.HealthMonitor;
 import app.nzyme.core.database.maintenance.DatabaseMaintenance;
+import app.nzyme.core.floorplans.FloorPlans;
+import app.nzyme.core.search.SearchService;
 import app.nzyme.core.monitors.Monitors;
 import app.nzyme.core.ouis.OuiService;
 import app.nzyme.core.quota.QuotaService;
@@ -124,7 +126,7 @@ public class MockNzyme implements NzymeNode {
             String configFile = "nzyme-test-complete-valid.conf.test";
             if (System.getProperty("os.name").startsWith("Windows")) {
                 configFile = "nzyme-test-complete-valid-windows.conf.test";
-                System.out.println("loading Windows nzyme configuration file");
+                System.out.println("loading Windows Nzyme configuration file");
             }
 
             this.configuration = new NodeConfigurationLoader(loadFromResourceFile(configFile), false).get();
@@ -409,6 +411,16 @@ public class MockNzyme implements NzymeNode {
     @Override
     public Monitors getMonitors() {
         return null;
+    }
+
+    @Override
+    public FloorPlans getFloorPlans() {
+        return new FloorPlans(this);
+    }
+
+    @Override
+    public SearchService getSearch() {
+        return new SearchService(this);
     }
 
     @Override

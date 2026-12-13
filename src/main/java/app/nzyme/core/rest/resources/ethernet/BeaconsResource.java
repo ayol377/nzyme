@@ -63,7 +63,6 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.*;
 
-import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/ethernet/beacons")
 @Produces(MediaType.APPLICATION_JSON)
@@ -109,7 +108,7 @@ public class BeaconsResource extends TapDataHandlingResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
 
         Beacons.OrderColumn orderColumn = Beacons.OrderColumn.LAST_SEEN;
@@ -157,7 +156,7 @@ public class BeaconsResource extends TapDataHandlingResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
 
@@ -430,7 +429,7 @@ public class BeaconsResource extends TapDataHandlingResource {
 
         final int limit = 10000;
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Beacons beacons = nzyme.getEthernet().beacons();
 
@@ -494,7 +493,7 @@ public class BeaconsResource extends TapDataHandlingResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Beacons beacons = nzyme.getEthernet().beacons();
 
@@ -523,6 +522,7 @@ public class BeaconsResource extends TapDataHandlingResource {
             tapNames.put(tap.uuid(), tap.name());
         }
 
+        ReconAddressResponses macs = new ReconAddressResponses(nzyme);
         Map<Long, L4AddressResponse> sourceAddresses = Maps.newHashMap();
 
         long total = beacons.countCheckins(beacon.get().id(), sourceId, filters, timeRange);
@@ -544,7 +544,7 @@ public class BeaconsResource extends TapDataHandlingResource {
                     source.sourceMac(),
                     checkin.destinationAddress(),
                     checkin.destinationMac(),
-                    macResponse(checkin.destinationMac(), organizationId, tenantId),
+                    macs.macResponse(checkin.destinationMac(), checkin.destinationAddress(), organizationId, tenantId),
                     sourceAddress,
                     addressResponse(checkin.destinationAddress(), beacon.get().destinationPort(), checkin.destinationMac(),
                             beacon.get().type(), organizationId, tenantId),
@@ -778,7 +778,7 @@ public class BeaconsResource extends TapDataHandlingResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
         TimeRange timeRange = timeRangeParameter == null || timeRangeParameter.isEmpty()
                 ? TimeRangeFactory.allTime() : parseTimeRangeQueryParameter(timeRangeParameter);
 
@@ -1033,8 +1033,12 @@ public class BeaconsResource extends TapDataHandlingResource {
         String oui = null;
         UUID assetUuid = null;
         String assetName = null;
+        L4AddressResponse address = addressResponse(source.sourceAddress(), null, source.sourceMac(), null,
+                organizationId, tenantId);
         if (source.sourceMac() != null) {
             oui = nzyme.getOuiService().lookup(source.sourceMac()).orElse(null);
+        }
+        if (source.sourceMac() != null && !RestHelpers.macWithoutAsset(address)) {
             assetUuid = nzyme.getAssetsManager().findAssetByMac(source.sourceMac(), organizationId, tenantId)
                     .map(AssetEntry::uuid).orElse(null);
             assetName = nzyme.getContextService().findMacAddressContext(source.sourceMac(), organizationId, tenantId)
@@ -1044,7 +1048,7 @@ public class BeaconsResource extends TapDataHandlingResource {
         return BeaconSourceResponse.create(
                 source.uuid(),
                 source.sourceAddress(),
-                addressResponse(source.sourceAddress(), null, source.sourceMac(), null, organizationId, tenantId),
+                address,
                 source.sourceMac(),
                 oui,
                 assetUuid,
@@ -1111,7 +1115,9 @@ public class BeaconsResource extends TapDataHandlingResource {
         }
 
         L4AddressAttributes attributes = L4AddressAttributes.create(
-                inet.isSiteLocalAddress(), inet.isLoopbackAddress(), inet.isMulticastAddress()
+                nzyme.getEthernet().internalAddresses().of(organizationId, tenantId).isSiteLocal(inet),
+                inet.isLoopbackAddress(),
+                inet.isMulticastAddress()
         );
 
         L4Type l4Type = BeaconType.UDP.name().equals(beaconType) || BeaconType.DNS.name().equals(beaconType)

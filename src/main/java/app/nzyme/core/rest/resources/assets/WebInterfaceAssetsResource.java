@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -28,7 +28,7 @@ import app.nzyme.core.rest.web.IndexHtmlGenerator;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.*;
 
-import javax.activation.MimetypesFileTypeMap;
+import jakarta.activation.MimetypesFileTypeMap;
 import javax.annotation.Nonnull;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;

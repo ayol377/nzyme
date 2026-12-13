@@ -31,23 +31,29 @@ use configuration::Configuration;
 use state::tables::tables::Tables;
 use link::leaderlink::Leaderlink;
 use log::{error, info, warn};
+use nix::sys::signal::{SigSet, Signal};
 use toml::map::Map;
 use messagebus::bus::Bus;
 use wired::ethernet;
 use crate::context::context_engine::ContextEngine;
+use wireless::dot11::assigned_frequencies::{rejected_frames_gauge_name, AssignedFrequencies};
+use wireless::dot11::channel_change_guard::{self, ChannelChangeGuard};
 use wireless::dot11::channel_hopper::ChannelHopper;
 use wireless::dot11::dot11_broker::Dot11Broker;
 use wired::ethernet::ethernet_broker::EthernetBroker;
 use wireless::{bluetooth, dot11};
 use crate::android::debug::android_debug::AndroidDebugListener;
 use crate::helpers::network::Channel;
-use crate::link::payloads::ConfigurationReport;
+use crate::link::payloads::{ConfigurationReport, PrintedConfiguration};
+use crate::link::report_queue::ReportQueue;
 use crate::log_buffer::LogBuffer;
 use crate::log_monitor::LogMonitor;
 use crate::peripherals::limina::limina::Limina;
 use crate::processor_controller::ProcessorController;
 use crate::state::state::State;
 use crate::telemetry::{EventLog, TelemetryServer};
+use crate::protocols::tools::checksum;
+use crate::wired::offloads::OffloadMonitor;
 use crate::wired::portalintegrity;
 use crate::wireless::dot11::engagement::engagement_control::EngagementControl;
 use crate::wireless::dot11::sona;
@@ -144,7 +150,7 @@ fn main() {
     let log_buffer = Arc::new(LogBuffer::new());
     logging::initialize(&log_level, &log_monitor, &log_buffer);
 
-    info!("Starting nzyme tap version [{}].", env!("CARGO_PKG_VERSION"));
+    info!("Starting Nzyme tap version [{}].", env!("CARGO_PKG_VERSION"));
 
     // Load configuration.
     let configuration_file_path = args.configuration_file.unwrap(); // can unwrap here due to clap requirement
@@ -174,13 +180,30 @@ fn main() {
     if args.print_configuration {
         info!("Printing configuration.");
 
-        let configuration_report = ConfigurationReport::try_from(configuration).unwrap();
-        serde_json::to_writer_pretty(std::io::stdout(), &configuration_report).unwrap();
+        let printed = PrintedConfiguration {
+            portal_integrity_checks: configuration.portal_integrity_checks.clone().unwrap_or_default()
+                .into_iter()
+                .collect(),
+            configuration: ConfigurationReport::try_from(configuration).unwrap()
+        };
+        serde_json::to_writer_pretty(std::io::stdout(), &printed).unwrap();
 
         exit(exit_code::EX_OK);
     }
 
+    // Blocked before any thread exists, so that the thread started below is the only one to receive them.
+    let mut stop_signals = SigSet::empty();
+    stop_signals.add(Signal::SIGTERM);
+    stop_signals.add(Signal::SIGINT);
+    if let Err(e) = stop_signals.thread_block() {
+        error!("Could not take over stop signals. Undelivered reports will not be journaled when the tap stops. {}", e);
+    }
+
     wired::interfaces::print_devices();
+
+    protocols::tools::ip_tools::set_cgnat_is_internal(configuration.misc.cgnat_is_internal.unwrap_or(false));
+    protocols::tools::ip_tools::set_internal_networks(&configuration.misc.internal_networks);
+    protocols::tools::checksum::set_accept_offloaded(configuration.misc.accept_offloaded_checksums);
 
     // Install panic logger.
     logging::install_panic_logger(configuration.misc.panic_log_file_path.clone()
@@ -206,10 +229,31 @@ fn main() {
     ) {
         Ok(leaderlink) => Arc::new(Mutex::new(leaderlink)),
         Err(e) => {
-            error!("Fatal error: Could not set up conection to nzyme leader. {}", e);
+            error!("Fatal error: Could not set up conection to Nzyme leader. {}", e);
             exit(exit_code::EX_CONFIG);
         }
     };
+
+    let reports = match ReportQueue::new(&configuration, metrics.clone(), telemetry_events.clone()) {
+        Ok(reports) => reports,
+        Err(e) => {
+            error!("Fatal error: Could not set up report delivery to Nzyme leader. {}", e);
+            exit(exit_code::EX_CONFIG);
+        }
+    };
+    reports.spawn();
+
+    let stopping_reports = reports.clone();
+    thread::spawn(move || {
+        match stop_signals.wait() {
+            Ok(signal) => {
+                info!("Received {}. Stopping.", signal);
+                stopping_reports.flush();
+                exit(exit_code::EX_OK);
+            },
+            Err(e) => error!("Could not wait for stop signals: {}", e)
+        }
+    });
 
     // Launch limina if enabled.
     if configuration.general.limina == Some(true) {
@@ -227,7 +271,7 @@ fn main() {
 
     let tables = Arc::new(Tables::new(
         metrics.clone(),
-        leaderlink.clone(),
+        reports.clone(),
         ethernet_bus.clone(),
         engagement_control,
         &configuration,
@@ -289,17 +333,30 @@ fn main() {
     
     // WiFi handler.
     let wifi_handlerbus = dot11_bus.clone();
+    let assigned_wifi_frequencies = Arc::new(AssignedFrequencies::new());
+    let wifi_channel_change_guard = Arc::new(ChannelChangeGuard::new());
+    let broker_assigned_wifi_frequencies = assigned_wifi_frequencies.clone();
+    let broker_metrics = metrics.clone();
     thread::spawn(move || {
-        Dot11Broker::new(wifi_handlerbus, configuration.performance.wifi_brokers as usize).run();
+        Dot11Broker::new(
+            wifi_handlerbus,
+            configuration.performance.wifi_brokers as usize,
+            broker_assigned_wifi_frequencies,
+            broker_metrics
+        ).run();
     });
 
+    let capture_buffer_size = configuration.performance.capture_buffer_size;
+
     // Ethernet Capture.
+    let mut ethernet_capture_interfaces: Vec<String> = Vec::new();
     if let Some(ethernet_interfaces) = &configuration.ethernet_interfaces {
         for (interface_name, interface_config) in ethernet_interfaces {
             if !interface_config.active {
                 info!("Skipping disabled Ethernet interface [{}].", interface_name);
                 continue;
             }
+            ethernet_capture_interfaces.push(interface_name.clone());
             let capture_metrics = metrics.clone();
             let capture_bus = ethernet_bus.clone();
             let interface_name = interface_name.clone();
@@ -308,7 +365,8 @@ fn main() {
                 let mut ethernet_capture = ethernet::capture::Capture {
                     metrics: capture_metrics.clone(),
                     bus: capture_bus,
-                    capture_vlan_tagged: capture_vlan_tagged
+                    capture_vlan_tagged: capture_vlan_tagged,
+                    buffer_size: capture_buffer_size
                 };
 
                 match capture_metrics.lock() {
@@ -344,7 +402,8 @@ fn main() {
             thread::spawn(move || {
                 let mut rawip_capture = wired::rawip::capture::Capture {
                     metrics: capture_metrics.clone(),
-                    bus: capture_bus
+                    bus: capture_bus,
+                    buffer_size: capture_buffer_size
                 };
 
                 match capture_metrics.lock() {
@@ -450,10 +509,13 @@ fn main() {
                 });
             } else {
                 // Classic netlink/libpcap capture.
+                let capture_channel_change_guard = wifi_channel_change_guard.clone();
                 thread::spawn(move || {
                     let mut dot11_capture = dot11::capture::Capture {
                         metrics: capture_metrics.clone(),
-                        bus: capture_bus.clone()
+                        bus: capture_bus.clone(),
+                        channel_change_guard: capture_channel_change_guard,
+                        buffer_size: capture_buffer_size
                     };
 
                     match capture_metrics.lock() {
@@ -479,7 +541,8 @@ fn main() {
     let covered_wifi_spectrum;
     let wifi_device_cycle_times;
     if let Some(wifi_interfaces) = configuration.clone().wifi_interfaces {
-        let hopper = match ChannelHopper::new(wifi_interfaces, sona_command_router_sender, telemetry_events.clone()) {
+        let hopper = match ChannelHopper::new(wifi_interfaces, sona_command_router_sender, telemetry_events.clone(),
+                                              wifi_channel_change_guard.clone(), metrics.clone()) {
             Ok(ch) => ch,
             Err(e) => {
                 error!("Could not initialize ChannelHopper: {}", e);
@@ -488,6 +551,17 @@ fn main() {
         };
         covered_wifi_spectrum = Some(hopper.get_device_assignments());
         wifi_device_cycle_times = Some(hopper.get_device_cycle_times());
+
+        assigned_wifi_frequencies.assign(&hopper.get_device_assignments());
+        match metrics.lock() {
+            Ok(mut metrics) => {
+                for interface_name in assigned_wifi_frequencies.interface_names() {
+                    metrics.set_gauge(&rejected_frames_gauge_name(&interface_name), 0);
+                    metrics.set_gauge(&channel_change_guard::rejected_frames_gauge_name(&interface_name), 0);
+                }
+            },
+            Err(e) => error!("Could not acquire mutex of metrics: {}", e)
+        }
         hopper.spawn_loop();
     } else {
         covered_wifi_spectrum = None;
@@ -541,7 +615,7 @@ fn main() {
 
             let name = name.clone();
             let portalmetrics = metrics.clone();
-            let portallink = leaderlink.clone();
+            let portallink = reports.clone();
             let portalconfig = config.clone();
             let portalname = name.clone();
             thread::spawn(move || {
@@ -592,6 +666,7 @@ fn main() {
     let runner_metrics = metrics.clone();
     thread::spawn(move || { // TODO capsule into struct
         let mut previous_permission_issues: usize = 0;
+        let mut offload_monitor = OffloadMonitor::new();
 
         loop {
             // Takes a second. Sampled before taking the lock so table reports don't wait on it.
@@ -611,6 +686,16 @@ fn main() {
             match runner_metrics.lock() {
                 Ok(mut metrics) => metrics.set_gauge(file_permissions::GAUGE_NAME, permission_issues.len() as i128),
                 Err(e) => error!("Could not acquire metrics mutex to report file permission state: {}", e)
+            }
+
+            let offloads = offload_monitor.check(&ethernet_capture_interfaces, checksum::counters().offloaded);
+            match runner_metrics.lock() {
+                Ok(mut metrics) => {
+                    for (interface, offloads) in offloads {
+                        metrics.set_capture_offloads(&interface, offloads);
+                    }
+                },
+                Err(e) => error!("Could not acquire metrics mutex to report offloads: {}", e)
             }
 
             match leaderlink_runner.lock() {

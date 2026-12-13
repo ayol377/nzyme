@@ -63,6 +63,10 @@ public class SyslogAction implements Action {
         payload.put("event_type_subsystem", event.detectionType().getSubsystem().name());
         payload.put("event_type_human_readable", event.detectionType().getTitle());
         payload.put("alert_id", event.alertId().toString());
+        payload.put("location_name", event.locationName());
+        if (event.locationId() != null) {
+            payload.put("location_id", event.locationId().toString());
+        }
 
         // The alert's own attributes — BSSID, channel, tap and so on. Prefixed
         // so they cannot collide with the event metadata above, and so a

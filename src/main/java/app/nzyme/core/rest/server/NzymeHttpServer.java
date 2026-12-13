@@ -1,8 +1,13 @@
 package app.nzyme.core.rest.server;
 
+import app.nzyme.core.rest.NodeHeaderAddOn;
+import app.nzyme.core.rest.NodeHeaderFilter;
+import app.nzyme.core.rest.StoredTextModule;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.crypto.tls.KeyStoreBootstrapResult;
 import app.nzyme.core.crypto.tls.TLSKeyAndCertificate;
+import app.nzyme.core.crypto.tls.TLSUtils;
+import app.nzyme.core.security.NodeFilePermissions;
 import app.nzyme.core.rest.CORSFilter;
 import app.nzyme.core.rest.NzymeExceptionMapper;
 import app.nzyme.core.rest.NzymeLeaderInjectionBinder;
@@ -12,6 +17,7 @@ import app.nzyme.core.rest.parameters.types.InetAddressParamConverterProvider;
 import app.nzyme.core.rest.resources.*;
 import app.nzyme.core.rest.resources.alerts.AlertsResource;
 import app.nzyme.core.rest.resources.briefing.BriefingResource;
+import app.nzyme.core.rest.resources.search.SearchResource;
 import app.nzyme.core.rest.resources.assets.WebInterfaceAssetsResource;
 import app.nzyme.core.rest.resources.bluetooth.BluetoothDevicesResource;
 import app.nzyme.core.rest.resources.context.AssetContextResource;
@@ -65,10 +71,19 @@ import tools.jackson.jakarta.rs.json.JacksonJsonProvider;
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 public class NzymeHttpServer {
+
+    public static final int DEFAULT_MAX_POST_SIZE = 52428800;
+
+    private static final int SMALLEST_MAX_POST_SIZE = 5242880;
+
+    public static int maxPostSize(NzymeNode nzyme) {
+        return Math.max(SMALLEST_MAX_POST_SIZE, nzyme.getConfiguration().httpMaxPostSize().orElse(DEFAULT_MAX_POST_SIZE));
+    }
 
     private static final Logger LOG = LogManager.getLogger(NzymeHttpServer.class);
 
@@ -89,15 +104,28 @@ public class NzymeHttpServer {
                 LOG.info("Received request to check for a potential restart of HTTP server. Current certificate: [{}]",
                         getCertificateInUse().signature());
                 try {
+                    Optional<TLSKeyAndCertificate> onDisk = nzyme.getCrypto().loadTLSCertificateFromDisk();
+                    if (onDisk.isPresent() && !onDisk.get().signature().equals(getCertificateInUse().signature())) {
+                        Optional<String> refusal = TLSUtils.findReloadRefusal(
+                                onDisk.get(), new NodeFilePermissions(nzyme.getConfiguration())
+                        );
+
+                        if (refusal.isPresent()) {
+                            LOG.warn("Not loading the TLS certificate on disk [{}]. Keeping the certificate in use. {}",
+                                    onDisk.get().signature(), refusal.get());
+                            return MessageProcessingResult.SUCCESS;
+                        }
+                    }
+
                     /*
                      * Run the whole cert bootstrap and compare against cert currently in use to determine if there is
-                     * a new cert. If there is a new cert, restart the server, which will load that cert.
+                     * a new cert. If there is a new cert, restart the server with that cert.
                      */
-                    KeyStoreBootstrapResult keyStore = nzyme.getCrypto().bootstrapTLSKeyStore();
+                    KeyStoreBootstrapResult keyStore = nzyme.getCrypto().bootstrapTLSKeyStore(onDisk);
                     LOG.info("TLS bootstrap certificate decision: [{}]", keyStore.loadedCertificate().signature());
                     if (!keyStore.loadedCertificate().signature().equals(getCertificateInUse().signature())) {
                         LOG.info("Restarting HTTP server to load new TLS certificate.");
-                        reloadHttpServer(0, TimeUnit.SECONDS);
+                        reloadHttpServer(0, TimeUnit.SECONDS, keyStore);
                     } else {
                         LOG.info("No restart of HTTP server required: Certificate did not change.");
                     }
@@ -117,9 +145,14 @@ public class NzymeHttpServer {
     }
 
     public void initialize() {
+        initialize(nzyme.getCrypto().bootstrapTLSKeyStore());
+    }
+
+    private void initialize(KeyStoreBootstrapResult keyStore) {
         JsonMapper om = JsonMapper.builder()
                 .addModule(new JodaModule())
                 .addModule(new JavaTimeModule())
+                .addModule(new StoredTextModule())
                 .disable(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES)
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .build();
@@ -128,9 +161,11 @@ public class NzymeHttpServer {
         resourceConfig.property("jersey.config.server.wadl.disableWadl", "true");
         resourceConfig.register(new PreMFAAuthenticationFilter(nzyme));
         resourceConfig.register(new RESTAuthenticationFilter(nzyme));
+        resourceConfig.register(new AssetTagFilterGuard(nzyme));
         resourceConfig.register(new TapAuthenticationFilter(nzyme));
         resourceConfig.register(new PrometheusBasicAuthFilter(nzyme));
         resourceConfig.register(new CORSFilter());
+        resourceConfig.register(new NodeHeaderFilter());
         resourceConfig.register(new NzymeLeaderInjectionBinder(nzyme));
         resourceConfig.register(new JacksonJsonProvider(om));
         resourceConfig.register(new NzymeExceptionMapper());
@@ -172,18 +207,23 @@ public class NzymeHttpServer {
         resourceConfig.register(Dot11MonitoredNetworksResource.class);
         resourceConfig.register(AlertsResource.class);
         resourceConfig.register(BriefingResource.class);
+        resourceConfig.register(SearchResource.class);
         resourceConfig.register(BanditsResource.class);
         resourceConfig.register(Dot11DiscoResource.class);
+        resourceConfig.register(Dot11ChannelSwitchesResource.class);
+        resourceConfig.register(Dot11DiscoAnomaliesResource.class);
         resourceConfig.register(AssetContextResource.class);
         resourceConfig.register(Dot11LocationsResource.class);
         resourceConfig.register(SocksResource.class);
         resourceConfig.register(VpnResource.class);
+        resourceConfig.register(Ipv6TransitionResource.class);
         resourceConfig.register(SSHResource.class);
         resourceConfig.register(TLSResource.class);
         resourceConfig.register(ConnectResource.class);
         resourceConfig.register(BluetoothDevicesResource.class);
         resourceConfig.register(Dot11MonitoredProbeRequestResource.class);
         resourceConfig.register(Dot11MonitoredSSIDsResource.class);
+        resourceConfig.register(Dot11HiddenAccessPointsResource.class);
         resourceConfig.register(UavResource.class);
         resourceConfig.register(DHCPResource.class);
         resourceConfig.register(DHCPFingerprintExclusionsResource.class);
@@ -203,10 +243,13 @@ public class NzymeHttpServer {
         resourceConfig.register(SpoofingExclusionsResource.class);
         resourceConfig.register(DnsTunnelsResource.class);
         resourceConfig.register(DnsTunnelExclusionsResource.class);
+        resourceConfig.register(SegmentationResource.class);
+        resourceConfig.register(AssetTagsResource.class);
         resourceConfig.register(IcmpResource.class);
         resourceConfig.register(L4Resource.class);
         resourceConfig.register(TopologyResource.class);
         resourceConfig.register(ArpResource.class);
+        resourceConfig.register(NdpResource.class);
         resourceConfig.register(TimeResource.class);
         resourceConfig.register(MonitorsResource.class);
         resourceConfig.register(TimelinesResource.class);
@@ -235,7 +278,6 @@ public class NzymeHttpServer {
         resourceConfig.register(WebInterfaceAssetsResource.class);
 
         try {
-            KeyStoreBootstrapResult keyStore = nzyme.getCrypto().bootstrapTLSKeyStore();
             final SSLContextConfigurator sslContextConfigurator = new SSLContextConfigurator();
             sslContextConfigurator.setKeyStorePass("".toCharArray());
             sslContextConfigurator.setKeyStoreBytes(keyStore.keystoreBytes());
@@ -263,11 +305,10 @@ public class NzymeHttpServer {
         compressionConfig.setCompressionMinSize(1);
         compressionConfig.setCompressibleMimeTypes();
 
+        server.getListener("grizzly").registerAddOn(new NodeHeaderAddOn());
+
         // Max POST size. This is important for tap reports. A too low value will lead to HTTP 413 Payload Too Large.
-        int maxPostSize = nzyme.getConfiguration().httpMaxPostSize().orElse(52428800); // Default: 50 MB
-        if (maxPostSize < 5242880) { // Must be at least 5MB (for floor plan upload);
-            maxPostSize = 5242880;
-        }
+        int maxPostSize = maxPostSize(nzyme);
         server.getServerConfiguration().setMaxPostSize(maxPostSize);
         LOG.info("Configuring web server with a max POST size of <{} byte>.", maxPostSize);
 
@@ -287,11 +328,11 @@ public class NzymeHttpServer {
         return certificateInUse;
     }
 
-    public void reloadHttpServer(int gracePeriod, TimeUnit tu) {
+    private void reloadHttpServer(int gracePeriod, TimeUnit tu, KeyStoreBootstrapResult keyStore) {
         Executors.newSingleThreadExecutor().submit(() -> {
             LOG.info("Restarting HTTP server.");
             server.shutdown(gracePeriod, tu);
-            initialize();
+            initialize(keyStore);
         });
     }
 

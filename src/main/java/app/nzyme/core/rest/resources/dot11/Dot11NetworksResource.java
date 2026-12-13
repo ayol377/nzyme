@@ -1,8 +1,16 @@
 package app.nzyme.core.rest.resources.dot11;
 
+import app.nzyme.core.database.TooMuchDataException;
+import app.nzyme.core.dot11.fingerprints.FingerprintParameter;
+import app.nzyme.core.dot11.fingerprints.FingerprintParameterDecoder;
+import app.nzyme.core.dot11.fingerprints.FingerprintParameters;
+import app.nzyme.core.dot11.fingerprints.FingerprintResolution;
+import app.nzyme.core.dot11.fingerprints.Fingerprints;
+import app.nzyme.core.rest.responses.dot11.fingerprints.*;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.context.db.MacAddressContextEntry;
 import app.nzyme.core.database.OrderDirection;
+import app.nzyme.core.dot11.AccessPointSiblings;
 import app.nzyme.core.dot11.Dot11;
 import app.nzyme.core.dot11.db.*;
 import app.nzyme.core.dot11.tracks.Track;
@@ -24,6 +32,7 @@ import app.nzyme.plugin.rest.security.PermissionLevel;
 import app.nzyme.plugin.rest.security.RESTSecured;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,11 +52,12 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.joda.time.DateTime;
 
 import java.util.*;
 
-import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/dot11/networks")
 @Produces(MediaType.APPLICATION_JSON)
@@ -55,6 +65,10 @@ import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParamete
 @Tag(name = "Networks", description = "Access points, BSSIDs and SSIDs that taps recorded on the air. "
         + "Use these endpoints to explore the WiFi networks around your taps and their signal behavior.")
 public class Dot11NetworksResource extends TapDataHandlingResource {
+
+    private static final Logger LOG = LogManager.getLogger(Dot11NetworksResource.class);
+
+    private static final int SIBLING_HINT_HOURS = 24;
 
     private final static List<Integer> DEFAULT_X_VALUES = Lists.newArrayList();
 
@@ -72,7 +86,9 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
     @Operation(operationId = "findDot11Bssids", summary = "List recorded BSSIDs",
             description = "Returns all BSSIDs that the selected taps recorded in the time range, with a summary of "
                     + "their SSIDs, security protocols, fingerprints and client counts. Sorts by average signal "
-                    + "strength descending unless you pass a sorting column and direction.")
+                    + "strength descending unless you pass a sorting column and direction. A BSSID without an SSID "
+                    + "of its own carries the SSIDs of BSSIDs that are likely the same device. That hint is taken "
+                    + "from the last 24 hours of the time range and for at most 100 such BSSIDs of a page.")
     @ApiResponse(responseCode = "200", description = "BSSIDs found.",
             content = @Content(schema = @Schema(implementation = BSSIDListResponse.class)))
     @ApiResponse(responseCode = "400", description = "Unknown sorting column or direction.", content = @Content)
@@ -83,11 +99,11 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                            @Parameter(description = "Page offset.") @QueryParam("offset") int offset,
                            @Parameter(description = "Sorting column. Omit to sort by average signal strength.") @QueryParam("order_column") @Nullable String orderColumnParam,
                            @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
-                           @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                           @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         Dot11.BssidOrderColumn orderColumn = Dot11.BssidOrderColumn.SIGNAL_STRENGTH_AVERAGE;
         OrderDirection orderDirection = OrderDirection.DESC;
@@ -102,14 +118,19 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
 
         List<BSSIDSummaryDetailsResponse> bssids = Lists.newArrayList();
         long total = nzyme.getDot11().countBSSIDs(timeRange, filters, tapUuids);
-        for (BSSIDSummary bssid : nzyme.getDot11().findBSSIDs(
+        List<BSSIDSummary> summaries = nzyme.getDot11().findBSSIDs(
                 timeRange,
                 filters,
                 orderColumn,
                 orderDirection,
                 limit,
                 offset,
-                tapUuids)) {
+                tapUuids
+        );
+
+        Map<String, AccessPointSiblings.Siblings> siblings = siblingsOfHiddenBssids(summaries, timeRange, tapUuids);
+
+        for (BSSIDSummary bssid : summaries) {
             Optional<MacAddressContextEntry> bssidContext = nzyme.getContextService().findMacAddressContext(
                     bssid.bssid(),
                     authenticatedUser.getOrganizationId(),
@@ -137,25 +158,105 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                     bssid.fingerprints(),
                     bssid.ssids(),
                     bssid.hiddenSSIDFrames() > 0,
-                    bssid.infrastructureTypes()
+                    bssid.infrastructureTypes(),
+                    siblings.containsKey(bssid.bssid()) ? siblings.get(bssid.bssid()).ssids() : List.of()
             ));
         }
 
         return Response.ok(BSSIDListResponse.create(total, bssids)).build();
     }
 
+    // A hint next to rows without a name. The list is returned without it if the lookup fails or takes too long.
+    private Map<String, AccessPointSiblings.Siblings> siblingsOfHiddenBssids(List<BSSIDSummary> summaries,
+                                                                            TimeRange timeRange,
+                                                                            List<UUID> tapUuids) {
+        List<String> hidden = summaries.stream()
+                .filter(summary -> summary.ssids().isEmpty())
+                .map(BSSIDSummary::bssid)
+                .toList();
+
+        if (hidden.isEmpty()) {
+            return Map.of();
+        }
+
+        DateTime to = timeRange.to().isAfterNow() ? DateTime.now() : timeRange.to();
+        DateTime from = to.minusHours(SIBLING_HINT_HOURS);
+
+        try {
+            return nzyme.getDot11().accessPointSiblings().find(
+                    hidden,
+                    TimeRange.create(from.isBefore(timeRange.from()) ? timeRange.from() : from, to, false),
+                    tapUuids
+            );
+        } catch (Exception e) {
+            LOG.warn("Could not look up likely same devices of BSSIDs without SSID.", e);
+            return Map.of();
+        }
+    }
+
+    @GET
+    @Path("/bssids/show/{bssid}/siblings")
+    @Operation(operationId = "findDot11BssidSiblings", summary = "List BSSIDs that are likely the same device",
+            description = "Returns the other BSSIDs that the selected taps recorded in the time range and whose "
+                    + "address differs from this one only in the first octet and the lower half of the last octet, "
+                    + "with the SSIDs they advertised. Devices derive the addresses of their virtual access points "
+                    + "this way. The address is chosen by the sender, so this is a hint and no proof. At most 50 "
+                    + "BSSIDs are returned, those seen last first. With without_ssid_only, only BSSIDs that "
+                    + "advertised no SSID in the time range are returned, which are the hidden networks of the device.")
+    @ApiResponse(responseCode = "200", description = "Siblings found. The list is empty if there are none.",
+            content = @Content(schema = @Schema(implementation = AccessPointSiblingsResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The BSSID is not a MAC address.", content = @Content)
+    public Response bssidSiblings(@Parameter(hidden = true) @Context SecurityContext sc,
+                                  @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssidParam,
+                                  @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
+                                  @Parameter(description = "Only return BSSIDs that advertised no SSID in the time range.") @QueryParam("without_ssid_only") boolean withoutSsidOnly,
+                                  @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+        List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+
+        if (!Tools.isValidMacAddress(bssidParam)) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        AccessPointSiblings.Siblings found = nzyme.getDot11().accessPointSiblings()
+                .findOf(bssidParam, timeRange, tapUuids, withoutSsidOnly);
+
+        List<AccessPointSiblingResponse> siblings = Lists.newArrayList();
+        for (AccessPointSiblings.Sibling sibling : found.siblings()) {
+            siblings.add(AccessPointSiblingResponse.create(
+                    Dot11MacAddressResponse.create(
+                            sibling.bssid(),
+                            nzyme.getOuiService().lookup(sibling.bssid()).orElse(null),
+                            null,
+                            nzyme.getContextService()
+                                    .findMacAddressContext(sibling.bssid(), authenticatedUser.getOrganizationId(),
+                                            authenticatedUser.getTenantId())
+                                    .map(context -> Dot11MacAddressContextResponse.create(
+                                            context.name(), context.description(), context.notes()
+                                    ))
+                                    .orElse(null)
+                    ),
+                    sibling.ssids(),
+                    sibling.lastSeen()
+            ));
+        }
+
+        return Response.ok(AccessPointSiblingsResponse.create(siblings, found.limited())).build();
+    }
+
     @GET
     @Path("/bssids/show/{bssid}")
     @Operation(operationId = "findDot11Bssid", summary = "Get details of a BSSID",
-            description = "Looks the BSSID up over all time, not a selected time range. Includes the clients that "
-                    + "connected to it in the last 24 hours and the signal strength each tap recorded in the last "
-                    + "15 minutes.")
+            description = "Looks the BSSID up over all time, not a selected time range. Includes the channels it "
+                    + "declared, most frames first, the frequencies taps recorded it on, the clients that connected "
+                    + "to it in the last 24 hours and the signal strength each tap recorded in the last 15 minutes.")
     @ApiResponse(responseCode = "200", description = "BSSID found.",
             content = @Content(schema = @Schema(implementation = BSSIDDetailsResponse.class)))
     @ApiResponse(responseCode = "404", description = "No tap the user can access recorded this BSSID.", content = @Content)
     public Response bssid(@Parameter(hidden = true) @Context SecurityContext sc,
                           @Parameter(description = "BSSID MAC address.") @PathParam("bssid") @NotEmpty String bssidParam,
-                          @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                          @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
 
@@ -195,7 +296,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                 bssid.fingerprints(),
                 bssid.ssids(),
                 bssid.hiddenSSIDFrames() > 0,
-                bssid.infrastructureTypes()
+                bssid.infrastructureTypes(),
+                List.of()
         );
 
         List<BSSIDClientDetails> clients = Lists.newArrayList();
@@ -226,12 +328,194 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
             signalStrength.add(TapBasedSignalStrengthResponse.create(ss.tapUuid(), ss.tapName(), ss.signalStrength()));
         }
 
+        Set<Integer> frequencies = Sets.newTreeSet();
+        bssid.frequencies().stream().filter(Objects::nonNull).forEach(frequencies::add);
+        frequencies.addAll(nzyme.getDot11()
+                .findTapFrequenciesOfHiddenNetwork(bssid.bssid(), TimeRangeFactory.allTime(), tapUuids));
+
         return Response.ok(BSSIDDetailsResponse.create(
                 summary,
                 clients,
                 signalStrength,
-                bssid.frequencies()
+                Lists.newArrayList(frequencies),
+                nzyme.getDot11().findDeclaredChannelsOfBSSID(bssidParam, TimeRangeFactory.allTime(), tapUuids)
+                        .stream()
+                        .map(DeclaredChannel::frequency)
+                        .toList()
         )).build();
+    }
+
+    @GET
+    @Path("/bssids/show/{bssid}/fingerprints")
+    @Operation(operationId = "findDot11BssidFingerprints", summary = "List the fingerprints of a BSSID",
+            description = "Returns the fingerprints the selected taps recorded for the BSSID in the time range, the "
+                    + "one held by the most reports first, and for every other one the parameters in which it "
+                    + "differs from that most common fingerprint and the resolutions at which the two are the same. "
+                    + "At most 50 fingerprints are returned.")
+    @ApiResponse(responseCode = "200", description = "Fingerprints found. The list is empty if there are none.",
+            content = @Content(schema = @Schema(implementation = BSSIDFingerprintsResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The BSSID is not a MAC address.", content = @Content)
+    @ApiResponse(responseCode = "422", description = "The time range holds more reports than can be read in time.", content = @Content)
+    public Response bssidFingerprints(@Parameter(hidden = true) @Context SecurityContext sc,
+                                      @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssidParam,
+                                      @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
+                                      @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+        List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+
+        if (!Tools.isValidMacAddress(bssidParam)) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Fingerprints fingerprints = nzyme.getDot11().fingerprints();
+
+        List<Fingerprints.Observation> observations;
+        try {
+            observations = fingerprints.findObservationsOfBSSID(bssidParam.toUpperCase(), timeRange, tapUuids);
+        } catch (TooMuchDataException e) {
+            return Response.status(422).build();
+        }
+
+        boolean limited = observations.size() > Fingerprints.MAX_FINGERPRINTS_OF_BSSID;
+        if (limited) {
+            observations = observations.subList(0, Fingerprints.MAX_FINGERPRINTS_OF_BSSID);
+        }
+
+        Map<String, FingerprintParameters> known = fingerprints.findParameters(
+                observations.stream().map(Fingerprints.Observation::fingerprint).toList(), tapUuids
+        );
+        FingerprintParameters mostCommon = observations.isEmpty() ? null : known.get(observations.get(0).fingerprint());
+
+        List<BSSIDFingerprintResponse> response = Lists.newArrayList();
+        for (Fingerprints.Observation observation : observations) {
+            FingerprintParameters parameters = known.get(observation.fingerprint());
+
+            List<FingerprintParameterReferenceResponse> differences = null;
+            List<String> matchingResolutions = null;
+            if (parameters != null && mostCommon != null) {
+                differences = parameters.differences(mostCommon).stream()
+                        .map(Dot11NetworksResource::fingerprintParameterReference)
+                        .toList();
+                matchingResolutions = Arrays.stream(FingerprintResolution.values())
+                        .filter(resolution -> parameters.matches(mostCommon, resolution))
+                        .map(Enum::name)
+                        .toList();
+            }
+
+            response.add(BSSIDFingerprintResponse.create(
+                    observation.fingerprint(),
+                    observation.firstSeen(),
+                    observation.lastSeen(),
+                    observation.reports(),
+                    observation.inBeacons(),
+                    observation.inProbeResponses(),
+                    parameters != null,
+                    differences,
+                    matchingResolutions
+            ));
+        }
+
+        return Response.ok(
+                BSSIDFingerprintsResponse.create(response, limited, Fingerprints.MAX_FINGERPRINTS_OF_BSSID)
+        ).build();
+    }
+
+    @GET
+    @Path("/fingerprints/show/{fingerprint}")
+    @Operation(operationId = "findDot11Fingerprint", summary = "Get the parameters of an access point fingerprint",
+            description = "Returns the parameter values a fingerprint was built from, as one of the selected taps "
+                    + "reported them, with the fields that can be decoded from them, and the fingerprint at every "
+                    + "resolution. A fingerprint is the SHA-256 hash of its parameter values in the order returned, each "
+                    + "behind its length in bytes as a 32 bit little-endian number.")
+    @ApiResponse(responseCode = "200", description = "Fingerprint returned. Its parameters are empty if no selected tap reported them.",
+            content = @Content(schema = @Schema(implementation = FingerprintDetailsResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Not a fingerprint.", content = @Content)
+    public Response fingerprint(@Parameter(hidden = true) @Context SecurityContext sc,
+                                @Parameter(description = "The fingerprint, 64 hexadecimal characters.") @PathParam("fingerprint") String fingerprint,
+                                @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and no parameters are found.") @QueryParam("taps") String taps) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+        List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
+
+        if (!FingerprintParameters.isFingerprint(fingerprint)) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        FingerprintParameters parameters = nzyme.getDot11().fingerprints()
+                .findParameters(List.of(fingerprint), tapUuids)
+                .get(fingerprint);
+
+        if (parameters == null) {
+            return Response.ok(FingerprintDetailsResponse.create(fingerprint, false, List.of(), List.of(), null)).build();
+        }
+
+        List<FingerprintParameterResponse> parameterResponses = Lists.newArrayList();
+        for (FingerprintParameter parameter : FingerprintParameter.values()) {
+            byte[] value = parameters.value(parameter);
+
+            parameterResponses.add(FingerprintParameterResponse.create(
+                    parameter.id(),
+                    parameter.title(),
+                    parameters.hexValue(parameter),
+                    FingerprintParameterDecoder.summary(parameter, value),
+                    FingerprintParameterDecoder.fields(parameter, value).stream()
+                            .map(field -> FingerprintFieldResponse.create(field.name(), field.value()))
+                            .toList()
+            ));
+        }
+
+        List<FingerprintResolutionResponse> resolutions = Lists.newArrayList();
+        for (FingerprintResolution resolution : FingerprintResolution.values()) {
+            resolutions.add(FingerprintResolutionResponse.create(
+                    resolution.name(),
+                    resolution.title(),
+                    parameters.fingerprint(resolution),
+                    resolution.excluded().stream().map(Dot11NetworksResource::fingerprintParameterReference).toList()
+            ));
+        }
+
+        return Response.ok(FingerprintDetailsResponse.create(
+                fingerprint, true, parameterResponses, resolutions, parameters.shareable()
+        )).build();
+    }
+
+    @GET
+    @Path("/fingerprints/compare")
+    @Operation(operationId = "compareDot11Fingerprints", summary = "Compare two access point fingerprints",
+            description = "Returns, for every parameter that fingerprints are built from, the value of both "
+                    + "fingerprints as the selected taps reported them, whether the values differ and the decoded "
+                    + "fields that differ, and for every resolution whether the two are the same fingerprint at it. "
+                    + "Use it to find the element of the frames of an access point that made its fingerprint change.")
+    @ApiResponse(responseCode = "200", description = "Comparison returned. It holds no parameters unless the parameters of both fingerprints are known.",
+            content = @Content(schema = @Schema(implementation = FingerprintComparisonResponse.class)))
+    @ApiResponse(responseCode = "400", description = "One of the two is not a fingerprint.", content = @Content)
+    public Response compareFingerprints(@Parameter(hidden = true) @Context SecurityContext sc,
+                                        @Parameter(description = "A fingerprint, 64 hexadecimal characters.") @QueryParam("left") String left,
+                                        @Parameter(description = "The fingerprint to compare it to, 64 hexadecimal characters.") @QueryParam("right") String right,
+                                        @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and no parameters are found.") @QueryParam("taps") String taps) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+        List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
+
+        if (!FingerprintParameters.isFingerprint(left) || !FingerprintParameters.isFingerprint(right)) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Map<String, FingerprintParameters> known = nzyme.getDot11().fingerprints()
+                .findParameters(List.of(left, right), tapUuids);
+        FingerprintParameters leftParameters = known.get(left);
+        FingerprintParameters rightParameters = known.get(right);
+
+        if (leftParameters == null || rightParameters == null) {
+            return Response.ok(FingerprintComparisonResponse.create(
+                    left, right, leftParameters != null, rightParameters != null, List.of(), List.of(), null
+            )).build();
+        }
+
+        return Response.ok(FingerprintComparisons.between(leftParameters, rightParameters)).build();
+    }
+
+    private static FingerprintParameterReferenceResponse fingerprintParameterReference(FingerprintParameter parameter) {
+        return FingerprintParameterReferenceResponse.create(parameter.id(), parameter.title());
     }
 
     @GET
@@ -289,7 +573,7 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
     public Response bssidAdvertisementHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                                 @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssid,
                                                 @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                                                @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                                @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
@@ -315,43 +599,42 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
     @GET
     @Path("/bssids/show/{bssid}/frequencies/histogram")
     @Operation(operationId = "findDot11BssidChannelHistogram", summary = "List active channels of a BSSID",
-            description = "Returns every channel the BSSID was active on in the time range, with the number of frames "
-                    + "and bytes recorded on each.")
+            description = "Returns the channels the BSSID declared as its own in the time range, with the number "
+                    + "of beacon and probe response frames that declared each, and the frequencies taps were tuned to "
+                    + "when they recorded it, with the number of frames and bytes recorded on each. Taps also record "
+                    + "frames of neighboring channels, so the tap frequencies are not the channels of the BSSID.",
+            externalDocs = @ExternalDocumentation(description = "Channels in the Nzyme documentation",
+                    url = "https://go.nzyme.org/wifi-channels"))
     @ApiResponse(responseCode = "200", description = "Channels found.",
             content = @Content(schema = @Schema(implementation = ActiveChannelListResponse.class)))
     public Response bssidActiveChannelHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                                 @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssid,
                                                 @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                                                @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                                @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
 
-        List<ActiveChannelDetailsResponse> channels = Lists.newArrayList();
-        for (ActiveChannel c : nzyme.getDot11().getBSSIDChannelUsageHistogram(bssid, timeRange, tapUuids)) {
-            channels.add(ActiveChannelDetailsResponse.create(
-                    Dot11.frequencyToChannel(c.frequency()),
-                    c.frequency(),
-                    c.frames(),
-                    c.bytes()
-            ));
-        }
-
-        return Response.ok(ActiveChannelListResponse.create(channels)).build();
+        return Response.ok(ActiveChannelListResponse.create(
+                declaredChannels(nzyme.getDot11().findDeclaredChannelsOfBSSID(bssid, timeRange, tapUuids)),
+                tapFrequencies(nzyme.getDot11().getBSSIDChannelUsageHistogram(bssid, timeRange, tapUuids))
+        )).build();
     }
 
     @GET
     @Path("/bssids/show/{bssid}/ssids")
     @Operation(operationId = "findDot11BssidSsids", summary = "List SSIDs advertised by a BSSID",
-            description = "Returns one entry per SSID and channel combination. Each entry is flagged if its channel "
-                    + "is the most active one for that SSID.")
+            description = "Returns one entry per SSID and channel that its beacon and probe response frames "
+                    + "declared, with the number of frames that declared it. Each entry is flagged if its channel is "
+                    + "the most active one for that SSID. An SSID that was only recorded before taps reported "
+                    + "declared channels has one entry without a channel.")
     @ApiResponse(responseCode = "200", description = "SSIDs found.",
             content = @Content(schema = @Schema(implementation = SSIDChannelListResponse.class)))
     @ApiResponse(responseCode = "404", description = "The BSSID was not recorded in the time range.", content = @Content)
     public Response bssidSSIDs(@Parameter(hidden = true) @Context SecurityContext sc,
                                @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssid,
                                @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                               @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                               @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
@@ -362,29 +645,9 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
 
         List<SSIDChannelDetails> ssids = nzyme.getDot11().findSSIDPerChannelsOfBSSID(timeRange, bssid, tapUuids);
 
-        // Find main active channel per SSID.
-        Map<String, Map<Integer, Long>> activeChannels = Maps.newHashMap();
+        Map<String, Long> mostFrames = Maps.newHashMap();
         for (SSIDChannelDetails ssid : ssids) {
-            if (!activeChannels.containsKey(ssid.ssid())) {
-                activeChannels.put(ssid.ssid(), Maps.newHashMap());
-            }
-            Map<Integer, Long> ssidChannels = activeChannels.get(ssid.ssid());
-            ssidChannels.put(ssid.frequency(), ssid.totalFrames());
-        }
-        Map<String, Integer> mostActiveChannels = Maps.newHashMap();
-        for (Map.Entry<String, Map<Integer, Long>> channel : activeChannels.entrySet()) {
-            String ssid = channel.getKey();
-
-            int mostActiveChannel = 0;
-            long highestCount = 0;
-            for (Map.Entry<Integer, Long> count : channel.getValue().entrySet()) {
-                if (count.getValue() > highestCount) {
-                    highestCount = count.getValue();
-                    mostActiveChannel = count.getKey();
-                }
-            }
-
-            mostActiveChannels.put(ssid, mostActiveChannel);
+            mostFrames.merge(ssid.ssid(), ssid.totalFrames(), Math::max);
         }
 
         List<SSIDChannelDetailsResponse> ssidsResult = Lists.newArrayList();
@@ -392,11 +655,10 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
             ssidsResult.add(SSIDChannelDetailsResponse.create(
                     ssid.ssid(),
                     ssid.frequency(),
-                    Dot11.frequencyToChannel(ssid.frequency()),
+                    ssid.frequency() == null ? null : Dot11.frequencyToChannel(ssid.frequency()),
                     ssid.signalStrengthAverage(),
                     ssid.totalFrames(),
-                    ssid.totalBytes(),
-                    mostActiveChannels.get(ssid.ssid()).equals(ssid.frequency()),
+                    ssid.frequency() != null && mostFrames.get(ssid.ssid()) == ssid.totalFrames(),
                     ssid.securityProtocols(),
                     ssid.infrastructureTypes(),
                     ssid.isWps(),
@@ -417,11 +679,11 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
     public Response histogram(@Parameter(hidden = true) @Context SecurityContext sc,
                               @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                               @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
-                              @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                              @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
 
@@ -444,9 +706,10 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
     @GET
     @Path("/bssids/show/{bssid}/ssids/show/{ssid}")
     @Operation(operationId = "findDot11Ssid", summary = "Get details of an SSID of a BSSID",
-            description = "Returns frequencies, frame and byte counts, security suites, fingerprints and connected "
-                    + "clients of one SSID as advertised by one BSSID. The signal strength per tap covers the last "
-                    + "15 minutes regardless of the time range.")
+            description = "Returns declared channels, tap frequencies, frame and byte counts, security suites, "
+                    + "fingerprints and connected clients of one SSID as advertised by one BSSID. Channels are "
+                    + "ordered by the number of frames that declared them, most first. The signal strength per tap "
+                    + "covers the last 15 minutes regardless of the time range.")
     @ApiResponse(responseCode = "200", description = "SSID found.",
             content = @Content(schema = @Schema(implementation = SSIDDetailsResponse.class)))
     @ApiResponse(responseCode = "404", description = "This BSSID did not advertise this SSID in the time range.", content = @Content)
@@ -454,7 +717,7 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                                 @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssid,
                                 @Parameter(description = "SSID name.") @PathParam("ssid") String ssid,
                                 @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                                @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
@@ -478,6 +741,8 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                     suite.groupCipher(),
                     suite.keyManagementModes(),
                     suite.pmfMode(),
+                    suite.operatingChannelValidation(),
+                    suite.beaconProtection(),
                     Dot11.securitySuitesToIdentifier(suite)
             ));
         }
@@ -533,6 +798,10 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                 ),
                 ssidDetails.ssid(),
                 ssidDetails.frequencies(),
+                nzyme.getDot11().findDeclaredChannelsOfSSID(bssid, ssid, timeRange, tapUuids)
+                        .stream()
+                        .map(DeclaredChannel::frequency)
+                        .toList(),
                 ssidDetails.signalStrengthAverage(),
                 ssidDetails.totalFrames(),
                 ssidDetails.totalBytes(),
@@ -561,7 +830,7 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
                                                       @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssid,
                                                       @Parameter(description = "SSID name.") @PathParam("ssid") String ssid,
                                                       @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                                                      @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                                      @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
@@ -587,30 +856,28 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
     @GET
     @Path("/bssids/show/{bssid}/ssids/show/{ssid}/frequencies/histogram")
     @Operation(operationId = "findDot11SsidChannelHistogram", summary = "List active channels of an SSID",
-            description = "Returns every channel this SSID of this BSSID was active on in the time range, with the "
-                    + "number of frames and bytes recorded on each.")
+            description = "Returns the channels this SSID of this BSSID declared as its own in the time range, "
+                    + "with the number of beacon and probe response frames that declared each, and the frequencies "
+                    + "taps were tuned to when they recorded it, with the number of frames and bytes recorded on "
+                    + "each. Taps also record frames of neighboring channels, so the tap frequencies are not the "
+                    + "channels of the SSID.",
+            externalDocs = @ExternalDocumentation(description = "Channels in the Nzyme documentation",
+                    url = "https://go.nzyme.org/wifi-channels"))
     @ApiResponse(responseCode = "200", description = "Channels found.",
             content = @Content(schema = @Schema(implementation = ActiveChannelListResponse.class)))
     public Response ssidOfBSSIDActiveChannelHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                                       @Parameter(description = "BSSID MAC address.") @PathParam("bssid") String bssid,
                                                       @Parameter(description = "SSID name.") @PathParam("ssid") String ssid,
                                                       @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                                                      @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                                      @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
 
-        List<ActiveChannelDetailsResponse> channels = Lists.newArrayList();
-        for (ActiveChannel c : nzyme.getDot11().getSSIDChannelUsageHistogram(bssid, ssid, timeRange, tapUuids)) {
-            channels.add(ActiveChannelDetailsResponse.create(
-                    Dot11.frequencyToChannel(c.frequency()),
-                    c.frequency(),
-                    c.frames(),
-                    c.bytes()
-            ));
-        }
-
-        return Response.ok(ActiveChannelListResponse.create(channels)).build();
+        return Response.ok(ActiveChannelListResponse.create(
+                declaredChannels(nzyme.getDot11().findDeclaredChannelsOfSSID(bssid, ssid, timeRange, tapUuids)),
+                tapFrequencies(nzyme.getDot11().getSSIDChannelUsageHistogram(bssid, ssid, timeRange, tapUuids))
+        )).build();
     }
 
     @GET
@@ -749,4 +1016,20 @@ public class Dot11NetworksResource extends TapDataHandlingResource {
 
         return Response.ok(nzyme.getDot11().findAllSSIDNames(tapUuids)).build();
     }
+    private static List<DeclaredChannelDetailsResponse> declaredChannels(List<DeclaredChannel> channels) {
+        return channels.stream()
+                .map(c -> DeclaredChannelDetailsResponse.create(
+                        Dot11.frequencyToChannel(c.frequency()), c.frequency(), c.frames()
+                ))
+                .toList();
+    }
+
+    private static List<ActiveChannelDetailsResponse> tapFrequencies(List<ActiveChannel> frequencies) {
+        return frequencies.stream()
+                .map(c -> ActiveChannelDetailsResponse.create(
+                        Dot11.frequencyToChannel(c.frequency()), c.frequency(), c.frames(), c.bytes()
+                ))
+                .toList();
+    }
+
 }

@@ -88,7 +88,9 @@ impl TlsSession {
 
 #[cfg(test)]
 pub mod tests {
-    use std::collections::{BTreeMap, HashSet};
+    use std::collections::HashSet;
+    use crate::state::tables::tcp_stream::TcpStream;
+    use crate::state::tables::tcp_sequence::TcpSequence;
     use chrono::TimeZone;
     use crate::protocols::detection::taggers::network_protocols::tls_tagger::{ClientHello, ServerHello, TlsAlert, TlsDirection};
     use crate::state::tables::tcp_table::TcpSessionState;
@@ -103,6 +105,7 @@ pub mod tests {
         let destination: IpAddr = "93.184.216.34".parse().unwrap();
 
         TcpSession {
+            vlan_id: None,
             session_key: L4Key::new(source, 51000, destination, 443),
             state: TcpSessionState::ClosedFin,
             source_mac: Some("aa:bb:cc:dd:ee:01".to_string()),
@@ -120,11 +123,13 @@ pub mod tests {
             bytes_count_tx: 1500,
             bytes_count_rx_incremental: 0,
             bytes_count_tx_incremental: 0,
-            segments_client_to_server: BTreeMap::new(),
-            segments_server_to_client: BTreeMap::new(),
+            stream_client_to_server: TcpStream::default(),
+            stream_server_to_client: TcpStream::default(),
+            sequence_client_to_server: TcpSequence::default(),
+            sequence_server_to_client: TcpSequence::default(),
             syn_ip_ttl: 64,
             syn_ip_tos: 0,
-            syn_ip_df: true,
+            syn_ip_df: Some(true),
             syn_cwr: false,
             syn_ece: false,
             syn_window_size: 65535,
@@ -132,7 +137,7 @@ pub mod tests {
             syn_window_scale_multiplier: Some(7),
             syn_options: vec![],
             syn_options_truncated: false,
-            syn_ip_id: 0,
+            syn_ip_id: Some(0),
             syn_timestamp_value: None,
             syn_timestamp_echo: None,
             latest_client_timestamp_value: None,

@@ -48,11 +48,13 @@ import app.nzyme.core.ethernet.l4.db.L4StatisticsBucketMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryEntryMapper;
 import app.nzyme.core.ethernet.nat.db.NATTraversalDiscoveryHistogramBucketMapper;
 import app.nzyme.core.ethernet.nat.db.STUNNegotiationEntryMapper;
+import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityControlUrlEntryMapper;
 import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportEntryMapper;
 import app.nzyme.core.ethernet.portalintegrity.db.PortalIntegrityReportHopEntryMapper;
 import app.nzyme.core.ethernet.rtsp.db.RTSPStreamEntryMapper;
 import app.nzyme.core.ethernet.socks.db.SocksTunnelEntryMapper;
 import app.nzyme.core.ethernet.vpn.db.VpnTunnelEntryMapper;
+import app.nzyme.core.ethernet.ipv6transition.db.Ipv6TransitionTunnelEntryMapper;
 import app.nzyme.core.ethernet.ssh.db.SSHSessionEntryMapper;
 import app.nzyme.core.ethernet.tls.db.TLSCertificateEntryMapper;
 import app.nzyme.core.ethernet.tls.db.TLSSessionEntryMapper;
@@ -68,6 +70,10 @@ import app.nzyme.core.events.db.EventEntryMapper;
 import app.nzyme.core.events.db.SubscriptionEntryMapper;
 import app.nzyme.core.floorplans.db.TenantLocationEntryMapper;
 import app.nzyme.core.floorplans.db.TenantLocationFloorEntryMapper;
+import app.nzyme.core.floorplans.db.FloorShapeEntryMapper;
+import app.nzyme.core.floorplans.db.InfrastructureEntryMapper;
+import app.nzyme.core.floorplans.db.ConnectionEntryMapper;
+import app.nzyme.core.floorplans.db.TapAttachmentEntryMapper;
 import app.nzyme.core.monitoring.GaugeEntryAverageMapper;
 import app.nzyme.core.monitoring.TimerEntryAverageMapper;
 import app.nzyme.core.monitoring.TimerEntryMapper;
@@ -258,6 +264,9 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new CustomBanditDescriptionMapper())
                 .registerRowMapper(new DiscoHistogramEntryMapper())
                 .registerRowMapper(new DiscoFrameEntryMapper())
+                .registerRowMapper(new ChannelSwitchEntryMapper())
+                .registerRowMapper(new ChannelSwitchHistogramEntryMapper())
+                .registerRowMapper(new ChannelSwitchChannelCountMapper())
                 .registerRowMapper(new DiscoReasonCodeCountMapper())
                 .registerRowMapper(new DiscoFrequencyCountMapper())
                 .registerRowMapper(new CustomBanditDescriptionMapper())
@@ -269,6 +278,10 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new ClientSignalStrengthResultMapper())
                 .registerRowMapper(new TenantLocationEntryMapper())
                 .registerRowMapper(new TenantLocationFloorEntryMapper())
+                .registerRowMapper(new FloorShapeEntryMapper())
+                .registerRowMapper(new InfrastructureEntryMapper())
+                .registerRowMapper(new ConnectionEntryMapper())
+                .registerRowMapper(new TapAttachmentEntryMapper())
                 .registerRowMapper(new TapBasedSignalStrengthResultHistogramEntryMapper())
                 .registerRowMapper(new TapMetricsTimerHistogramAggregationMapper())
                 .registerRowMapper(new Dot11FrequencyAndChannelWidthEntryMapper())
@@ -276,6 +289,7 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new DNSLogEntryMapper())
                 .registerRowMapper(new SocksTunnelEntryMapper())
                 .registerRowMapper(new VpnTunnelEntryMapper())
+                .registerRowMapper(new Ipv6TransitionTunnelEntryMapper())
                 .registerRowMapper(new SSHSessionEntryMapper())
                 .registerRowMapper(new TLSSessionEntryMapper())
                 .registerRowMapper(new TLSCertificateEntryMapper())
@@ -289,7 +303,6 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new GenericIntegerHistogramEntryMapper())
                 .registerRowMapper(new MonitoredProbeRequestEntryMapper())
                 .registerRowMapper(new MacAddressTransparentContextEntryMapper())
-                .registerRowMapper(new SSIDWithOrganizationAndTenantMapper())
                 .registerRowMapper(new Dot11KnownNetworkMapper())
                 .registerRowMapper(new Dot11KnownClientMapper())
                 .registerRowMapper(new UavEntryMapper())
@@ -363,6 +376,7 @@ public class DatabaseImpl implements Database {
                 .registerRowMapper(new NATTraversalDiscoveryHistogramBucketMapper())
                 .registerRowMapper(new STUNNegotiationEntryMapper())
                 .registerRowMapper(new PortalIntegrityReportEntryMapper())
+                .registerRowMapper(new PortalIntegrityControlUrlEntryMapper())
                 .registerRowMapper(new PortalIntegrityReportHopEntryMapper())
                 .registerRowMapper(new WebRTCSessionEntryMapper())
                 .registerRowMapper(new AssetPairNumberAggregationResultMapper())
@@ -578,6 +592,36 @@ public class DatabaseImpl implements Database {
                 ));
 
                 tables.add(new DataTableInformation(
+                        "dot11_connection_frames",
+                        "SELECT COUNT(*) FROM dot11_connection_frames WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM dot11_connection_frames WHERE created_at < :since AND tap_uuid IN (<taps>)"
+                ));
+
+                tables.add(new DataTableInformation(
+                        "dot11_frame_overflows",
+                        "SELECT COUNT(*) FROM dot11_frame_overflows WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM dot11_frame_overflows WHERE created_at < :since AND tap_uuid IN (<taps>)"
+                ));
+
+                tables.add(new DataTableInformation(
+                        "dot11_disco_anomalies",
+                        "SELECT COUNT(*) FROM dot11_disco_anomalies WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM dot11_disco_anomalies WHERE last_seen < :since AND tap_uuid IN (<taps>)"
+                ));
+
+                tables.add(new DataTableInformation(
+                        "dot11_channel_switches",
+                        "SELECT COUNT(*) FROM dot11_channel_switches WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM dot11_channel_switches WHERE created_at < :since AND tap_uuid IN (<taps>)"
+                ));
+
+                tables.add(new DataTableInformation(
+                        "dot11_fingerprints",
+                        "SELECT COUNT(*) FROM dot11_fingerprints WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM dot11_fingerprints WHERE last_seen < :since AND tap_uuid IN (<taps>)"
+                ));
+
+                tables.add(new DataTableInformation(
                         "dot11_clients",
                         "SELECT COUNT(*) FROM dot11_clients WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM dot11_clients WHERE created_at < :since AND tap_uuid IN (<taps>)"
@@ -606,6 +650,16 @@ public class DatabaseImpl implements Database {
                         "icmp_packets",
                         "SELECT COUNT(*) FROM icmp_packets WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM icmp_packets WHERE last_seen < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "ndp_messages",
+                        "SELECT COUNT(*) FROM ndp_messages WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM ndp_messages WHERE last_seen < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "ndp_router_advertisements",
+                        "SELECT COUNT(*) FROM ndp_router_advertisements WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM ndp_router_advertisements WHERE last_seen < :since AND tap_uuid IN (<taps>)"
                 ));
                 tables.add(new DataTableInformation(
                         "dhcp_transactions",
@@ -641,6 +695,11 @@ public class DatabaseImpl implements Database {
                         "vpn_tunnels",
                         "SELECT COUNT(*) FROM vpn_tunnels WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM vpn_tunnels WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
+                ));
+                tables.add(new DataTableInformation(
+                        "ipv6_transition_tunnels",
+                        "SELECT COUNT(*) FROM ipv6_transition_tunnels WHERE tap_uuid IN (<taps>)",
+                        "DELETE FROM ipv6_transition_tunnels WHERE most_recent_segment_time < :since AND tap_uuid IN (<taps>)"
                 ));
                 tables.add(new DataTableInformation(
                         "ntp_transactions",
@@ -697,6 +756,16 @@ public class DatabaseImpl implements Database {
                         "portal_integrity_reports",
                         "SELECT COUNT(*) FROM portal_integrity_reports WHERE tap_uuid IN (<taps>)",
                         "DELETE FROM portal_integrity_reports WHERE probed_at < :since AND tap_uuid IN (<taps>)"
+                ));
+
+                // Control URLs with an expectation are configuration and stay, unless their tap was deleted.
+                tables.add(new DataTableInformation(
+                        "portal_integrity_control_urls",
+                        "SELECT COUNT(*) FROM portal_integrity_control_urls WHERE <scope>",
+                        "DELETE FROM portal_integrity_control_urls WHERE <scope> AND last_report_at < :since " +
+                                "AND (expectation = 'NOT_MONITORED' " +
+                                "OR tap_uuid IN (SELECT uuid FROM taps WHERE deleted = true))",
+                        true
                 ));
             }
             case TLS_CERTIFICATES -> {
@@ -756,6 +825,15 @@ public class DatabaseImpl implements Database {
                         true
                 ));
             }
+            case ASSET_IP_ADDRESSES -> {
+                tables.add(new DataTableInformation(
+                        "assets_ip_addresses",
+                        "SELECT COUNT(*) FROM assets_ip_addresses WHERE asset_id IN (SELECT id FROM assets WHERE <scope>)",
+                        "DELETE FROM assets_ip_addresses WHERE asset_id IN (SELECT id FROM assets WHERE <scope>) " +
+                                "AND last_seen < :since",
+                        true
+                ));
+            }
             case ASSET_STATISTICS -> {
                 tables.add(new DataTableInformation(
                         "assets_statistics",
@@ -787,6 +865,28 @@ public class DatabaseImpl implements Database {
                         "assets_identity_successor_checks",
                         "SELECT COUNT(*) FROM assets_identity_successor_checks WHERE <scope>",
                         "DELETE FROM assets_identity_successor_checks WHERE <scope> AND created_at < :since",
+                        true
+                ));
+            }
+            case SEGMENTATION_FLOWS -> {
+                tables.add(new DataTableInformation(
+                        "segmentation_flows",
+                        "SELECT COUNT(*) FROM segmentation_flows WHERE <scope>",
+                        "DELETE FROM segmentation_flows WHERE <scope> AND bucket < :since",
+                        true
+                ));
+                tables.add(new DataTableInformation(
+                        "segmentation_crossings",
+                        "SELECT COUNT(*) FROM segmentation_crossings WHERE <scope>",
+                        "DELETE FROM segmentation_crossings WHERE <scope> AND bucket < :since",
+                        true
+                ));
+            }
+            case SEGMENTATION_FINDINGS -> {
+                tables.add(new DataTableInformation(
+                        "segmentation_findings",
+                        "SELECT COUNT(*) FROM segmentation_findings WHERE <scope>",
+                        "DELETE FROM segmentation_findings WHERE <scope> AND last_seen < :since",
                         true
                 ));
             }

@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -17,8 +17,10 @@
 
 package app.nzyme.core;
 
+import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import app.nzyme.core.assets.AssetManager;
 import app.nzyme.core.assets.AssetMonitor;
+import app.nzyme.core.ethernet.InternalAddressRewriteThread;
 import app.nzyme.core.assets.identity.AssetIdentityThread;
 import app.nzyme.core.bluetooth.Bluetooth;
 import app.nzyme.core.bluetooth.sig.BluetoothSigService;
@@ -34,8 +36,11 @@ import app.nzyme.core.distributed.NodeManager;
 import app.nzyme.core.distributed.messaging.postgres.PostgresMessageBusImpl;
 import app.nzyme.core.distributed.tasksqueue.postgres.PostgresTasksQueueImpl;
 import app.nzyme.core.dot11.Dot11;
+import app.nzyme.core.dot11.disco.DiscoAnomalyThread;
+import app.nzyme.core.dot11.monitoring.Dot11MultipleChannelsMonitor;
 import app.nzyme.core.dot11.monitoring.Dot11SignalTrackMonitor;
 import app.nzyme.core.dot11.monitoring.clients.KnownClientMonitor;
+import app.nzyme.core.dot11.monitoring.channelswitches.Dot11ChannelSwitchMonitor;
 import app.nzyme.core.dot11.monitoring.disco.Dot11DiscoMonitor;
 import app.nzyme.core.dot11.monitoring.ssids.KnownSSIDMonitor;
 import app.nzyme.core.environment.EnvironmentService;
@@ -53,7 +58,11 @@ import app.nzyme.core.ethernet.beacons.BeaconsThread;
 import app.nzyme.core.ethernet.recon.ReconThread;
 import app.nzyme.core.ethernet.spoofing.SpoofingThread;
 import app.nzyme.core.ethernet.dns.tunnels.DnsTunnelThread;
+import app.nzyme.core.ethernet.segmentation.SegmentationThread;
 import app.nzyme.core.ethernet.icmp.IcmpThread;
+import app.nzyme.core.ethernet.portalintegrity.PortalIntegrityMonitor;
+import app.nzyme.core.floorplans.FloorPlans;
+import app.nzyme.core.search.SearchService;
 import app.nzyme.core.monitors.Monitors;
 import app.nzyme.core.monitors.MonitorsThread;
 import app.nzyme.core.ouis.OuiService;
@@ -85,6 +94,7 @@ import app.nzyme.core.configuration.node.NodeConfiguration;
 import app.nzyme.core.crypto.Crypto;
 import app.nzyme.core.database.DatabaseImpl;
 import app.nzyme.core.security.NodeFilePermissions;
+import app.nzyme.core.crypto.tls.TLSCertificateFileWatcher;
 import app.nzyme.core.ethernet.Ethernet;
 import app.nzyme.core.periodicals.PeriodicalManager;
 import app.nzyme.core.periodicals.versioncheck.VersioncheckThread;
@@ -100,9 +110,15 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -161,6 +177,8 @@ public class NzymeNodeImpl implements NzymeNode {
     private final DetectionAlertService detectionAlertService;
     private final EventEngine eventEngine;
     private final Monitors monitors;
+    private final FloorPlans floorPlans;
+    private final SearchService search;
 
     private final ConnectService connect;
     private final HealthMonitor healthMonitor;
@@ -245,15 +263,52 @@ public class NzymeNodeImpl implements NzymeNode {
         this.detectionAlertService = new DetectionAlertService(this);
         this.eventEngine = new EventEngineImpl(this);
         this.monitors = new Monitors(this);
+        this.floorPlans = new FloorPlans(this);
+        this.search = new SearchService(this);
 
         this.tablesService = new TablesService(this);
 
         this.scheduledIntegrationsManager = new ScheduledIntegrationsManager(this);
     }
 
+    private void initializeConnectDataServices() {
+        Map<String, Runnable> services = new LinkedHashMap<>();
+        services.put("Geo IP", this.geoIpService::initialize);
+        services.put("OUI", this.ouiService::initialize);
+        services.put("Bluetooth SIG", this.bluetoothSigService::initialize);
+        services.put("UAV", this.uav::initializeConnectModels);
+        services.put("Environment", this.environmentService::initialize);
+
+        ExecutorService initializers = Executors.newFixedThreadPool(
+                services.size(),
+                new ThreadFactoryBuilder()
+                        .setDaemon(true)
+                        .setNameFormat("connect-data-initializer-%d")
+                        .build()
+        );
+
+        try {
+            Map<String, Future<?>> running = new LinkedHashMap<>();
+            services.forEach((name, service) -> running.put(name, initializers.submit(service)));
+
+            for (Map.Entry<String, Future<?>> service : running.entrySet()) {
+                try {
+                    service.getValue().get();
+                } catch (ExecutionException e) {
+                    throw new RuntimeException("Could not initialize " + service.getKey() + " service.", e.getCause());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new RuntimeException("Interrupted while initializing Connect data services.", e);
+                }
+            }
+        } finally {
+            initializers.shutdown();
+        }
+    }
+
     @Override
     public void initialize() {
-        LOG.info("Initializing nzyme version: {}.", version.getVersionString());
+        LOG.info("Initializing Nzyme version: {}.", version.getVersionString());
 
         LOG.info("Initializing cluster manager...");
         this.clusterManager.initialize();
@@ -308,24 +363,8 @@ public class NzymeNodeImpl implements NzymeNode {
             LOG.warn("Connect has been disabled in configuration file. Not connecting.");
         }
 
-        LOG.info("Initializing Geo IP service...");
-        this.geoIpService.initialize();
-        LOG.info("Done.");
-
-        LOG.info("Initializing OUI service...");
-        this.ouiService.initialize();
-        LOG.info("Done.");
-
-        LOG.info("Initializing Bluetooth SIG service...");
-        this.bluetoothSigService.initialize();
-        LOG.info("Done.");
-
-        LOG.info("Initializing UAV service...");
-        this.uav.initializeConnectModels();
-        LOG.info("Done.");
-
-        LOG.info("Initializing environment service...");
-        this.environmentService.initialize();
+        LOG.info("Initializing Connect data services...");
+        initializeConnectDataServices();
         LOG.info("Done.");
 
         LOG.info("Initializing authentication service...");
@@ -347,10 +386,14 @@ public class NzymeNodeImpl implements NzymeNode {
         // Periodicals. (TODO: Replace with scheduler service)
         PeriodicalManager periodicalManager = new PeriodicalManager();
         periodicalManager.scheduleAtFixedRate(new NodeUpdater(this), 0, 5, TimeUnit.SECONDS);
+        periodicalManager.scheduleAtFixedRate(new TLSCertificateFileWatcher(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new ConnectStatusReporter(this), 0, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new L4ConnectionCleaner(this), 0, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new Dot11SignalTrackMonitor(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new Dot11DiscoMonitor(this), 1, 1, TimeUnit.MINUTES);
+        periodicalManager.scheduleAtFixedRate(new Dot11ChannelSwitchMonitor(this), 1, 1, TimeUnit.MINUTES);
+        periodicalManager.scheduleAtFixedRate(new Dot11MultipleChannelsMonitor(this), 1, 1, TimeUnit.MINUTES);
+        periodicalManager.scheduleAtFixedRate(new DiscoAnomalyThread(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new ContextCleaner(getContextService()), 0, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new KnownSSIDMonitor(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new KnownClientMonitor(this), 1, 1, TimeUnit.MINUTES);
@@ -363,7 +406,10 @@ public class NzymeNodeImpl implements NzymeNode {
         periodicalManager.scheduleAtFixedRate(new ReconThread(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new SpoofingThread(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new DnsTunnelThread(this), 1, 1, TimeUnit.MINUTES);
+        periodicalManager.scheduleAtFixedRate(new SegmentationThread(this), 1, 1, TimeUnit.MINUTES);
+        periodicalManager.scheduleAtFixedRate(new InternalAddressRewriteThread(this), 30, 30, TimeUnit.SECONDS);
         periodicalManager.scheduleAtFixedRate(new IcmpThread(this), 1, 1, TimeUnit.MINUTES);
+        periodicalManager.scheduleAtFixedRate(new PortalIntegrityMonitor(this), 1, 1, TimeUnit.MINUTES);
         periodicalManager.scheduleAtFixedRate(new TimelinesThread(this), 0, EVENT_HORIZON_MINUTES, TimeUnit.MINUTES);
         if (configuration.versionchecksEnabled()) {
             periodicalManager.scheduleAtFixedRate(new VersioncheckThread(version, this), 0, 60, TimeUnit.MINUTES);
@@ -515,6 +561,16 @@ public class NzymeNodeImpl implements NzymeNode {
     @Override
     public Monitors getMonitors() {
         return monitors;
+    }
+
+    @Override
+    public FloorPlans getFloorPlans() {
+        return floorPlans;
+    }
+
+    @Override
+    public SearchService getSearch() {
+        return search;
     }
 
     @Override

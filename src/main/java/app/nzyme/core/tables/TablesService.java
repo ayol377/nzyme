@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -20,6 +20,8 @@ package app.nzyme.core.tables;
 import app.nzyme.core.tables.bluetooth.BluetoothTable;
 import app.nzyme.core.tables.dot11.Dot11Table;
 import app.nzyme.core.tables.ethernet.*;
+import app.nzyme.core.taps.intake.ReportIntake;
+import app.nzyme.core.taps.intake.TapBackfills;
 import app.nzyme.core.tables.uav.UAVTable;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
@@ -42,8 +44,13 @@ public class TablesService {
 
     private final ExecutorService processorPool;
 
+    private final TapBackfills backfills;
+    private final ReportIntake intake;
+
     public TablesService(NzymeNode nzyme) {
         this.nzyme = nzyme;
+        this.backfills = new TapBackfills(nzyme);
+        this.intake = new ReportIntake(nzyme, backfills);
 
         this.tables = new ImmutableMap.Builder<String, DataTable>()
                 .put("dot11", new Dot11Table(this))
@@ -51,6 +58,7 @@ public class TablesService {
                 .put("uav", new UAVTable(this))
                 .put("arp", new ARPTable(this))
                 .put("icmp", new ICMPTable(this))
+                .put("ndp", new NDPTable(this))
                 .put("dhcp", new DHCPTable(this))
                 .put("tcp", new TCPTable(this))
                 .put("udp", new UDPTable(this))
@@ -60,6 +68,7 @@ public class TablesService {
                 .put("tls", new TLSTable(this))
                 .put("socks", new SOCKSTable(this))
                 .put("vpn", new VPNTable(this))
+                .put("ipv6transition", new Ipv6TransitionTable(this))
                 .put("ntp", new NTPTable(this))
                 .put("rtsp", new RTSPTable(this))
                 .put("nat", new NATTable(this))
@@ -81,6 +90,31 @@ public class TablesService {
                         .setDaemon(true)
                         .build()
         ).scheduleAtFixedRate(this::retentionClean, 0, 1, TimeUnit.HOURS);
+
+        Executors.newSingleThreadScheduledExecutor(
+                new ThreadFactoryBuilder()
+                        .setNameFormat("tap-report-housekeeping-%d")
+                        .setDaemon(true)
+                        .build()
+        ).scheduleAtFixedRate(this::housekeeping, 1, 10, TimeUnit.MINUTES);
+    }
+
+    private void housekeeping() {
+        // An exception that escapes would end the schedule for good.
+        try {
+            intake.receipts().prune();
+            backfills.housekeeping();
+        } catch (Throwable t) {
+            LOG.error("Could not clean up tap report receipts and backfills.", t);
+        }
+    }
+
+    public ReportIntake intake() {
+        return intake;
+    }
+
+    public TapBackfills backfills() {
+        return backfills;
     }
 
     private void retentionClean() {
@@ -101,6 +135,10 @@ public class TablesService {
 
     public ICMPTable icmp() {
         return (ICMPTable) tables.get("icmp");
+    }
+
+    public NDPTable ndp() {
+        return (NDPTable) tables.get("ndp");
     }
 
     public ARPTable arp() {
@@ -139,6 +177,10 @@ public class TablesService {
 
     public VPNTable vpn() {
         return (VPNTable) tables.get("vpn");
+    }
+
+    public Ipv6TransitionTable ipv6Transition() {
+        return (Ipv6TransitionTable) tables.get("ipv6transition");
     }
 
     public NTPTable ntp() {

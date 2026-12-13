@@ -20,8 +20,11 @@ public enum DetectionType {
     RECON_FINGERPRINTING_NEW("OS fingerprinting detected", Subsystem.ETHERNET),
 
     SPOOFING_ARP_NEW("ARP poisoning detected", Subsystem.ETHERNET),
+    SPOOFING_NDP_NEW("NDP spoofing detected", Subsystem.ETHERNET),
     SPOOFING_DHCP_ROGUE_SERVER("Rogue DHCP server detected", Subsystem.ETHERNET),
     SPOOFING_DHCP_PARAMETERS_CHANGED("DHCP server handing out changed configuration", Subsystem.ETHERNET),
+    SPOOFING_RA_ROGUE_ROUTER("Rogue IPv6 router detected", Subsystem.ETHERNET),
+    SPOOFING_RA_PARAMETERS_CHANGED("IPv6 router advertising changed configuration", Subsystem.ETHERNET),
     SPOOFING_NAME_RESOLUTION_POISONING("Name resolution poisoning detected", Subsystem.ETHERNET),
     SPOOFING_DNS_NEW("DNS spoofing detected", Subsystem.ETHERNET),
     DNS_TUNNEL("DNS tunnel detected", Subsystem.ETHERNET),
@@ -29,6 +32,14 @@ public enum DetectionType {
     ICMP_REDIRECT("ICMP redirect detected", Subsystem.ETHERNET),
     ICMP_TRACEROUTE("Traceroute detected", Subsystem.ETHERNET),
     ICMP_TUNNEL("ICMP tunnel detected", Subsystem.ETHERNET),
+    SEGMENTATION_POLICY_CROSSED("Connection across a segmentation policy", Subsystem.ETHERNET),
+    SEGMENTATION_POLICY_ATTEMPT("Connection attempt across a segmentation policy", Subsystem.ETHERNET),
+
+    PORTAL_INTEGRITY_PORTAL_MISSING("Expected captive portal not presented", Subsystem.ETHERNET),
+    PORTAL_INTEGRITY_PORTAL_UNEXPECTED("Unexpected captive portal presented", Subsystem.ETHERNET),
+    PORTAL_INTEGRITY_PORTAL_WRONG("Wrong captive portal presented", Subsystem.ETHERNET),
+    PORTAL_INTEGRITY_REQUEST_FAILED("Captive portal probe request failed", Subsystem.ETHERNET),
+    PORTAL_INTEGRITY_PROBE_SILENT("Captive portal probe stopped reporting", Subsystem.ETHERNET),
 
     // Monitors.
     MONITOR_TRIGGERED_ETHERNET("Ethernet Monitor triggered", Subsystem.ETHERNET),
@@ -42,13 +53,17 @@ public enum DetectionType {
     DOT11_MONITOR_FINGERPRINT("WiFi Network Monitor: Unexpected BSSID fingerprint detected", Subsystem.DOT11),
     DOT11_MONITOR_SIGNAL_TRACK("WiFi Network Monitor: Multiple BSSID signal tracks detected", Subsystem.DOT11),
     DOT11_MONITOR_DISCO_ANOMALIES("WiFi Network Monitor: Disconnection Event Anomalies detected", Subsystem.DOT11),
+    DOT11_MONITOR_CHANNEL_SWITCH_ANOMALIES("WiFi Network Monitor: Channel Switch Announcement Anomalies detected", Subsystem.DOT11),
+    DOT11_MONITOR_MULTIPLE_CHANNELS("WiFi Network Monitor: BSSID on multiple channels at once", Subsystem.DOT11),
     DOT11_MONITOR_SIMILAR_LOOKING_SSID("WiFi Network Monitor: SSID with a similar name to the monitored SSID detected", Subsystem.DOT11),
     DOT11_MONITOR_SSID_SUBSTRING("WiFi Network Monitor: SSID includes a forbidden substring", Subsystem.DOT11),
 
     // Other Dot11 alerts.
+    DOT11_CHANNEL_SWITCH_ANOMALIES("Channel Switch Announcement Anomalies detected", Subsystem.DOT11),
     DOT11_BANDIT_CONTACT("WiFi Bandit detected", Subsystem.DOT11),
     DOT11_PROBEREQ("Monitored probe request detected", Subsystem.DOT11),
     DOT11_UNAPPROVED_SSID("Unapproved SSID detected", Subsystem.DOT11),
+    DOT11_UNAPPROVED_HIDDEN_ACCESS_POINT("Unapproved hidden access point detected", Subsystem.DOT11),
     DOT11_UNAPPROVED_CLIENT("Unapproved WiFi Client detected", Subsystem.DOT11),
 
     // UAV alerts.

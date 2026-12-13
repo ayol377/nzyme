@@ -27,6 +27,8 @@ public class IcmpTracerouteFilters implements SqlFilterProvider {
                 return GeneratedSql.create(ipAddressMatch(bindId, prefix + "source_address", operator), "");
             case "source_mac":
                 return GeneratedSql.create(macAddressMatch(bindId, prefix + "source_mac", operator), "");
+            case "source_tag":
+                return GeneratedSql.create(assetTagMatch(bindId, prefix + "source_mac", operator), "");
             case "destination_address":
                 return GeneratedSql.create(ipAddressMatch(bindId, prefix + "destination_address", operator), "");
             case "protocol":
@@ -37,6 +39,8 @@ public class IcmpTracerouteFilters implements SqlFilterProvider {
                 return GeneratedSql.create(numericMatch(bindId, "jsonb_array_length(" + prefix + "routers)", operator), "");
             case "packet_count":
                 return GeneratedSql.create(numericMatch(bindId, prefix + "packet_count", operator), "");
+            case "ip_version":
+                return GeneratedSql.create(numericMatch(bindId, "family(" + prefix + "source_address)", operator), "");
             default:
                 throw new RuntimeException("Unknown field name [" + fieldName + "].");
         }
@@ -47,7 +51,7 @@ public class IcmpTracerouteFilters implements SqlFilterProvider {
             case EQUALS:
                 return column + " = :" + bindId + "::integer";
             case NOT_EQUALS:
-                return column + " <> :" + bindId + "::integer";
+                return notMatching(column + " = :" + bindId + "::integer");
             default:
                 throw new RuntimeException("Invalid operator [" + operator + "] for protocol field.");
         }

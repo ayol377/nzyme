@@ -8,10 +8,13 @@ import app.nzyme.core.dot11.monitoring.ssids.KnownSSIDsRegistryKeys;
 import app.nzyme.core.rest.UserAuthenticatedResource;
 import app.nzyme.core.rest.requests.ApproveByRegexRequest;
 import app.nzyme.core.rest.requests.UpdateConfigurationRequest;
+import app.nzyme.core.rest.requests.UUIDListRequest;
 import app.nzyme.core.rest.responses.dot11.monitoring.ssids.KnownNetworkDetailsResponse;
+import app.nzyme.core.rest.responses.dot11.monitoring.ssids.KnownNetworksBulkActionResponse;
 import app.nzyme.core.rest.responses.dot11.monitoring.ssids.KnownNetworksListResponse;
 import app.nzyme.core.rest.responses.dot11.monitoring.ssids.SSIDMonitoringConfigurationResponse;
 import app.nzyme.core.registry.RegistryChangeValidator;
+import app.nzyme.core.taps.Tap;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryResponse;
 import app.nzyme.plugin.rest.configuration.ConfigurationEntryValueType;
 import app.nzyme.plugin.rest.security.PermissionLevel;
@@ -39,6 +42,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.stream.Collectors;
 
 @Path("/api/dot11/monitoring/networks")
 @Produces(MediaType.APPLICATION_JSON)
@@ -60,7 +64,9 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
     @Operation(operationId = "findMonitoredSsids", summary = "List known networks of a tenant",
             description = "Returns all networks that SSID monitoring recorded for a tenant, called known networks, "
                     + "with their approval and ignore status. Pass a regular expression to only return matching SSIDs. "
-                    + "Sorted by SSID ascending unless both sorting parameters are passed. Networks that have not "
+                    + "Sorted by SSID ascending unless both sorting parameters are passed. Networks without a "
+                    + "signal strength come last when sorting by it. The signal strength of a network is only "
+                    + "returned if the calling user has access to the tap it was measured at. Networks that have not "
                     + "been seen for 30 days are deleted automatically. The page size is limited to 250. "
                     + "Requires the dot11_monitoring_manage feature permission.",
             externalDocs = @ExternalDocumentation(description = "SSID monitoring in the Nzyme documentation",
@@ -73,7 +79,7 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
                             @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                             @Parameter(description = "Page offset.") @QueryParam("offset") int offset,
                             @Parameter(description = "Optional regular expression. Only SSIDs matching it are returned.") @QueryParam("regex") @Nullable String regex,
-                            @Parameter(description = "Sorting column. One of SSID, STATUS, LAST_SEEN. Case insensitive.") @QueryParam("order_column") @Nullable String orderColumnParam,
+                            @Parameter(description = "Sorting column. One of SSID, STATUS, LAST_SEEN, SIGNAL_STRENGTH. Case insensitive.") @QueryParam("order_column") @Nullable String orderColumnParam,
                             @Parameter(description = "Sorting direction: ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
                             @Parameter(description = "Organization UUID.") @PathParam("organization_id") @NotNull UUID organizationId,
                             @Parameter(description = "Tenant UUID.") @PathParam("tenant_id") @NotNull UUID tenantId) {
@@ -90,12 +96,20 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
         OrderDirection orderDirection = OrderDirection.ASC;
         if (orderColumnParam != null && orderDirectionParam != null) {
             try {
-                orderColumn = Dot11.KnownSSIDOrderColumn.valueOf(orderColumnParam.toUpperCase());
-                orderDirection = OrderDirection.valueOf(orderDirectionParam.toUpperCase());
+                orderColumn = Dot11.KnownSSIDOrderColumn.valueOf(orderColumnParam.toUpperCase(Locale.ROOT));
+                orderDirection = OrderDirection.valueOf(orderDirectionParam.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
         }
+
+        Set<UUID> accessibleTaps = new HashSet<>(nzyme.getTapManager()
+                .allTapUUIDsAccessibleByUser(getAuthenticatedUser(sc)));
+        Map<UUID, String> tapNames = nzyme.getTapManager()
+                .findAllTapsOfTenant(organizationId, tenantId)
+                .stream()
+                .filter(tap -> accessibleTaps.contains(tap.uuid()))
+                .collect(Collectors.toMap(Tap::uuid, Tap::name));
 
         List<Dot11KnownNetwork> networks;
         long total;
@@ -108,16 +122,18 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
 
-            networks = nzyme.getDot11().findAllKnownNetworksByPattern(organizationId, tenantId, pattern, orderColumn, orderDirection, limit, offset);
+            networks = nzyme.getDot11().findAllKnownNetworksByPattern(organizationId, tenantId, pattern, orderColumn, orderDirection, tapNames.keySet(), limit, offset);
             total = nzyme.getDot11().countAllKnownNetworksByPattern(organizationId, tenantId, pattern);
         } else {
             // No regex supplied. Search for all.
             total = nzyme.getDot11().countAllKnownNetworks(organizationId, tenantId);
-            networks = nzyme.getDot11().findAllKnownNetworks(organizationId, tenantId, orderColumn, orderDirection, limit, offset);
+            networks = nzyme.getDot11().findAllKnownNetworks(organizationId, tenantId, orderColumn, orderDirection, tapNames.keySet(), limit, offset);
         }
 
         List<KnownNetworkDetailsResponse> result = Lists.newArrayList();
         for (Dot11KnownNetwork kn : networks) {
+            String tapName = kn.signalStrengthTap() == null ? null : tapNames.get(kn.signalStrengthTap());
+
             result.add(KnownNetworkDetailsResponse.create(
                     kn.uuid(),
                     kn.organizationId(),
@@ -126,7 +142,11 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
                     kn.isApproved(),
                     kn.isIgnored(),
                     kn.firstSeen(),
-                    kn.lastSeen()
+                    kn.lastSeen(),
+                    tapName == null ? null : kn.signalStrengthLow(),
+                    tapName == null ? null : kn.signalStrengthHigh(),
+                    tapName,
+                    kn.signalStrengthMeasuredAt()
             ));
         }
 
@@ -267,6 +287,46 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
         return Response.ok().build();
     }
 
+    @PUT
+    @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "dot11_monitoring_manage" })
+    @Path("/organization/{organization_id}/tenant/{tenant_id}/many/{action}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "applyToMonitoredSsids", summary = "Approve, ignore or delete multiple known networks",
+            description = "Applies one action to every known network in the list that belongs to the tenant. "
+                    + "APPROVE and IGNORE only apply to networks that are neither approved nor ignored, REVOKE "
+                    + "only to approved and UNIGNORE only to ignored networks. DELETE removes the records, and a "
+                    + "deleted network reappears as a new, unapproved network the next time it is observed. "
+                    + "Networks the action does not apply to and unknown UUIDs are skipped. At most 250 UUIDs "
+                    + "per call. Requires the dot11_monitoring_manage feature permission.")
+    @ApiResponse(responseCode = "200", description = "Action applied.",
+            content = @Content(schema = @Schema(implementation = KnownNetworksBulkActionResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Unknown action, missing request body or more than 250 UUIDs.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
+    public Response applyToMany(@Parameter(hidden = true) @Context SecurityContext sc,
+                                @Parameter(description = "Organization UUID.") @PathParam("organization_id") @NotNull UUID organizationId,
+                                @Parameter(description = "Tenant UUID.") @PathParam("tenant_id") @NotNull UUID tenantId,
+                                @Parameter(description = "APPROVE, REVOKE, IGNORE, UNIGNORE or DELETE. Case insensitive.") @PathParam("action") String actionParam,
+                                @RequestBody(description = "The UUIDs of the known networks.", required = true, content = @Content(mediaType = "application/json")) UUIDListRequest req) {
+        if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        if (req == null || req.uuids() == null || req.uuids().size() > 250 || req.uuids().contains(null)) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        Dot11.KnownNetworkBulkAction action;
+        try {
+            action = Dot11.KnownNetworkBulkAction.valueOf(actionParam.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        int affected = nzyme.getDot11().applyToKnownNetworks(req.uuids(), action, organizationId, tenantId);
+
+        return Response.ok(KnownNetworksBulkActionResponse.create(affected)).build();
+    }
+
     @DELETE
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "dot11_monitoring_manage" })
     @Path("/organization/{organization_id}/tenant/{tenant_id}")
@@ -331,7 +391,9 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
     @Operation(operationId = "findSsidMonitoringConfiguration", summary = "Get SSID monitoring configuration of a tenant",
             description = "Returns whether SSID monitoring and event generation are enabled, plus the dwell time in "
                     + "minutes that an SSID has to be active within the last 24 hours before Nzyme adds it to the "
-                    + "known networks. The dwell time defaults to 5 minutes. Values use the generic configuration "
+                    + "known networks. The dwell time defaults to 5 minutes. Also returns whether access points "
+                    + "that advertise without a network name are recorded, which is off by default and only has an "
+                    + "effect while SSID monitoring is enabled. Values use the generic configuration "
                     + "entry format of the web interface. Requires the dot11_monitoring_manage feature permission.",
             externalDocs = @ExternalDocumentation(description = "SSID monitoring in the Nzyme documentation",
                     url = "https://go.nzyme.org/wifi-ssid-monitoring"))
@@ -353,10 +415,12 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
                 KnownSSIDsRegistryKeys.EVENTING_IS_ENABLED.key(), organizationId, tenantId
         );
 
-        int dwellTimeMinutes = nzyme.getDatabaseCoreRegistry()
-                .getValue(KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.key(), organizationId, tenantId)
-                .map(Integer::valueOf)
-                .orElse(5);
+        int dwellTimeMinutes = KnownSSIDsRegistryKeys.dwellTimeMinutes(nzyme.getDatabaseCoreRegistry()
+                .getValue(KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.key(), organizationId, tenantId));
+
+        Optional<String> hiddenAccessPointsEnabled = nzyme.getDatabaseCoreRegistry().getValue(
+                KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED.key(), organizationId, tenantId
+        );
 
         SSIDMonitoringConfigurationResponse configuration = SSIDMonitoringConfigurationResponse.create(
                 ConfigurationEntryResponse.create(
@@ -388,6 +452,16 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
                         KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.requiresRestart(),
                         KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.constraints().orElse(Collections.emptyList()),
                         "wifi-ssid-monitoring"
+                ),
+                ConfigurationEntryResponse.create(
+                        KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED.key(),
+                        "Record hidden access points",
+                        hiddenAccessPointsEnabled.isPresent() && hiddenAccessPointsEnabled.get().equals("true"),
+                        ConfigurationEntryValueType.BOOLEAN,
+                        KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED.defaultValue().orElse(null),
+                        KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED.requiresRestart(),
+                        KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED.constraints().orElse(Collections.emptyList()),
+                        "wifi-ssid-monitoring"
                 )
         );
 
@@ -398,10 +472,12 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "dot11_monitoring_manage" })
     @Path("/organization/{organization_id}/tenant/{tenant_id}/configuration")
     @Operation(operationId = "updateSsidMonitoringConfiguration", summary = "Update SSID monitoring configuration of a tenant",
-            description = "Accepts the keys dot11_ssid_monitoring_enabled, dot11_ssid_monitoring_eventing_enabled and "
-                    + "dot11_ssid_monitoring_dwell_time_minutes in the change map, as reported by the configuration "
-                    + "endpoint. Nzyme only collects known networks while monitoring is enabled and only creates alerts "
-                    + "while eventing is enabled. Requires the dot11_monitoring_manage feature permission.",
+            description = "Accepts the keys dot11_ssid_monitoring_enabled, dot11_ssid_monitoring_eventing_enabled, "
+                    + "dot11_ssid_monitoring_dwell_time_minutes and dot11_ssid_monitoring_hidden_access_points_enabled "
+                    + "in the change map, as reported by the configuration endpoint. Nzyme only collects known "
+                    + "networks while monitoring is enabled, only records hidden access points while that is enabled "
+                    + "as well, and only creates alerts while eventing is enabled. "
+                    + "Requires the dot11_monitoring_manage feature permission.",
             externalDocs = @ExternalDocumentation(description = "SSID monitoring in the Nzyme documentation",
                     url = "https://go.nzyme.org/wifi-ssid-monitoring"))
     @ApiResponse(responseCode = "200", description = "Configuration updated.", content = @Content)
@@ -425,11 +501,19 @@ public class Dot11MonitoredSSIDsResource extends UserAuthenticatedResource {
         Optional<List<RegistryChangeValidator.Change>> changes = RegistryChangeValidator
                 .allowing(KnownSSIDsRegistryKeys.IS_ENABLED,
                         KnownSSIDsRegistryKeys.EVENTING_IS_ENABLED,
-                        KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES)
+                        KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES,
+                        KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED)
                 .validate(req.change());
 
         if (changes.isEmpty()) {
             return Response.status(422).build();
+        }
+
+        for (RegistryChangeValidator.Change c : changes.get()) {
+            if (c.key().equals(KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.key()) && !c.value().matches("\\d{1,9}")) {
+                LOG.info("Dwell time [{}] is no whole number of minutes.", c.value());
+                return Response.status(422).build();
+            }
         }
 
         for (RegistryChangeValidator.Change c : changes.get()) {

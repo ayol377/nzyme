@@ -1,18 +1,23 @@
 package app.nzyme.core.ethernet.beacons;
 
+import app.nzyme.core.ethernet.InternalAddresses;
 import app.nzyme.core.NzymeNode;
+import app.nzyme.core.detection.alerts.AlertOrigin;
 import app.nzyme.core.detection.alerts.DetectionType;
 import app.nzyme.core.ethernet.beacons.db.BeaconEntry;
 import app.nzyme.core.ethernet.beacons.db.BeaconExclusionEntry;
 import app.nzyme.core.ethernet.beacons.db.BeaconSourceEntry;
 import app.nzyme.core.taps.Tap;
+import app.nzyme.core.taps.intake.DetectionReplay;
 import app.nzyme.core.util.MetricNames;
+import app.nzyme.core.util.Tools;
 import com.codahale.metrics.Timer;
 import app.nzyme.plugin.Subsystem;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
 import jakarta.annotation.Nullable;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -31,10 +36,12 @@ import java.util.stream.Collectors;
 
 public class BeaconDetector {
 
+    private static final String REPLAY_NAME = "beacons";
+
     private static final Logger LOG = LogManager.getLogger(BeaconDetector.class);
 
     private static final List<String> EXCLUDED_L4_TAGS = List.of(
-            "TLS", "SOCKS", "DNS", "NTP", "STUN", "TURN", "DHCP4", "RTP", "WebRTC", "DTLS", "WireGuard", "OpenVPN", "DERP"
+            "TLS", "SOCKS", "DNS", "NTP", "STUN", "TURN", "DHCP4", "DHCP6", "RTP", "WebRTC", "DTLS", "WireGuard", "OpenVPN", "DERP", "Teredo"
     );
 
     private static final Duration MAXIMUM_COLLAPSE_WINDOW = Duration.standardSeconds(5);
@@ -121,6 +128,8 @@ public class BeaconDetector {
                            IntervalAnalysis.Result analysis,
                            DateTime detailSince) { }
 
+    private record NewAlert(Pending pending, BeaconEntry beacon, BeaconSourceEntry source, boolean newBeacon) { }
+
     public void runForTenant(UUID organizationId, UUID tenantId) {
         BeaconsConfiguration config = beacons.getConfiguration(organizationId, tenantId);
 
@@ -155,6 +164,49 @@ public class BeaconDetector {
         }
     }
 
+    /*
+     * A run only looks at pairs that were active since the run before it. What a tap delivered late was active
+     * before that. This run looks at every pair that was active since the late data began, over the same time a run
+     * over current data looks at. Late data from before that time is not searched for beacons.
+     */
+    public void replayForTenant(UUID organizationId, UUID tenantId, DetectionReplay.Budget budget) {
+        DetectionReplay replay = nzyme.getTablesService().backfills().replay();
+
+        List<DetectionReplay.Span> spans = replay.pending(REPLAY_NAME, organizationId, tenantId);
+        if (spans.isEmpty() || budget.isUsedUp()) {
+            return;
+        }
+
+        BeaconsConfiguration config = beacons.getConfiguration(organizationId, tenantId);
+        List<UUID> taps = nzyme.getTapManager().findAllTapsOfTenant(organizationId, tenantId)
+                .stream().map(Tap::uuid).collect(Collectors.toList());
+
+        if (!config.detectionEnabled() || config.enabledSources().isEmpty() || taps.isEmpty()) {
+            replay.skip(REPLAY_NAME, organizationId, tenantId);
+            return;
+        }
+
+        DateTime until = DateTime.now();
+        DateTime since = until.minusMinutes(config.detectionWindowMinutes());
+
+        DateTime activitySince = until;
+        for (DetectionReplay.Span span : spans) {
+            activitySince = span.from().isBefore(activitySince) ? span.from() : activitySince;
+        }
+
+        if (!runDetection(config, taps, since, later(since, activitySince.minus(ACTIVITY_MARGIN)), until, organizationId, tenantId)) {
+            return;
+        }
+
+        for (DetectionReplay.Span span : spans) {
+            if (span.delivered()) {
+                replay.finish(REPLAY_NAME, span.backfillId(), span.until());
+            } else if (span.evaluableUntil().isAfter(span.from())) {
+                replay.advance(REPLAY_NAME, span.backfillId(), span.evaluableUntil());
+            }
+        }
+    }
+
     private boolean runDetection(BeaconsConfiguration config,
                                  List<UUID> taps,
                                  DateTime since,
@@ -162,6 +214,8 @@ public class BeaconDetector {
                                  DateTime until,
                                  UUID organizationId,
                                  UUID tenantId) {
+        InternalAddresses.Rules internalAddresses = nzyme.getEthernet().internalAddresses().of(organizationId, tenantId);
+
         return nzyme.getDatabase().inTransaction(handle -> {
             /*
              * All nodes of a cluster run this detector. The advisory lock makes sure that only one node processes
@@ -183,12 +237,12 @@ public class BeaconDetector {
             try (Timer.Context ignored = candidateDiscoveryTimer.time()) {
                 if (config.enabledSources().contains(BeaconType.TLS)) {
                     readSource(handle, "TLS", candidates,
-                            () -> readTlsCandidates(handle, taps, since, activitySince, until, config));
+                            () -> readTlsCandidates(handle, taps, since, activitySince, until, config, internalAddresses));
                 }
 
                 if (config.enabledSources().contains(BeaconType.SOCKS)) {
                     readSource(handle, "SOCKS", candidates,
-                            () -> readSocksCandidates(handle, taps, since, activitySince, until, config));
+                            () -> readSocksCandidates(handle, taps, since, activitySince, until, config, internalAddresses));
                 }
 
                 if (config.enabledSources().contains(BeaconType.DNS)) {
@@ -254,6 +308,11 @@ public class BeaconDetector {
         Map<Long, Candidate> touchedBeacons = Maps.newHashMap();
         Set<Long> beaconsWithNewCheckins = new HashSet<>();
         Map<DetailSource, List<Pending>> pending = new EnumMap<>(DetailSource.class);
+
+        // Only the connections of a check-in say which taps saw it, so alerts wait until those are read.
+        List<NewAlert> newAlerts = Lists.newArrayList();
+        Map<Pending, Set<UUID>> tapsOfPending = new IdentityHashMap<>();
+        Map<Long, Set<UUID>> tapsOfBeacon = Maps.newHashMap();
 
         for (Candidate candidate : candidates) {
             try {
@@ -340,14 +399,14 @@ public class BeaconDetector {
                     detailSince = later(since, source.lastSeen().minus(MAXIMUM_COLLAPSE_WINDOW));
                 }
 
-                pending.computeIfAbsent(candidate.detailSource(), k -> Lists.newArrayList())
-                        .add(new Pending(candidate, beacon.id(), source.id(), analysis, detailSince));
+                Pending p = new Pending(candidate, beacon.id(), source.id(), analysis, detailSince);
+                pending.computeIfAbsent(candidate.detailSource(), k -> Lists.newArrayList()).add(p);
                 touchedBeacons.put(beacon.id(), candidate);
 
                 if (newBeacon && config.alertOnNewBeacon()) {
-                    raiseNewBeaconAlert(beacon, candidate, organizationId, tenantId);
+                    newAlerts.add(new NewAlert(p, beacon, source, true));
                 } else if (newSource && config.alertOnNewSource()) {
-                    raiseNewSourceAlert(beacon, source, organizationId, tenantId);
+                    newAlerts.add(new NewAlert(p, beacon, source, false));
                 }
             } catch (Exception e) {
                 LOG.error("Could not process beacon candidate [{}/{}] of tenant [{}/{}]. Skipping.",
@@ -363,6 +422,10 @@ public class BeaconDetector {
                     Map<Integer, List<Detail>> details = readDetails(handle, entry.getKey(), chunk, taps, until);
                     for (int i = 0; i < chunk.size(); i++) {
                         Pending p = chunk.get(i);
+                        Set<UUID> seenBy = tapsOf(details.getOrDefault(i, List.of()));
+                        tapsOfPending.put(p, seenBy);
+                        tapsOfBeacon.computeIfAbsent(p.beaconId(), k -> Sets.newLinkedHashSet()).addAll(seenBy);
+
                         int newCheckins = recordCheckins(handle, p, details.getOrDefault(i, List.of()));
                         beacons.updateSourceStatistics(handle, p.sourceId(), p.analysis(), newCheckins);
                         if (newCheckins > 0) {
@@ -375,6 +438,20 @@ public class BeaconDetector {
                             entry.getKey(), organizationId, tenantId, e);
                     handle.rollbackToSavepoint(savepoint);
                 }
+            }
+        }
+
+        for (NewAlert alert : newAlerts) {
+            try {
+                AlertOrigin origin = AlertOrigin.taps(tapsOfPending.getOrDefault(alert.pending(), Set.of()));
+                if (alert.newBeacon()) {
+                    raiseNewBeaconAlert(alert.beacon(), alert.pending().candidate(), origin, organizationId, tenantId);
+                } else {
+                    raiseNewSourceAlert(alert.beacon(), alert.source(), origin, organizationId, tenantId);
+                }
+            } catch (Exception e) {
+                LOG.error("Could not raise alert for beacon [{}] of tenant [{}/{}].",
+                        alert.beacon().uuid(), organizationId, tenantId, e);
             }
         }
 
@@ -410,10 +487,11 @@ public class BeaconDetector {
                 continue;
             }
 
+            AlertOrigin origin = AlertOrigin.taps(tapsOfBeacon.getOrDefault(touched.getKey(), Set.of()));
             if (classification == BeaconClassification.SUSPICIOUS && config.alertOnSuspiciousActivity()) {
-                raiseActivityAlert(refreshed.get(), DetectionType.BEACON_ACTIVITY_SUSPICIOUS, organizationId, tenantId);
+                raiseActivityAlert(refreshed.get(), DetectionType.BEACON_ACTIVITY_SUSPICIOUS, origin, organizationId, tenantId);
             } else if (classification == BeaconClassification.MALICIOUS && config.alertOnMaliciousActivity()) {
-                raiseActivityAlert(refreshed.get(), DetectionType.BEACON_ACTIVITY_MALICIOUS, organizationId, tenantId);
+                raiseActivityAlert(refreshed.get(), DetectionType.BEACON_ACTIVITY_MALICIOUS, origin, organizationId, tenantId);
             }
         }
     }
@@ -429,6 +507,17 @@ public class BeaconDetector {
         }
 
         return null;
+    }
+
+    private static Set<UUID> tapsOf(List<Detail> details) {
+        Set<UUID> taps = Sets.newLinkedHashSet();
+        for (Detail detail : details) {
+            if (detail.tapUuid() != null) {
+                taps.add(UUID.fromString(detail.tapUuid()));
+            }
+        }
+
+        return taps;
     }
 
     private int recordCheckins(Handle handle, Pending pending, List<Detail> details) {
@@ -566,7 +655,8 @@ public class BeaconDetector {
                                               DateTime since,
                                               DateTime activitySince,
                                               DateTime until,
-                                              BeaconsConfiguration config) {
+                                              BeaconsConfiguration config,
+                                              InternalAddresses.Rules internalAddresses) {
         List<Candidate> result = Lists.newArrayList();
         handle.createQuery("WITH active AS (SELECT DISTINCT source_address, source_mac, " +
                         "COALESCE(server_name, host(destination_address)) AS destination_host, destination_port " +
@@ -626,7 +716,7 @@ public class BeaconDetector {
                                 hasServerName ? destinationHost : null,
                                 destinationAddress,
                                 destinationPort,
-                                anySiteLocal(stringArray(row.get("destination_addresses"))),
+                                anySiteLocal(stringArray(row.get("destination_addresses")), internalAddresses),
                                 (String) row.get("source_address"),
                                 (String) row.get("source_mac"),
                                 destinationHost,
@@ -658,7 +748,8 @@ public class BeaconDetector {
                                                 DateTime since,
                                                 DateTime activitySince,
                                                 DateTime until,
-                                                BeaconsConfiguration config) {
+                                                BeaconsConfiguration config,
+                                                InternalAddresses.Rules internalAddresses) {
         List<Candidate> result = Lists.newArrayList();
         handle.createQuery("WITH " + SOCKS_TUNNELS_CTE +
                         ", active AS (SELECT DISTINCT source_address, source_mac, destination_host, destination_port " +
@@ -692,7 +783,8 @@ public class BeaconDetector {
                         // Tunneled destination addresses are only known for some SOCKS requests. We fall back to
                         // the proxy address to decide if this is a site-local destination.
                         boolean siteLocal = destinationAddress != null && isValidAddress(destinationAddress)
-                                ? isSiteLocal(destinationAddress) : isSiteLocal(proxyAddress);
+                                ? isSiteLocal(destinationAddress, internalAddresses)
+                                : isSiteLocal(proxyAddress, internalAddresses);
 
                         Map<String, Object> enrichment = Maps.newHashMap();
                         putIfNotNull(enrichment, "socks_type", row.get("socks_type"));
@@ -930,7 +1022,11 @@ public class BeaconDetector {
         return value == null ? null : ((Number) value).longValue();
     }
 
-    private void raiseNewBeaconAlert(BeaconEntry beacon, Candidate candidate, UUID organizationId, UUID tenantId) {
+    private void raiseNewBeaconAlert(BeaconEntry beacon,
+                                     Candidate candidate,
+                                     AlertOrigin origin,
+                                     UUID organizationId,
+                                     UUID tenantId) {
         Map<String, String> attributes = beaconAttributes(beacon);
         attributes.put("source_address", candidate.sourceAddress);
 
@@ -938,7 +1034,7 @@ public class BeaconDetector {
                 organizationId,
                 tenantId,
                 null,
-                null,
+                origin,
                 DetectionType.BEACON_NEW,
                 Subsystem.ETHERNET,
                 "New " + BeaconType.valueOf(beacon.type()).getHumanReadable() + " \"" + beacon.name()
@@ -948,7 +1044,11 @@ public class BeaconDetector {
         );
     }
 
-    private void raiseNewSourceAlert(BeaconEntry beacon, BeaconSourceEntry source, UUID organizationId, UUID tenantId) {
+    private void raiseNewSourceAlert(BeaconEntry beacon,
+                                     BeaconSourceEntry source,
+                                     AlertOrigin origin,
+                                     UUID organizationId,
+                                     UUID tenantId) {
         Map<String, String> attributes = beaconAttributes(beacon);
         attributes.put("source_address", source.sourceAddress());
         if (source.sourceMac() != null) {
@@ -959,7 +1059,7 @@ public class BeaconDetector {
                 organizationId,
                 tenantId,
                 null,
-                null,
+                origin,
                 DetectionType.BEACON_NEW_SOURCE,
                 Subsystem.ETHERNET,
                 "New device [" + source.sourceAddress() + "] joined " + BeaconType.valueOf(beacon.type()).getHumanReadable()
@@ -969,12 +1069,16 @@ public class BeaconDetector {
         );
     }
 
-    private void raiseActivityAlert(BeaconEntry beacon, DetectionType type, UUID organizationId, UUID tenantId) {
+    private void raiseActivityAlert(BeaconEntry beacon,
+                                    DetectionType type,
+                                    AlertOrigin origin,
+                                    UUID organizationId,
+                                    UUID tenantId) {
         nzyme.getDetectionAlertService().raiseAlert(
                 organizationId,
                 tenantId,
                 null,
-                null,
+                origin,
                 type,
                 Subsystem.ETHERNET,
                 "Activity on " + beacon.classification().toLowerCase() + " " + BeaconType.valueOf(beacon.type()).getHumanReadable()
@@ -1010,7 +1114,7 @@ public class BeaconDetector {
             return host;
         }
 
-        return host + ":" + beacon.destinationPort();
+        return Tools.addressWithPort(host, beacon.destinationPort());
     }
 
     static boolean isMoreSpecificType(BeaconType candidateType, String existingType) {
@@ -1074,9 +1178,9 @@ public class BeaconDetector {
         return result;
     }
 
-    private static boolean anySiteLocal(List<String> addresses) {
+    private static boolean anySiteLocal(List<String> addresses, InternalAddresses.Rules internalAddresses) {
         for (String address : addresses) {
-            if (address != null && isSiteLocal(address)) {
+            if (address != null && isSiteLocal(address, internalAddresses)) {
                 return true;
             }
         }
@@ -1104,14 +1208,14 @@ public class BeaconDetector {
         }
     }
 
-    public static boolean isSiteLocal(String address) {
+    public static boolean isSiteLocal(String address, InternalAddresses.Rules internalAddresses) {
         if (!isValidAddress(address)) {
             return false;
         }
 
         try {
             InetAddress a = InetAddress.getByName(address);
-            return a.isSiteLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress();
+            return internalAddresses.isSiteLocal(a) || a.isLoopbackAddress() || a.isAnyLocalAddress();
         } catch (UnknownHostException e) {
             return false;
         }

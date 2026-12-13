@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -20,13 +20,24 @@ package app.nzyme.core.rest;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.detection.alerts.DetectionAlertService;
 import app.nzyme.core.ethernet.L4Type;
+import app.nzyme.core.floorplans.db.FloorShapeEntry;
+import app.nzyme.core.floorplans.db.TenantLocationEntry;
+import app.nzyme.core.floorplans.db.TenantLocationFloorEntry;
+import app.nzyme.core.rest.authentication.AuthenticatedUser;
 import app.nzyme.core.rest.resources.ethernet.ReconAddressResponses;
 import app.nzyme.core.detection.alerts.db.DetectionAlertAttributeEntry;
 import app.nzyme.core.detection.alerts.db.DetectionAlertEntry;
 import app.nzyme.core.rest.responses.alerts.DetectionAlertDetailsResponse;
+import app.nzyme.core.rest.responses.floorplans.TapPositionResponse;
+import app.nzyme.core.rest.responses.floorplans.TenantLocationFloorDetailsResponse;
+import app.nzyme.core.rest.responses.floorplans.TenantLocationFloorListResponse;
 import app.nzyme.core.shared.db.GenericIntegerHistogramEntry;
+import app.nzyme.core.taps.Tap;
+import app.nzyme.core.util.Tools;
 import com.google.common.base.Strings;
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.core.MultivaluedMap;
 import org.joda.time.DateTime;
@@ -36,6 +47,9 @@ import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class RestTools {
 
@@ -94,12 +108,14 @@ public class RestTools {
                                                                     List<DetectionAlertAttributeEntry> attributes) {
         long timelineEntries = nzyme.getDetectionAlertService().countAlertTimelineEntries(alert.id());
 
-        return buildAlertDetailsResponse(nzyme, alert, attributes, Math.max(0, timelineEntries - 1));
+        return buildAlertDetailsResponse(nzyme, alert, attributes,
+                nzyme.getDetectionAlertService().findLocationName(alert), Math.max(0, timelineEntries - 1));
     }
 
     public static DetectionAlertDetailsResponse buildAlertDetailsResponse(NzymeNode nzyme,
                                                                     DetectionAlertEntry alert,
                                                                     List<DetectionAlertAttributeEntry> attributes,
+                                                                    String locationName,
                                                                     long reactivationCount) {
         Map<String, String> responseAttributes = Maps.newTreeMap();
         for (DetectionAlertAttributeEntry attribute : attributes) {
@@ -125,6 +141,8 @@ public class RestTools {
                 alert.uuid(),
                 alert.dot11MonitoredNetworkId(),
                 alert.tapId(),
+                alert.locationId(),
+                locationName,
                 alert.detectionType(),
                 alert.subsystem(),
                 alert.details(),
@@ -141,6 +159,45 @@ public class RestTools {
                 alert.organizationId(),
                 alert.tenantId()
         );
+    }
+
+    public static TenantLocationFloorListResponse buildFloorList(NzymeNode nzyme,
+                                                               TenantLocationEntry location,
+                                                               AuthenticatedUser user,
+                                                               int limit,
+                                                               int offset) {
+        Set<UUID> accessibleTaps = Sets.newHashSet(nzyme.getTapManager()
+                .allTapUUIDsAccessibleByUser(user, location.organizationId(), location.tenantId()));
+        List<Tap> taps = nzyme.getTapManager().findAllTapsAtLocation(location.uuid());
+
+        Set<UUID> floorsWithLayout = nzyme.getFloorPlans().findFloorsWithLayout(location.uuid());
+
+        List<TenantLocationFloorDetailsResponse> floors = Lists.newArrayList();
+        for (TenantLocationFloorEntry floor : nzyme.getFloorPlans().findFloors(location.uuid(), limit, offset)) {
+            List<TapPositionResponse> tapPositions = Lists.newArrayList();
+            for (Tap tap : taps) {
+                if (floor.uuid().equals(tap.floorId()) && tap.x() != null && tap.y() != null
+                        && accessibleTaps.contains(tap.uuid())) {
+                    tapPositions.add(TapPositionResponse.create(tap.uuid(), tap.name(), tap.x(), tap.y(),
+                            tap.lastReport(), Tools.isTapActive(tap.lastReport())));
+                }
+            }
+
+            floors.add(TenantLocationFloorDetailsResponse.create(
+                    floor.uuid(),
+                    floor.locationId(),
+                    floor.number(),
+                    Tools.buildFloorName(floor),
+                    floorsWithLayout.contains(floor.layoutSourceId()),
+                    tapPositions.size(),
+                    tapPositions,
+                    Tools.round(floor.pathLossExponent(), 1),
+                    floor.createdAt(),
+                    floor.updatedAt()
+            ));
+        }
+
+        return TenantLocationFloorListResponse.create(nzyme.getFloorPlans().countFloors(location.uuid()), floors);
     }
 
 }

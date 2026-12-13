@@ -12,9 +12,10 @@ public enum TableClass {
                     "space on every page for updates.",
             1, 1000, 2, 85, true,
             List.of("l4_sessions", "tls_sessions", "nat_traversal_discoveries", "nat_stun_negotiation_flows",
-                    "vpn_tunnels", "ssh_sessions", "socks_tunnels", "rtsp_streams", "dhcp_transactions",
+                    "vpn_tunnels", "ipv6_transition_tunnels", "ssh_sessions", "socks_tunnels", "rtsp_streams", "dhcp_transactions",
                     "webrtc_conversations", "tcp_probes", "assets_attributes", "assets_communication",
-                    "assets_activity", "beacon_checkins", "tasks_queue", "recon_probe_history")
+                    "assets_activity", "beacon_checkins", "tasks_queue", "recon_probe_history", "segmentation_flows",
+                    "segmentation_crossings")
     ),
 
     APPEND(
@@ -22,15 +23,17 @@ public enum TableClass {
             "Time series tables",
             "Inserted, never updated, and deleted in bulk when they age out. Pages are filled completely.",
             5, 1000, 2, 100, false,
-            List.of("arp_packets", "icmp_packets", "dns_log", "dns_pairs", "dns_statistics", "l4_statistics",
+            List.of("arp_packets", "icmp_packets", "ndp_messages", "ndp_router_advertisements", "dns_log",
+                    "dns_pairs", "dns_statistics", "l4_statistics",
                     "ntp_transactions", "name_resolution_responses", "portal_integrity_reports",
                     "portal_integrity_hops", "portal_integrity_dhcp_leases", "assets_statistics", "dot11_ssids",
                     "dot11_bssids", "dot11_channels", "dot11_channel_histograms", "dot11_bssid_clients",
                     "dot11_clients", "dot11_client_probereq_ssids", "dot11_disco_frames",
+                    "dot11_channel_switches", "dot11_connection_frames", "dot11_frame_overflows",
                     "dot11_timeline_events", "bluetooth_devices", "uavs",
                     "uavs_timelines", "uavs_vectors", "tap_metrics_gauges", "tap_metrics_timers",
                     "node_metrics_gauges", "node_metrics_timers", "tap_captures_frequencies", "events",
-                    "database_maintenance_log")
+                    "database_maintenance_log", "tap_report_receipts")
     ),
 
     HOT(
@@ -42,10 +45,14 @@ public enum TableClass {
             List.of("assets", "assets_hostnames", "assets_ip_addresses", "nodes", "taps", "tap_buses",
                     "tap_captures", "bus_channels", "health_indicators", "registry", "context_mac_addresses",
                     "database_usage_snapshots",
-                    "context_mac_addresses_transparent", "auth_users", "dot11_known_networks", "monitors",
+                    "context_mac_addresses_transparent", "auth_users", "dot11_known_networks",
+                    "dot11_known_hidden_access_points", "dot11_fingerprints", "monitors",
                     "beacons", "beacon_sources", "beacon_exclusions", "recon_scan_targets", "recon_scans",
+                    "dot11_disco_anomalies",
                     "detection_alerts", "detection_alert_attributes", "detection_alert_timeline", "certificates",
-                    "spoofing_dhcp_detection_state")
+                    "spoofing_dhcp_detection_state", "dashboard_displays", "segmentation_findings",
+                    "segmentation_engine_state", "segmentation_exclusions", "portal_integrity_control_urls",
+                    "tap_backfills", "tap_backfill_replays")
     );
 
     private final String key;

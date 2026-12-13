@@ -3,7 +3,8 @@ use serde::{Serialize, ser::SerializeStruct};
 use chrono::{Utc, DateTime};
 use sha2::{Sha256, Digest};
 use crate::alerting::alert_types::{AlertAttribute, Dot11AlertType};
-use crate::configuration::Configuration;
+use std::collections::BTreeMap;
+use crate::configuration::{Configuration, PortalIntegrityConfiguration};
 
 #[derive(Serialize)]
 pub struct StatusReport {
@@ -19,7 +20,31 @@ pub struct StatusReport {
     pub log_counts: HashMap<String, u128>,
     pub engagement_logs: Vec<EngagementLogReport>,
     pub rpi: Option<String>,
-    pub configuration: ConfigurationReport
+    pub configuration: ConfigurationReport,
+    pub portal_integrity_probes: HashMap<String, PortalIntegrityProbeReport>
+}
+
+/*
+ * The node tells a probe that stopped reporting from one that was removed here by what is listed. This is not
+ * part of the configuration report, which the node passes on to Nzyme Connect.
+ */
+#[derive(Serialize)]
+pub struct PortalIntegrityProbeReport {
+    pub active: bool,
+    pub interval_minutes: u64,
+    pub control_urls: Vec<String>,
+    pub ipv6: bool
+}
+
+/*
+ * What the configuration print CLI flag shows: the configuration report and the portal integrity probes. The
+ * report itself leaves the probes out, because the node passes it on to Nzyme Connect.
+ */
+#[derive(Serialize)]
+pub struct PrintedConfiguration {
+    #[serde(flatten)]
+    pub configuration: ConfigurationReport,
+    pub portal_integrity_checks: BTreeMap<String, PortalIntegrityConfiguration>
 }
 
 // Note that this is also used for the configuration print CLI flag.
@@ -28,7 +53,14 @@ pub struct ConfigurationReport {
     pub general: ConfigurationReportGeneral,
     pub performance: ConfigurationReportPerformance,
     pub misc: ConfigurationReportMisc,
+    pub journal: ConfigurationReportJournal,
     pub protocols: ConfigurationReportProtocols,
+}
+
+#[derive(Serialize)]
+pub struct ConfigurationReportJournal {
+    pub directory: String,
+    pub max_size_bytes: u64
 }
 
 #[derive(Serialize)]
@@ -45,6 +77,7 @@ pub struct ConfigurationReportPerformance {
     pub wifi_brokers: i32,
     pub wifi_broker_buffer_capacity: usize,
     pub ethernet_broker_buffer_capacity: usize,
+    pub capture_buffer_size: i32,
     pub bluetooth_devices_pipeline_size: Option<i32>,
     pub shared_protocol_processors: Option<i32>
 }
@@ -53,7 +86,10 @@ pub struct ConfigurationReportPerformance {
 pub struct ConfigurationReportMisc {
     pub context_mac_ip_retention_hours: i32,
     pub context_mac_hostname_retention_hours: i32,
-    pub panic_log_file_path: Option<String>
+    pub panic_log_file_path: Option<String>,
+    pub cgnat_is_internal: bool,
+    pub internal_networks: Vec<String>,
+    pub accept_offloaded_checksums: bool
 }
 
 #[derive(Serialize)]
@@ -135,13 +171,21 @@ impl TryFrom<Configuration> for ConfigurationReport {
                 wifi_brokers: c.performance.wifi_brokers,
                 wifi_broker_buffer_capacity: c.performance.wifi_broker_buffer_capacity,
                 ethernet_broker_buffer_capacity: c.performance.ethernet_broker_buffer_capacity,
+                capture_buffer_size: c.performance.capture_buffer_size,
                 bluetooth_devices_pipeline_size: c.performance.bluetooth_devices_pipeline_size,
                 shared_protocol_processors: c.performance.shared_protocol_processors
             },
             misc: ConfigurationReportMisc {
                 context_mac_ip_retention_hours: c.misc.context_mac_ip_retention_hours,
                 context_mac_hostname_retention_hours: c.misc.context_mac_hostname_retention_hours,
-                panic_log_file_path: c.misc.panic_log_file_path
+                panic_log_file_path: c.misc.panic_log_file_path,
+                cgnat_is_internal: c.misc.cgnat_is_internal.unwrap_or(false),
+                internal_networks: c.misc.internal_networks,
+                accept_offloaded_checksums: c.misc.accept_offloaded_checksums
+            },
+            journal: ConfigurationReportJournal {
+                directory: c.journal.directory,
+                max_size_bytes: c.journal.max_size_bytes
             },
             protocols: ConfigurationReportProtocols {
                 wifi: ConfigurationReportProtocolsWifi {
@@ -235,7 +279,14 @@ pub struct CaptureReport {
     pub is_running: bool,
     pub received: u128,
     pub dropped_buffer: u128,
-    pub dropped_interface: u128
+    pub dropped_interface: u128,
+    pub offloads: Option<Vec<CaptureOffloadReport>>
+}
+
+#[derive(Serialize)]
+pub struct CaptureOffloadReport {
+    pub interface: String,
+    pub feature: String
 }
 
 #[derive(Serialize)]
@@ -286,8 +337,12 @@ pub struct DNSLogReport {
 #[derive(Serialize)]
 pub struct Dot11TableReport {
     pub bssids: HashMap<String, BssidReport>,
+    pub fingerprint_parameters: HashMap<String, HashMap<&'static str, String>>,
     pub clients: HashMap<String, Dot11ClientReport>,
     pub disco: Dot11DiscoReport,
+    pub connection_frames: Vec<Dot11ConnectionFrameReport>,
+    pub connection_frame_overflow: Vec<Dot11FrameOverflowReport>,
+    pub channel_switches: Vec<Dot11ChannelSwitchReport>,
     pub alerts: Vec<Dot11AlertReport>
 }
 
@@ -296,15 +351,19 @@ pub struct BssidReport {
     pub advertised_networks: HashMap<String, AdvertisedNetworkReport>,
     pub clients: HashMap<String, Dot11ClientStatisticsReport>,
     pub hidden_ssid_frames: u128,
+    pub hidden_network: Option<AdvertisedNetworkReport>,
     pub signal_strength: SignalStrengthReport,
     pub fingerprints: Vec<String>,
+    pub fingerprint_frame_types: Vec<u8>,
+    pub declared_frequencies: HashMap<u16, u64>
 }
 
 #[derive(Serialize)]
 pub struct Dot11ClientReport {
     pub probe_request_ssids: HashMap<String, u128>,
     pub wildcard_probe_requests: u128,
-    pub signal_strength: SignalStrengthReport
+    pub signal_strength: SignalStrengthReport,
+    pub signal_by_frequency: HashMap<u16, FrequencySignalStrengthReport>
 }
 
 #[derive(Serialize)]
@@ -316,7 +375,17 @@ pub struct Dot11AlertReport {
 
 #[derive(Serialize)]
 pub struct Dot11DiscoReport {
-    pub frames: Vec<Dot11DiscoFrameReport>
+    pub frames: Vec<Dot11DiscoFrameReport>,
+    pub overflow: Vec<Dot11FrameOverflowReport>
+}
+
+#[derive(Serialize)]
+pub struct Dot11FrameOverflowReport {
+    pub bssid: String,
+    pub frame_type: String,
+    pub frame_count: u64,
+    pub oldest_frame_age_ms: u64,
+    pub newest_frame_age_ms: u64
 }
 
 #[derive(Serialize)]
@@ -325,10 +394,58 @@ pub struct Dot11DiscoFrameReport {
     pub transmitter: String,
     pub receiver: String,
     pub bssid: String,
-    pub reason_code: u16,
+    pub reason_code: Option<u16>,
+    pub protected: bool,
     pub frequency: Option<u16>,
-    pub frame_count: u128,
+    pub frame_count: u64,
+    pub retry_frames: u64,
+    pub pair_sequence_numbers: u32,
+    pub integrity_frames: u64,
+    pub order_frames: u64,
+    pub oldest_frame_age_ms: u64,
+    pub newest_frame_age_ms: u64,
+    pub signal_strength: Option<SignalStrengthReport>,
+    pub signal_histogram: HashMap<i8, u64>
+}
+
+#[derive(Serialize)]
+pub struct Dot11ConnectionFrameReport {
+    pub frame_type: String,
+    pub transmitter: String,
+    pub receiver: String,
+    pub bssid: String,
+    pub algorithm: Option<u16>,
+    pub transaction: Option<u16>,
+    pub status_code: Option<u16>,
+    pub frequency: Option<u16>,
+    pub frame_count: u64,
+    pub retry_frames: u64,
+    pub oldest_frame_age_ms: u64,
+    pub newest_frame_age_ms: u64,
     pub signal_strength: Option<SignalStrengthReport>
+}
+
+#[derive(Serialize)]
+pub struct Dot11ChannelSwitchReport {
+    pub bssid: String,
+    pub frame_type: String,
+    pub announcement_type: String,
+    pub switch_mode: u8,
+    pub new_operating_class: Option<u8>,
+    pub new_channel: u8,
+    pub frequency: Option<u16>,
+    pub count_min: u8,
+    pub count_max: u8,
+    pub frame_count: u64,
+    pub peak_frames_per_second: u32,
+    pub timestamp_repetitions: u32,
+    pub timestamp_mismatch_frames: u64,
+    pub interleaved_beacons: u64,
+    pub trailing_element_frames: u64,
+    pub dsss_only: Option<bool>,
+    pub country_code: Option<String>,
+    pub signal_strength: Option<SignalStrengthReport>,
+    pub signal_histogram: HashMap<u16, HashMap<i8, u64>>
 }
 
 #[derive(Serialize)]
@@ -342,7 +459,8 @@ pub struct AdvertisedNetworkReport {
     pub signal_strength: SignalStrengthReport,
     pub signal_histogram: HashMap<u16, HashMap<i8, u128>>,
     pub infrastructure_types: Vec<String>,
-    pub channel_statistics: HashMap<u16, HashMap<String, Dot11ChannelStatisticsReport>>
+    pub channel_statistics: HashMap<u16, HashMap<String, Dot11ChannelStatisticsReport>>,
+    pub declared_frequencies: HashMap<u16, u64>
 }
 
 #[derive(Serialize)]
@@ -356,7 +474,9 @@ pub struct SignalStrengthReport {
 pub struct SecurityInformationReport {
     pub protocols: Vec<String>,
     pub suites: Dot11CipherSuites,
-    pub pmf: PmfReport
+    pub pmf: PmfReport,
+    pub operating_channel_validation: bool,
+    pub beacon_protection: bool
 }
 
 #[derive(Serialize)]
@@ -386,7 +506,16 @@ pub struct Dot11ClientStatisticsReport {
     pub tx_bytes: u128,
     pub rx_frames: u128,
     pub rx_bytes: u128,
-    pub signal_strength: SignalStrengthReport
+    pub signal_strength: Option<SignalStrengthReport>,
+    pub signal_by_frequency: HashMap<u16, FrequencySignalStrengthReport>
+}
+
+#[derive(Serialize)]
+pub struct FrequencySignalStrengthReport {
+    pub min: i8,
+    pub max: i8,
+    pub average: f32,
+    pub frames: u64
 }
 
 #[derive(Serialize)]

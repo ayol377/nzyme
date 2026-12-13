@@ -2,6 +2,7 @@ package app.nzyme.core.events.types;
 
 import app.nzyme.core.detection.alerts.DetectionType;
 import com.google.auto.value.AutoValue;
+import jakarta.annotation.Nullable;
 import org.joda.time.DateTime;
 
 import java.util.Map;
@@ -24,14 +25,21 @@ public abstract class DetectionEvent {
      */
     public abstract Map<String, String> attributes();
 
+    @Nullable
+    public abstract UUID locationId();
+    public abstract String locationName();
     public abstract DateTime timestamp();
 
-    public static DetectionEvent create(UUID alertId, DetectionType detectionType, String details, Map<String, String> attributes, DateTime timestamp) {
+    public static DetectionEvent create(UUID alertId, DetectionType detectionType, String details,
+                                        Map<String, String> attributes, @Nullable UUID locationId,
+                                        String locationName, DateTime timestamp) {
         return builder()
                 .alertId(alertId)
                 .detectionType(detectionType)
                 .details(details)
                 .attributes(attributes)
+                .locationId(locationId)
+                .locationName(locationName)
                 .timestamp(timestamp)
                 .build();
     }
@@ -49,6 +57,10 @@ public abstract class DetectionEvent {
         public abstract Builder details(String details);
 
         public abstract Builder attributes(Map<String, String> attributes);
+
+        public abstract Builder locationId(@Nullable UUID locationId);
+
+        public abstract Builder locationName(String locationName);
 
         public abstract Builder timestamp(DateTime timestamp);
 

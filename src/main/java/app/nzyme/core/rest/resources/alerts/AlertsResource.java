@@ -1,11 +1,20 @@
 package app.nzyme.core.rest.resources.alerts;
 
+import app.nzyme.core.rest.responses.dot11.fingerprints.FingerprintComparisons;
+import app.nzyme.core.rest.responses.dot11.fingerprints.FingerprintComparisonResponse;
+import app.nzyme.core.dot11.fingerprints.Fingerprints;
+import app.nzyme.core.dot11.fingerprints.FingerprintParameters;
+import app.nzyme.core.dot11.db.monitoring.MonitoredSSID;
+import app.nzyme.core.dot11.db.monitoring.MonitoredFingerprint;
+import app.nzyme.core.dot11.db.monitoring.MonitoredBSSID;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.database.OrderDirection;
 import app.nzyme.core.database.generic.StringNumberAggregationResult;
 import app.nzyme.core.database.generic.TwoColumnHistogramOrderColumn;
 import app.nzyme.core.detection.alerts.DetectionAlertService;
 import app.nzyme.core.detection.alerts.DetectionType;
+import app.nzyme.core.detection.alerts.actions.AlertAction;
+import app.nzyme.core.detection.alerts.actions.AlertActions;
 import app.nzyme.core.detection.alerts.db.DetectionAlertSearchEntry;
 import app.nzyme.core.rest.resources.ethernet.ReconAddressResponses;
 import app.nzyme.core.rest.responses.shared.HistogramValueStructureResponse;
@@ -70,7 +79,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static app.nzyme.core.rest.RestTools.buildAlertDetailsResponse;
-import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/alerts")
 @Produces(MediaType.APPLICATION_JSON)
@@ -93,9 +101,12 @@ public class AlertsResource extends UserAuthenticatedResource {
             description = "Returns the alerts of a tenant whose lifetime overlaps the time range and that match "
                     + "the filters, together with the number of matching alerts and how many of them are active. "
                     + "Resolved alerts are included. Each alert carries its status (Active, Inactive or Resolved), "
-                    + "the address and MAC address of the device it is about when its attributes identify one, and "
-                    + "how often it was re-activated after a pause. Filter fields: status, type, subsystem, "
-                    + "details, affected_address, affected_mac, attribute (matches the value of any attribute) and "
+                    + "the location it was raised at, the address and MAC address of the device it is about when "
+                    + "its attributes identify one, and how often it was re-activated after a pause. Something "
+                    + "that is observed at several locations is one alert per location. Alerts that could not be "
+                    + "placed have no location ID and the location name \"No Location\". Filter fields: status, "
+                    + "type, subsystem, location (matches the location name, including \"No Location\"), details, "
+                    + "affected_address, affected_mac, attribute (matches the value of any attribute) and "
                     + "reactivations. The page size cannot be larger than 250. Requires the alerts_view feature "
                     + "permission.")
     @ApiResponse(responseCode = "200", description = "Alerts found.",
@@ -108,7 +119,7 @@ public class AlertsResource extends UserAuthenticatedResource {
                             @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") @NotNull UUID tenantId,
                             @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                             @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
-                            @Parameter(description = "Sorting column. Must be passed together with the sorting direction. One of STATUS, DETAILS, DETECTION_TYPE, SUBSYSTEM, AFFECTED_ADDRESS, AFFECTED_MAC, REACTIVATIONS, CREATED_AT, LAST_SEEN.") @QueryParam("order_column") @Nullable String orderColumnParam,
+                            @Parameter(description = "Sorting column. Must be passed together with the sorting direction. One of STATUS, DETAILS, DETECTION_TYPE, SUBSYSTEM, LOCATION, AFFECTED_ADDRESS, AFFECTED_MAC, REACTIVATIONS, CREATED_AT, LAST_SEEN.") @QueryParam("order_column") @Nullable String orderColumnParam,
                             @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
                             @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                             @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
@@ -122,7 +133,7 @@ public class AlertsResource extends UserAuthenticatedResource {
         }
 
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         DetectionAlertService.OrderColumn orderColumn = DetectionAlertService.OrderColumn.LAST_SEEN;
         OrderDirection orderDirection = OrderDirection.DESC;
@@ -145,7 +156,7 @@ public class AlertsResource extends UserAuthenticatedResource {
                 orderColumn, orderDirection, limit, offset)) {
             List<DetectionAlertAttributeEntry> attributes = alerts.findAlertAttributes(entry.alert().id());
 
-            responsesList.add(buildAlertDetailsResponse(nzyme, entry.alert(), attributes,
+            responsesList.add(buildAlertDetailsResponse(nzyme, entry.alert(), attributes, entry.locationName(),
                     Math.max(0, entry.reactivations())));
         }
 
@@ -173,7 +184,7 @@ public class AlertsResource extends UserAuthenticatedResource {
 
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         return histogramResponse(nzyme.getDetectionAlertService()
                 .getActiveAlertsHistogram(organizationId, tenantId, timeRange, bucketing, filters), bucketing);
@@ -199,7 +210,7 @@ public class AlertsResource extends UserAuthenticatedResource {
 
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         return histogramResponse(nzyme.getDetectionAlertService()
                 .getNewAlertsHistogram(organizationId, tenantId, timeRange, bucketing, filters), bucketing);
@@ -249,6 +260,31 @@ public class AlertsResource extends UserAuthenticatedResource {
                                            @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                            @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         return aggregation(sc, DetectionAlertService.AggregationKey.SUBSYSTEM, HistogramValueType.GENERIC,
+                organizationId, tenantId, timeRangeParameter, filtersParameter, orderColumnParam,
+                orderDirectionParam, limit, offset);
+    }
+
+    @GET
+    @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "alerts_view" })
+    @Path("/histograms/locations/top")
+    @Operation(operationId = "findTopAlertLocations", summary = "List top alert locations",
+            description = "Returns the names of the locations with the most matching alerts in the time range, "
+                    + "with the alert count of each. Alerts without a location are counted under \"No Location\". "
+                    + "Requires the alerts_view feature permission.")
+    @ApiResponse(responseCode = "200", description = "Histogram found.",
+            content = @Content(schema = @Schema(implementation = TwoColumnTableHistogramResponse.class)))
+    @ApiResponse(responseCode = "400", description = "The sorting column or direction is not valid.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Organization or tenant not found, or not accessible by the calling user.", content = @Content)
+    public Response topLocationsHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
+                                          @Parameter(description = "Organization UUID.") @QueryParam("organization_id") @NotNull UUID organizationId,
+                                          @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") @NotNull UUID tenantId,
+                                          @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
+                                          @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
+                                          @Parameter(description = "Sorting column, KEY or VALUE. Must be passed together with the sorting direction.") @QueryParam("order_column") @Nullable String orderColumnParam,
+                                          @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
+                                          @Parameter(description = "Page size.") @QueryParam("limit") int limit,
+                                          @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
+        return aggregation(sc, DetectionAlertService.AggregationKey.LOCATION, HistogramValueType.GENERIC,
                 organizationId, tenantId, timeRangeParameter, filtersParameter, orderColumnParam,
                 orderDirectionParam, limit, offset);
     }
@@ -322,7 +358,7 @@ public class AlertsResource extends UserAuthenticatedResource {
         }
 
         nzyme.getDetectionAlertService().markAlertsAsResolved(organizationId, tenantId,
-                parseTimeRangeQueryParameter(timeRangeParameter), parseFiltersQueryParameter(filtersParameter));
+                parseTimeRangeQueryParameter(timeRangeParameter), parseFilters(filtersParameter, sc));
 
         return Response.ok().build();
     }
@@ -346,7 +382,7 @@ public class AlertsResource extends UserAuthenticatedResource {
         }
 
         nzyme.getDetectionAlertService().deleteAlerts(organizationId, tenantId,
-                parseTimeRangeQueryParameter(timeRangeParameter), parseFiltersQueryParameter(filtersParameter));
+                parseTimeRangeQueryParameter(timeRangeParameter), parseFilters(filtersParameter, sc));
 
         return Response.ok().build();
     }
@@ -377,7 +413,7 @@ public class AlertsResource extends UserAuthenticatedResource {
         }
 
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         TwoColumnHistogramOrderColumn orderColumn = TwoColumnHistogramOrderColumn.VALUE;
         OrderDirection orderDirection = OrderDirection.DESC;
@@ -417,6 +453,15 @@ public class AlertsResource extends UserAuthenticatedResource {
         return Response.ok(TwoColumnTableHistogramResponse.create(count, true, values)).build();
     }
 
+    private Optional<DetectionAlertEntry> findAlertOfSelectedTenant(AuthenticatedUser user, UUID uuid) {
+        Optional<SelectedTenant> selected = selectedTenant();
+
+        return nzyme.getDetectionAlertService().findAlert(uuid, user.getOrganizationId(), user.getTenantId())
+                .filter(alert -> selected.isEmpty()
+                        || (selected.get().organizationId().equals(alert.organizationId())
+                        && selected.get().tenantId().equals(alert.tenantId())));
+    }
+
     @GET
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "alerts_view" })
     @Path("/show/{uuid}")
@@ -430,8 +475,7 @@ public class AlertsResource extends UserAuthenticatedResource {
                             @Parameter(description = "Alert UUID.") @PathParam("uuid") UUID uuid) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
-        Optional<DetectionAlertEntry> alert = nzyme.getDetectionAlertService().findAlert(uuid,
-                authenticatedUser.getOrganizationId(), authenticatedUser.getTenantId());
+        Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
 
         if (alert.isEmpty()) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -443,6 +487,80 @@ public class AlertsResource extends UserAuthenticatedResource {
         return Response.ok(buildAlertDetailsResponse(nzyme, alert.get(), attributes)).build();
     }
 
+
+    @GET
+    @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "alerts_view" })
+    @Path("/show/{uuid}/dot11/fingerprints/comparison")
+    @Operation(operationId = "findAlertFingerprintComparison", summary = "Compare the fingerprints of an unexpected fingerprint alert",
+            description = "Returns how the fingerprint that raised an unexpected fingerprint alert of a monitored WiFi "
+                    + "network differs from the closest expected fingerprint: every parameter both are built from, "
+                    + "whether it differs, the decoded fields that differ, and for every resolution whether the two "
+                    + "are the same fingerprint at it. The parameters of the expected fingerprint are those stored "
+                    + "with the monitored network. The parameters of the observed fingerprint are those any tap of "
+                    + "the tenant of the alert reported, whichever taps the calling user has access to. They are "
+                    + "removed with the recorded WiFi data, so an old alert may have none. "
+                    + "Requires the alerts_view feature permission.")
+    @ApiResponse(responseCode = "200", description = "Comparison returned. It holds no parameters unless the parameters of both fingerprints are known.",
+            content = @Content(schema = @Schema(implementation = FingerprintComparisonResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Alert not found, not accessible by the calling user, not an "
+            + "unexpected fingerprint alert, or raised without a closest expected fingerprint.", content = @Content)
+    public Response fingerprintComparison(@Parameter(hidden = true) @Context SecurityContext sc,
+                                          @Parameter(description = "Alert UUID.") @PathParam("uuid") UUID uuid) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
+
+        if (alert.isEmpty() || !DetectionType.DOT11_MONITOR_FINGERPRINT.name().equals(alert.get().detectionType())) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        Map<String, String> attributes = Maps.newHashMap();
+        for (DetectionAlertAttributeEntry attribute : nzyme.getDetectionAlertService().findAlertAttributes(alert.get().id())) {
+            attributes.put(attribute.key(), attribute.value());
+        }
+
+        String observed = attributes.get("fingerprint");
+        String expected = attributes.get("closest_expected_fingerprint");
+        if (!FingerprintParameters.isFingerprint(observed) || !FingerprintParameters.isFingerprint(expected)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        Fingerprints fingerprints = nzyme.getDot11().fingerprints();
+        Map<String, FingerprintParameters> reported = fingerprints.findParameters(
+                List.of(observed, expected),
+                nzyme.getTapManager().findAllTapUuidsIncludingDeleted(alert.get().organizationId(), alert.get().tenantId())
+        );
+
+        FingerprintParameters observedParameters = reported.get(observed);
+        FingerprintParameters expectedParameters = reported.get(expected);
+
+        // What is stored with the monitored network does not go away with the recorded WiFi data.
+        Optional<MonitoredSSID> network = alert.get().dot11MonitoredNetworkId() == null
+                ? Optional.empty() : nzyme.getDot11().findMonitoredSSID(alert.get().dot11MonitoredNetworkId());
+        if (network.isPresent() && network.get().organizationId().equals(alert.get().organizationId())
+                && network.get().tenantId().equals(alert.get().tenantId())) {
+            for (MonitoredBSSID bssid : nzyme.getDot11().findMonitoredBSSIDsOfMonitoredNetwork(network.get().id())) {
+                if (!bssid.bssid().equals(attributes.get("bssid"))) {
+                    continue;
+                }
+
+                for (MonitoredFingerprint fingerprint : nzyme.getDot11().findMonitoredFingerprintsOfMonitoredBSSID(bssid.id())) {
+                    if (fingerprint.fingerprint().equals(expected)) {
+                        expectedParameters = fingerprints.parseStoredParameters(expected, fingerprint.parameters())
+                                .orElse(expectedParameters);
+                    }
+                }
+            }
+        }
+
+        if (observedParameters == null || expectedParameters == null) {
+            return Response.ok(FingerprintComparisons.unknown(
+                    expected, observed, expectedParameters != null, observedParameters != null
+            )).build();
+        }
+
+        return Response.ok(FingerprintComparisons.between(expectedParameters, observedParameters)).build();
+    }
 
     @GET
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "alerts_view" })
@@ -460,8 +578,7 @@ public class AlertsResource extends UserAuthenticatedResource {
                                  @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
-        Optional<DetectionAlertEntry> alert = nzyme.getDetectionAlertService().findAlert(uuid,
-                authenticatedUser.getOrganizationId(), authenticatedUser.getTenantId());
+        Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
 
         if (alert.isEmpty()) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -485,6 +602,47 @@ public class AlertsResource extends UserAuthenticatedResource {
         return Response.ok(DetectionAlertTimelineListResponse.create(total, entries)).build();
     }
 
+    @GET
+    @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "alerts_view" })
+    @Path("/show/{uuid}/actions")
+    @Operation(operationId = "findAlertActions", summary = "List actions for an alert",
+            description = "Returns what the calling user can do about the cause of this alert, like adding an "
+                    + "unexpected fingerprint to the monitored network, approving an SSID or creating an exclusion. "
+                    + "Each action names its type and the identifiers of what it would change, and is executed with "
+                    + "the endpoint of the feature it belongs to. Actions that require a feature permission the "
+                    + "calling user does not have are left out, and done is true if the change is already in place. "
+                    + "The action that adds an unexpected BSSID carries the fingerprints the BSSID advertised in "
+                    + "the last 24 hours on taps the calling user can access, limited to "
+                    + AlertActions.MAX_FINGERPRINTS_WITH_BSSID + ". Its target field fingerprints_limited is true "
+                    + "if there were more. "
+                    + "Requires the alerts_view feature permission.")
+    @ApiResponse(responseCode = "200", description = "Actions found.",
+            content = @Content(schema = @Schema(implementation = DetectionAlertActionListResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Alert not found or not accessible by the calling user.", content = @Content)
+    public Response findActions(@Parameter(hidden = true) @Context SecurityContext sc,
+                                @Parameter(description = "Alert UUID.") @PathParam("uuid") UUID uuid) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+
+        Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
+
+        if (alert.isEmpty()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        Map<String, String> attributes = Maps.newHashMap();
+        for (DetectionAlertAttributeEntry attribute : nzyme.getDetectionAlertService()
+                .findAlertAttributes(alert.get().id())) {
+            attributes.put(attribute.key(), attribute.value());
+        }
+
+        List<DetectionAlertActionResponse> actions = Lists.newArrayList();
+        for (AlertAction action : new AlertActions(nzyme).resolve(alert.get(), attributes, authenticatedUser)) {
+            actions.add(DetectionAlertActionResponse.create(action.type().name(), action.done(), action.target()));
+        }
+
+        return Response.ok(DetectionAlertActionListResponse.create(actions)).build();
+    }
+
     @DELETE
     @RESTSecured(value = PermissionLevel.ANY, featurePermissions = { "alerts_manage" })
     @Path("/show/{uuid}")
@@ -498,8 +656,7 @@ public class AlertsResource extends UserAuthenticatedResource {
                            @Parameter(description = "Alert UUID.") @PathParam("uuid") UUID uuid) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
-        Optional<DetectionAlertEntry> alert = nzyme.getDetectionAlertService().findAlert(uuid,
-                authenticatedUser.getOrganizationId(), authenticatedUser.getTenantId());
+        Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
 
         if (alert.isEmpty()) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -523,8 +680,7 @@ public class AlertsResource extends UserAuthenticatedResource {
                                    @Parameter(description = "Alert UUID.") @PathParam("uuid") UUID uuid) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
-        Optional<DetectionAlertEntry> alert = nzyme.getDetectionAlertService().findAlert(uuid,
-                authenticatedUser.getOrganizationId(), authenticatedUser.getTenantId());
+        Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
 
         if (alert.isEmpty()) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -549,8 +705,7 @@ public class AlertsResource extends UserAuthenticatedResource {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         for (UUID uuid : uuids.uuids()) {
-            Optional<DetectionAlertEntry> alert = nzyme.getDetectionAlertService().findAlert(uuid,
-                    authenticatedUser.getOrganizationId(), authenticatedUser.getTenantId());
+            Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
 
             if (alert.isEmpty()) {
                 return Response.status(Response.Status.NOT_FOUND).build();
@@ -576,8 +731,7 @@ public class AlertsResource extends UserAuthenticatedResource {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
 
         for (UUID uuid : uuids.uuids()) {
-            Optional<DetectionAlertEntry> alert = nzyme.getDetectionAlertService().findAlert(uuid,
-                    authenticatedUser.getOrganizationId(), authenticatedUser.getTenantId());
+            Optional<DetectionAlertEntry> alert = findAlertOfSelectedTenant(authenticatedUser, uuid);
 
             if (alert.isEmpty()) {
                 return Response.status(Response.Status.NOT_FOUND).build();
@@ -642,7 +796,8 @@ public class AlertsResource extends UserAuthenticatedResource {
             }
 
             List<SubscriptionDetailsResponse> subscriptions = Lists.newArrayList();
-            for (SubscriptionEntry sub : eventEngine.findAllActionsOfSubscription(organizationId, type.name())) {
+            for (SubscriptionEntry sub : eventEngine
+                    .findAllActionsOfSubscription(organizationId, EventType.DETECTION, type.name())) {
                 eventEngine.findEventAction(sub.actionId()).ifPresent(eventActionEntry ->
                         subscriptions.add(buildSubscriptionDetailsResponse(sub, eventActionEntry))
                 );
@@ -692,7 +847,8 @@ public class AlertsResource extends UserAuthenticatedResource {
 
         EventEngineImpl eventEngine = (EventEngineImpl) nzyme.getEventEngine();
         List<SubscriptionDetailsResponse> subscriptions = Lists.newArrayList();
-        for (SubscriptionEntry sub : eventEngine.findAllActionsOfSubscription(organizationId, "*")) {
+        for (SubscriptionEntry sub : eventEngine.findAllActionsOfSubscription(
+                organizationId, EventType.DETECTION, EventEngineImpl.WILDCARD_REFERENCE)) {
             eventEngine.findEventAction(sub.actionId()).ifPresent(eventActionEntry ->
                     subscriptions.add(buildSubscriptionDetailsResponse(sub, eventActionEntry))
             );
@@ -744,8 +900,8 @@ public class AlertsResource extends UserAuthenticatedResource {
         }
 
         // Check if this event already has this action ID subscribed to it.
-        for (SubscriptionEntry sub : eventEngine
-                .findAllActionsOfSubscription(req.organizationId(), "*")) {
+        for (SubscriptionEntry sub : eventEngine.findAllActionsOfSubscription(
+                req.organizationId(), EventType.DETECTION, EventEngineImpl.WILDCARD_REFERENCE)) {
             if (sub.actionId().equals(action.get().uuid())) {
                 return Response
                         .status(Response.Status.UNAUTHORIZED)
@@ -754,7 +910,8 @@ public class AlertsResource extends UserAuthenticatedResource {
             }
         }
 
-        eventEngine.subscribeActionToEvent(req.organizationId(), EventType.DETECTION, "*", action.get().uuid());
+        eventEngine.subscribeActionToEvent(
+                req.organizationId(), EventType.DETECTION, EventEngineImpl.WILDCARD_REFERENCE, action.get().uuid());
 
         return Response.ok().build();
     }
@@ -845,7 +1002,8 @@ public class AlertsResource extends UserAuthenticatedResource {
 
         EventEngineImpl eventEngine = (EventEngineImpl) nzyme.getEventEngine();
         List<SubscriptionDetailsResponse> subscriptions = Lists.newArrayList();
-        for (SubscriptionEntry sub : eventEngine.findAllActionsOfSubscription(organizationId, requestedType.name())) {
+        for (SubscriptionEntry sub : eventEngine
+                .findAllActionsOfSubscription(organizationId, EventType.DETECTION, requestedType.name())) {
             eventEngine.findEventAction(sub.actionId()).ifPresent(eventActionEntry ->
                     subscriptions.add(buildSubscriptionDetailsResponse(sub, eventActionEntry))
             );
@@ -913,7 +1071,7 @@ public class AlertsResource extends UserAuthenticatedResource {
 
         // Check if this event already has this action ID subscribed to it.
         for (SubscriptionEntry sub : eventEngine
-                .findAllActionsOfSubscription(req.organizationId(), detectionType.name())) {
+                .findAllActionsOfSubscription(req.organizationId(), EventType.DETECTION, detectionType.name())) {
             if (sub.actionId().equals(action.get().uuid())) {
                 return Response
                         .status(Response.Status.UNAUTHORIZED)

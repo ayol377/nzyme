@@ -2,6 +2,7 @@ package app.nzyme.core.ethernet.l4;
 
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.database.OrderDirection;
+import app.nzyme.core.database.generic.AggregationPage;
 import app.nzyme.core.database.generic.L4AddressDataAddressNumberNumberAggregationResult;
 import app.nzyme.core.database.generic.NumberNumberNumberAggregationResult;
 import app.nzyme.core.database.generic.StringNumberNumberAggregationResult;
@@ -110,14 +111,6 @@ public class L4 {
 
     }
 
-    public record AggregationPage<T>(List<T> results, long total) {
-
-        public static <T> AggregationPage<T> empty() {
-            return new AggregationPage<>(Collections.emptyList(), 0);
-        }
-
-    }
-
     private record AggregationRow<T>(T value, long total) {
     }
 
@@ -127,6 +120,22 @@ public class L4 {
 
     private static boolean hasHavingFilters(FilterSqlFragment filterFragment) {
         return filterFragment.havingSql() != null && !filterFragment.havingSql().isBlank();
+    }
+
+    /*
+     * A ranking groups by something else than the session, and a filter on a value of a whole session, like its
+     * duration, would then be judged per MAC address or port. The sessions are picked first instead. Uses the time
+     * range and taps bindings of the statement it is put into.
+     */
+    private static String sessionsMatching(FilterSqlFragment filterFragment) {
+        if (!hasHavingFilters(filterFragment)) {
+            return " ";
+        }
+
+        return " AND session_key IN (SELECT session_key FROM l4_sessions " +
+                "WHERE most_recent_segment_time >= :tr_from AND most_recent_segment_time <= :tr_to " +
+                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
+                "GROUP BY session_key, l4_type, state HAVING 1=1 " + filterFragment.havingSql() + ") ";
     }
 
     private static <T> RowMapper<AggregationRow<T>> withTotal(Class<T> type) {
@@ -392,8 +401,8 @@ public class L4 {
                                 "SUM(bytes_rx_count+bytes_tx_count) AS value " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to AND tap_uuid IN (<taps>) " +
-                                "AND source_mac IS NOT NULL " + filterFragment.whereSql() + " " +
-                                "GROUP BY source_mac HAVING 1=1 " + filterFragment.havingSql() + ") AS ignored")
+                                "AND source_mac IS NOT NULL " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY source_mac) AS ignored")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
                         .bindMap(filterFragment.bindings())
@@ -420,8 +429,8 @@ public class L4 {
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
                                 "AND tap_uuid IN (<taps>) " +
-                                "AND source_mac IS NOT NULL " + filterFragment.whereSql() + " " +
-                                "GROUP BY source_mac HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND source_mac IS NOT NULL " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY source_mac " +
                                 "ORDER BY SUM(bytes_rx_count+bytes_tx_count) DESC LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
@@ -448,8 +457,8 @@ public class L4 {
                                 "SUM(bytes_rx_count+bytes_tx_count) AS value " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to AND tap_uuid IN (<taps>) " +
-                                "AND destination_mac IS NOT NULL " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_mac HAVING 1=1 " + filterFragment.havingSql() + ") AS ignored")
+                                "AND destination_mac IS NOT NULL " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_mac) AS ignored")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
                         .bindMap(filterFragment.bindings())
@@ -476,8 +485,8 @@ public class L4 {
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
                                 "AND tap_uuid IN (<taps>) " +
-                                "AND destination_mac IS NOT NULL " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_mac HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND destination_mac IS NOT NULL " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_mac " +
                                 "ORDER BY SUM(bytes_rx_count+bytes_tx_count) DESC LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
@@ -504,8 +513,8 @@ public class L4 {
                 handle.createQuery("SELECT COUNT(*) FROM (SELECT source_address AS ignored FROM l4_sessions " +
                                 "WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY source_address HAVING 1=1 " + filterFragment.havingSql() + ") AS ignored")
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY source_address) AS ignored")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
                         .bindMap(filterFragment.bindings())
@@ -532,8 +541,8 @@ public class L4 {
                                 "COUNT(*) OVER () AS total_groups " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY source_address HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY source_address " +
                                 "ORDER BY SUM(bytes_rx_count+bytes_tx_count) DESC LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
@@ -560,8 +569,8 @@ public class L4 {
                                 "SUM(bytes_rx_count+bytes_tx_count) AS value " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_address HAVING 1=1 " + filterFragment.havingSql() + ") AS ignored")
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_address) AS ignored")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
                         .bindMap(filterFragment.bindings())
@@ -599,8 +608,8 @@ public class L4 {
                                 "COUNT(*) OVER () AS total_groups " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " +  filterFragment.whereSql() + " " +
-                                "GROUP BY destination_address HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND tap_uuid IN (<taps>) " +  filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_address " +
                                 "ORDER BY SUM(bytes_rx_count+bytes_tx_count) DESC LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
@@ -626,8 +635,8 @@ public class L4 {
                 handle.createQuery("SELECT COUNT(*) FROM (SELECT destination_port AS key, COUNT(*) AS value " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_port HAVING 1=1 " + filterFragment.havingSql() + ") AS ignored")
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_port) AS ignored")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
                         .bindMap(filterFragment.bindings())
@@ -653,8 +662,8 @@ public class L4 {
                                 "SUM(bytes_rx_count+bytes_tx_count) AS value2, COUNT(*) OVER () AS total_groups " +
                                 "FROM l4_sessions WHERE  most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_port HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_port " +
                                 "ORDER BY value2 DESC LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
@@ -682,8 +691,8 @@ public class L4 {
                                 "FROM l4_sessions WHERE destination_port < 32768 " +
                                 "AND most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_port HAVING 1=1 " + filterFragment.havingSql() + ") AS ignored")
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_port) AS ignored")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
                         .bindMap(filterFragment.bindings())
@@ -710,8 +719,8 @@ public class L4 {
                                 "FROM l4_sessions WHERE destination_port < 32768 " +
                                 "AND most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY destination_port HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY destination_port " +
                                 "ORDER BY value1 ASC LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
                         .bind("tr_to", timeRange.to())
@@ -753,8 +762,8 @@ public class L4 {
                                 "COUNT(*) OVER () AS total_groups " +
                                 "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
                                 "AND most_recent_segment_time <= :tr_to " +
-                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
-                                "GROUP BY source_address HAVING 1=1 " + filterFragment.havingSql() + " " +
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + sessionsMatching(filterFragment) +
+                                "GROUP BY source_address " +
                                 "ORDER BY <order_column> <order_direction>, key_address ASC " +
                                 "LIMIT :limit OFFSET :offset")
                         .bind("tr_from", timeRange.from())
@@ -873,6 +882,111 @@ public class L4 {
                         .mapTo(NumberNumberNumberAggregationResult.class)
                         .list()
         );
+    }
+
+    public List<NumberNumberNumberAggregationResult> getIpVersionHistogram(TimeRange timeRange,
+                                                                           Filters filters,
+                                                                           List<UUID> taps) {
+        if (taps.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        FilterSqlFragment filterFragment = FilterSql.generate(filters, new L4Filters());
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("WITH sess AS (" +
+                                "SELECT MAX(family(source_address)) AS version, " +
+                                "MAX(bytes_rx_count) + MAX(bytes_tx_count) AS bytes " +
+                                "FROM l4_sessions WHERE most_recent_segment_time >= :tr_from " +
+                                "AND most_recent_segment_time <= :tr_to " +
+                                "AND tap_uuid IN (<taps>) " + filterFragment.whereSql() + " " +
+                                "GROUP BY session_key, l4_type, state HAVING 1=1 " + filterFragment.havingSql() +
+                                ") " +
+                                "SELECT version AS key, COUNT(*) AS value1, SUM(bytes) AS value2 " +
+                                "FROM sess GROUP BY version ORDER BY version ASC")
+                        .bind("tr_from", timeRange.from())
+                        .bind("tr_to", timeRange.to())
+                        .bindMap(filterFragment.bindings())
+                        .bindList("taps", taps)
+                        .mapTo(NumberNumberNumberAggregationResult.class)
+                        .list()
+        );
+    }
+
+    /*
+     * One row per session and tag. A tag counts for a session if any selected tap recorded it, and the aggregates
+     * only cover the rows that carry the tag. That is what a "tags contains" filter leaves of the session, so the
+     * numbers of a tag equal those of the sessions list filtered by it.
+     *
+     * The inner query is fenced off with OFFSET 0: the planner assumes 100 tags per row and would otherwise read
+     * the whole table in session key order to avoid a sort that never gets that large. It has to pass on every
+     * column a HAVING filter uses.
+     */
+    private static String sessionTagsSql(FilterSqlFragment filterFragment) {
+        return "WITH sess AS (" +
+                "SELECT t.session_tag AS tag, MAX(bytes_rx_count) + MAX(bytes_tx_count) AS bytes " +
+                "FROM (SELECT session_key, l4_type, state, tags, bytes_rx_count, bytes_tx_count, " +
+                "most_recent_segment_time, start_time FROM l4_sessions " +
+                "WHERE most_recent_segment_time >= :tr_from AND most_recent_segment_time <= :tr_to " +
+                "AND tap_uuid IN (<taps>) AND tags IS NOT NULL " + filterFragment.whereSql() + " " +
+                "OFFSET 0) AS tagged " +
+                "CROSS JOIN LATERAL jsonb_array_elements_text(tagged.tags) AS t(session_tag) " +
+                "WHERE t.session_tag IS NOT NULL " +
+                "GROUP BY session_key, l4_type, state, t.session_tag HAVING 1=1 " + filterFragment.havingSql() +
+                ") ";
+    }
+
+    public long countSessionTags(TimeRange timeRange, Filters filters, List<UUID> taps) {
+        if (taps.isEmpty()) {
+            return 0;
+        }
+
+        FilterSqlFragment filterFragment = FilterSql.generate(filters, new L4Filters());
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery(sessionTagsSql(filterFragment) + "SELECT COUNT(DISTINCT tag) FROM sess")
+                        .bind("tr_from", timeRange.from())
+                        .bind("tr_to", timeRange.to())
+                        .bindMap(filterFragment.bindings())
+                        .bindList("taps", taps)
+                        .mapTo(Long.class)
+                        .one()
+        );
+    }
+
+    public AggregationPage<StringNumberNumberAggregationResult> getSessionTags(TimeRange timeRange,
+                                                                               Filters filters,
+                                                                               int limit,
+                                                                               int offset,
+                                                                               ThreeColumnWithKeyHistogramOrderColumn orderColumn,
+                                                                               OrderDirection orderDirection,
+                                                                               List<UUID> taps) {
+        if (taps.isEmpty()) {
+            return AggregationPage.empty();
+        }
+
+        FilterSqlFragment filterFragment = FilterSql.generate(filters, new L4Filters());
+
+        List<AggregationRow<StringNumberNumberAggregationResult>> rows = nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery(sessionTagsSql(filterFragment) +
+                                "SELECT tag AS key, COUNT(*) AS value1, " +
+                                "COALESCE(SUM(bytes), 0) AS value2, COUNT(*) OVER () AS total_groups " +
+                                "FROM sess GROUP BY tag " +
+                                "ORDER BY <order_column> <order_direction>, key ASC " +
+                                "LIMIT :limit OFFSET :offset")
+                        .bind("tr_from", timeRange.from())
+                        .bind("tr_to", timeRange.to())
+                        .bind("limit", limit)
+                        .bind("offset", offset)
+                        .bindMap(filterFragment.bindings())
+                        .bindList("taps", taps)
+                        .define("order_column", orderColumn.getColumnName())
+                        .define("order_direction", orderDirection)
+                        .map(withTotal(StringNumberNumberAggregationResult.class))
+                        .list()
+        );
+
+        return toPage(rows, offset, () -> countSessionTags(timeRange, filters, taps));
     }
 
     public Optional<L4AddressData> findMostRecentDestinationAddressData(List<UUID> taps, String address) {

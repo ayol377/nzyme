@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -17,6 +17,7 @@
 
 package app.nzyme.core.tables.ethernet;
 
+import app.nzyme.core.ethernet.InternalAddresses;
 import app.nzyme.core.taps.Tap;
 import app.nzyme.core.assets.profile.AssetProfileBatch;
 import app.nzyme.core.assets.profile.AssetAttributeDimension;
@@ -39,6 +40,8 @@ import org.joda.time.DateTime;
 
 import java.net.InetAddress;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +49,10 @@ import java.util.UUID;
 import static app.nzyme.core.util.Tools.stringtoInetAddress;
 
 public class DNSTable implements DataTable {
+
+    // Answers on these ports make a name resolution responder, not a DNS server.
+    private static final int MDNS_PORT = 5353;
+    private static final int LLMNR_PORT = 5355;
 
     private final TablesService tablesService;
 
@@ -69,20 +76,22 @@ public class DNSTable implements DataTable {
 
     public void handleReport(UUID tapUuid, DateTime timestamp, DnsTablesReport report) {
         try (Timer.Context ignored = totalReportTimer.time()) {
-            tablesService.getNzyme().getDatabase().useHandle(handle -> {
+            InternalAddresses.Rules internalAddresses = tablesService.getNzyme().getEthernet().internalAddresses().ofTap(tapUuid);
+
+            tablesService.getNzyme().getDatabase().useTransaction(handle -> {
                 try (Timer.Context ignored2 = statisticsReportTimer.time()) {
                     registerStatistics(handle, tapUuid, report.ips(), timestamp);
                 }
 
                 try (Timer.Context ignored2 = pairsReportTimer.time()) {
-                    registerPairs(handle, tapUuid, report.queryLog(), timestamp);
+                    registerPairs(handle, tapUuid, report.queryLog(), timestamp, internalAddresses);
                 }
 
                 try (Timer.Context ignored2 = logReportTimer.time()) {
-                    registerLogs(handle, tapUuid, report.queryLog(), report.responseLog());
+                    registerLogs(handle, tapUuid, report.queryLog(), report.responseLog(), internalAddresses);
                 }
 
-                writeAssetProfiles(handle, tapUuid, report.queryLog());
+                writeAssetProfiles(handle, tapUuid, report.queryLog(), report.responseLog(), internalAddresses);
             });
         }
     }
@@ -114,7 +123,11 @@ public class DNSTable implements DataTable {
         batch.execute();
     }
 
-    private void registerPairs(Handle handle, UUID tapUuid, List<DnsLogReport> logs, DateTime timestamp) {
+    private void registerPairs(Handle handle,
+                               UUID tapUuid,
+                               List<DnsLogReport> logs,
+                               DateTime timestamp,
+                               InternalAddresses.Rules internalAddresses) {
         // Build pairs.
         Map<String, Map<Integer, Map<String, Long>>> pairs = Maps.newHashMap();
         for (DnsLogReport log : logs) {
@@ -163,7 +176,7 @@ public class DNSTable implements DataTable {
                             .bind("server_address_geo_country_code", geo.map(g -> g.geo().countryCode()).orElse(null))
                             .bind("server_address_geo_latitude", geo.map(g -> g.geo().latitude()).orElse(null))
                             .bind("server_address_geo_longitude", geo.map(g -> g.geo().longitude()).orElse(null))
-                            .bind("server_address_is_site_local", serverAddress.isSiteLocalAddress())
+                            .bind("server_address_is_site_local", internalAddresses.isSiteLocal(serverAddress))
                             .bind("server_address_is_multicast", serverAddress.isMulticastAddress())
                             .bind("server_address_is_loopback", serverAddress.isLoopbackAddress())
                             .bind("count", port.getValue())
@@ -179,8 +192,12 @@ public class DNSTable implements DataTable {
     /*
      */
 
-    private void writeAssetProfiles(Handle handle, UUID tapUuid, List<DnsLogReport> queries) {
-        if (queries.isEmpty()) {
+    private void writeAssetProfiles(Handle handle,
+                                    UUID tapUuid,
+                                    List<DnsLogReport> queries,
+                                    List<DnsLogReport> responses,
+                                    InternalAddresses.Rules internalAddresses) {
+        if (queries.isEmpty() && responses.isEmpty()) {
             return;
         }
 
@@ -189,7 +206,7 @@ public class DNSTable implements DataTable {
             return;
         }
 
-        AssetProfileBatch profile = new AssetProfileBatch(tap.get());
+        AssetProfileBatch profile = new AssetProfileBatch(tap.get(), internalAddresses);
 
         for (DnsLogReport d : queries) {
             profile.activity(d.clientMac(), d.timestamp(), AssetProfileBatch.ActivityKind.DNS, 1, 0, 0);
@@ -199,7 +216,19 @@ public class DNSTable implements DataTable {
             if (AssetProfileBatch.isUsableMac(d.serverMac())) {
                 profile.activity(d.serverMac(), d.timestamp(), AssetProfileBatch.ActivityKind.DNS, 1, 0, 0);
                 profile.tap(d.serverMac(), d.timestamp(), 1);
-                profile.attribute(d.serverMac(), AssetAttributeDimension.ROLE, AssetRole.DNS_SERVER.name(), d.timestamp());
+            }
+        }
+
+        // A DNS server is what answers. A response is logged once per record, so it is counted once per transaction.
+        Set<String> answered = new HashSet<>();
+        for (DnsLogReport d : responses) {
+            if (d.serverPort() == MDNS_PORT || d.serverPort() == LLMNR_PORT) {
+                continue;
+            }
+
+            if (answered.add(d.serverMac() + "|" + d.serverAddress() + "|" + d.clientAddress() + "|" + d.clientPort()
+                    + "|" + d.transactionId())) {
+                profile.serverRole(d.serverMac(), d.serverAddress(), AssetRole.DNS_SERVER, d.timestamp(), 1);
             }
         }
 
@@ -209,7 +238,8 @@ public class DNSTable implements DataTable {
     private void registerLogs(Handle handle,
                               UUID tapUuid,
                               List<DnsLogReport> queries,
-                              List<DnsLogReport> responses) {
+                              List<DnsLogReport> responses,
+                              InternalAddresses.Rules internalAddresses) {
         PreparedBatch batch = handle.prepareBatch("INSERT INTO dns_log(uuid, tap_uuid, transaction_id, " +
                 "dns_type, client_address, client_port, client_mac, client_address_geo_asn_number, " +
                 "client_address_geo_asn_name, client_address_geo_asn_domain, client_address_geo_city, " +
@@ -252,7 +282,7 @@ public class DNSTable implements DataTable {
                     .bind("client_address_geo_country_code", clientGeo.map(g -> g.geo().countryCode()).orElse(null))
                     .bind("client_address_geo_latitude", clientGeo.map(g -> g.geo().latitude()).orElse(null))
                     .bind("client_address_geo_longitude", clientGeo.map(g -> g.geo().longitude()).orElse(null))
-                    .bind("client_address_is_site_local", clientAddress.isSiteLocalAddress())
+                    .bind("client_address_is_site_local", internalAddresses.isSiteLocal(clientAddress))
                     .bind("client_address_is_multicast", clientAddress.isMulticastAddress())
                     .bind("client_address_is_loopback", clientAddress.isLoopbackAddress())
                     .bind("server_address", d.serverAddress())
@@ -265,7 +295,7 @@ public class DNSTable implements DataTable {
                     .bind("server_address_geo_country_code", serverGeo.map(g -> g.geo().countryCode()).orElse(null))
                     .bind("server_address_geo_latitude", serverGeo.map(g -> g.geo().latitude()).orElse(null))
                     .bind("server_address_geo_longitude", serverGeo.map(g -> g.geo().longitude()).orElse(null))
-                    .bind("server_address_is_site_local", serverAddress.isSiteLocalAddress())
+                    .bind("server_address_is_site_local", internalAddresses.isSiteLocal(serverAddress))
                     .bind("server_address_is_multicast", serverAddress.isMulticastAddress())
                     .bind("server_address_is_loopback", serverAddress.isLoopbackAddress())
                     .bind("data_value", d.dataValue())
@@ -299,7 +329,7 @@ public class DNSTable implements DataTable {
                     .bind("client_address_geo_country_code", clientGeo.map(g -> g.geo().countryCode()).orElse(null))
                     .bind("client_address_geo_latitude", clientGeo.map(g -> g.geo().latitude()).orElse(null))
                     .bind("client_address_geo_longitude", clientGeo.map(g -> g.geo().longitude()).orElse(null))
-                    .bind("client_address_is_site_local", clientAddress.isSiteLocalAddress())
+                    .bind("client_address_is_site_local", internalAddresses.isSiteLocal(clientAddress))
                     .bind("client_address_is_multicast", clientAddress.isMulticastAddress())
                     .bind("client_address_is_loopback", clientAddress.isLoopbackAddress())
                     .bind("server_address", d.serverAddress())
@@ -312,7 +342,7 @@ public class DNSTable implements DataTable {
                     .bind("server_address_geo_country_code", serverGeo.map(g -> g.geo().countryCode()).orElse(null))
                     .bind("server_address_geo_latitude", serverGeo.map(g -> g.geo().latitude()).orElse(null))
                     .bind("server_address_geo_longitude", serverGeo.map(g -> g.geo().longitude()).orElse(null))
-                    .bind("server_address_is_site_local", serverAddress.isSiteLocalAddress())
+                    .bind("server_address_is_site_local", internalAddresses.isSiteLocal(serverAddress))
                     .bind("server_address_is_multicast", serverAddress.isMulticastAddress())
                     .bind("server_address_is_loopback", serverAddress.isLoopbackAddress())
                     .bind("data_value", d.dataValue())

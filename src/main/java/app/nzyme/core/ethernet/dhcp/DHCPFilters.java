@@ -14,12 +14,20 @@ public class DHCPFilters implements SqlFilterProvider {
                 return GeneratedSql.create(stringMatch(bindId, "transaction_type", operator), "");
             case "client_mac":
                 return GeneratedSql.create(macAddressMatch(bindId, "client_mac", operator), "");
+            case "client_tag":
+                return GeneratedSql.create(assetTagMatch(bindId, "client_mac", operator), "");
             case "server_mac":
                 return GeneratedSql.create(macAddressMatch(bindId, "server_mac", operator), "");
+            case "server_tag":
+                return GeneratedSql.create(assetTagMatch(bindId, "server_mac", operator), "");
             case "requested_ip":
                 return GeneratedSql.create(ipAddressMatch(bindId, "requested_ip_address", operator), "");
             case "fingerprint":
                 return GeneratedSql.create(stringMatch(bindId, "fingerprint", operator), "");
+            case "ip_version":
+                return GeneratedSql.create(numericMatch(bindId, "ip_version", operator), "");
+            case "client_duid":
+                return GeneratedSql.create(stringMatch(bindId, "client_duid", operator), "");
             default:
                 throw new RuntimeException("Unknown field name [" + fieldName + "].");
         }

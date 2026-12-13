@@ -1,6 +1,6 @@
 use anyhow::bail;
 use chrono::Utc;
-use log::{debug, error};
+use log::error;
 use reqwest::{blocking::Client, blocking::Response, header::{HeaderMap, AUTHORIZATION}, Error, Url};
 use std::{thread::self, time::{Duration, Instant}, sync::{Mutex, Arc}, collections::HashMap};
 use systemstat::{System, Platform};
@@ -14,7 +14,7 @@ use crate::metrics::ChannelUtilization;
 use crate::rpi::rpi_model::detect_pi_model;
 use crate::rpi::rpi_temperature;
 use crate::telemetry::{EventLog, TelemetryEvent};
-use super::{payloads::{StatusReport, SystemMetricsReport, TotalWithAverage, ChannelReport, CaptureReport}};
+use super::{payloads::{StatusReport, SystemMetricsReport, TotalWithAverage, ChannelReport, CaptureReport, CaptureOffloadReport, PortalIntegrityProbeReport}};
 
 pub struct CpuLoadSample {
     pub aggregate: f32,
@@ -75,13 +75,12 @@ impl Leaderlink {
         })
     }
 
-    /// Records the outcome of a submission for the telemetry feed. A 403 means the subsystem is disabled on
-    /// the leader and counts as success, like the callers treat it.
+    /// Records the outcome of a submission for the telemetry feed.
     fn record_submission(&self, path: &str, started: Instant, bytes: usize, result: &Result<Response, Error>) {
         let (ok, status, error) = match result {
             Ok(response) => {
                 let status = response.status();
-                (status.is_success() || status.as_u16() == 403, Some(status.as_u16()), None)
+                (status.is_success(), Some(status.as_u16()), None)
             }
             Err(e) => (false, e.status().map(|s| s.as_u16()), Some(Self::explain_http_error(e))),
         };
@@ -93,6 +92,7 @@ impl Leaderlink {
             rtt_ms: started.elapsed().as_millis() as u64,
             bytes: bytes as u64,
             error,
+            age_ms: None,
         });
     }
 
@@ -174,39 +174,6 @@ impl Leaderlink {
         }
     }
 
-    pub fn send_report(&self, path: &str, report: String) -> Result<Response, anyhow::Error> {
-        let mut uri = self.uri.clone();
-        uri.set_path(format!("/api/taps/tables/{}", path).as_str());
-
-        let report_len = report.len();
-        let started = Instant::now();
-        let result = self.http_client
-            .post(uri)
-            .header("Content-Type", "application/json")
-            .body(report)
-            .send();
-        self.record_submission(path, started, report_len, &result);
-
-        match result {
-            Ok(r) => {
-                if !r.status().is_success() {
-                    if r.status() == 403 {
-                        debug!("Could not send report to [{}]. Received HTTP 403. Subsystem is \
-                            disabled.", path);
-                        Ok(r)
-                    } else {
-                        bail!("Could not send report. Received response code [HTTP {}].", r.status())
-                    }
-                } else {
-                    Ok(r)
-                }
-            },
-            Err(e) => {
-                bail!("Could not send report. {}", Self::explain_http_error(&e))
-            }
-        }
-    }
-
     fn send_status(&mut self, cpu_load: CpuLoadSample) -> Result<Response, Error> {
         let mut processed_bytes_total =0;
         let mut processed_bytes_avg = 0;
@@ -257,7 +224,13 @@ impl Leaderlink {
                         is_running: capture.is_running,
                         received: capture.received,
                         dropped_buffer: capture.dropped_buffer.avg,
-                        dropped_interface: capture.dropped_interface.avg
+                        dropped_interface: capture.dropped_interface.avg,
+                        offloads: capture.offloads.as_ref().map(|offloads| offloads.iter()
+                            .map(|offload| CaptureOffloadReport {
+                                interface: offload.interface.clone(),
+                                feature: offload.feature.clone()
+                            })
+                            .collect())
                     });
                 }
 
@@ -306,6 +279,16 @@ impl Leaderlink {
         let configuration = ConfigurationReport::try_from(self.configuration.clone())
             .unwrap();
 
+        let portal_integrity_probes = self.configuration.portal_integrity_checks.clone().unwrap_or_default()
+            .into_iter()
+            .map(|(name, check)| (name, PortalIntegrityProbeReport {
+                active: check.active,
+                interval_minutes: check.interval_minutes,
+                control_urls: check.control_urls,
+                ipv6: check.ipv6
+            }))
+            .collect();
+
         let status = StatusReport {
             version: env!("CARGO_PKG_VERSION").to_string(),
             timestamp: Utc::now(),
@@ -339,6 +322,7 @@ impl Leaderlink {
             log_counts,
             engagement_logs,
             configuration,
+            portal_integrity_probes,
             rpi: detect_pi_model()
         };
         
@@ -457,7 +441,7 @@ impl Leaderlink {
         }
     }
 
-    fn explain_http_error(e: &Error) -> String {
+    pub fn explain_http_error(e: &Error) -> String {
         let mut kind = Vec::new();
         if e.is_timeout() { kind.push("timeout"); }
         if e.is_connect() { kind.push("connection failed"); }

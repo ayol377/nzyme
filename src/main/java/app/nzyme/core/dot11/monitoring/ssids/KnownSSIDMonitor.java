@@ -1,140 +1,163 @@
 package app.nzyme.core.dot11.monitoring.ssids;
 
+import app.nzyme.core.taps.intake.DetectionReplay;
 import app.nzyme.core.NzymeNode;
-import app.nzyme.core.database.OrderDirection;
-import app.nzyme.core.detection.alerts.DetectionType;
-import app.nzyme.core.dot11.Dot11;
-import app.nzyme.core.dot11.db.Dot11KnownNetwork;
-import app.nzyme.core.dot11.db.SSIDWithOrganizationAndTenant;
 import app.nzyme.core.periodicals.Periodical;
-import app.nzyme.plugin.Subsystem;
-import com.google.common.collect.Maps;
+import app.nzyme.core.security.authentication.db.TenantEntry;
+import app.nzyme.plugin.RegistryKey;
+import com.google.common.collect.Lists;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.joda.time.DateTime;
 
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.UUID;
 
 public class KnownSSIDMonitor extends Periodical {
 
     private static final Logger LOG = LogManager.getLogger(KnownSSIDMonitor.class);
 
+    private static final int RETENTION_DAYS = 30;
+
+    private static final String KNOWN_NETWORKS_REPLAY = "dot11_known_networks";
+    private static final String HIDDEN_ACCESS_POINTS_REPLAY = "dot11_hidden_access_points";
+
+    private static final int SIGNAL_STRENGTH_BUDGET_MS = 15000;
+    private static final int SIGNAL_STRENGTH_TENANT_BUDGET_MS = 3000;
+
+    private int signalStrengthRuns = 0;
+
     private final NzymeNode nzyme;
+    private final KnownNetworkMonitor knownNetworks;
+    private final HiddenAccessPointMonitor hiddenAccessPoints;
 
     public KnownSSIDMonitor(NzymeNode nzyme) {
         this.nzyme = nzyme;
+        this.knownNetworks = new KnownNetworkMonitor(nzyme);
+        this.hiddenAccessPoints = new HiddenAccessPointMonitor(nzyme);
     }
 
     @Override
     protected void execute() {
-        try {
-            // Fetch all SSIDs we saw in previous minute.
-            List<SSIDWithOrganizationAndTenant> ssids = nzyme.getDot11()
-                    .findAllSSIDsAndOwner(DateTime.now().minusDays(1));
+        List<TenantEntry> ranFor = Lists.newArrayList();
 
-            Map<String, List<Dot11KnownNetwork>> knownNetworksCache = Maps.newHashMap();
-            nzyme.getDatabase().useHandle(handle -> {
-                for (SSIDWithOrganizationAndTenant ssid : ssids) {
-                    // Don't run if SSID monitoring is disabled for this tenant.
-                    Optional<String> isEnabled = nzyme.getDatabaseCoreRegistry().getValue(
-                            KnownSSIDsRegistryKeys.IS_ENABLED.key(), ssid.organizationId(), ssid.tenantId()
-                    );
+        for (TenantEntry tenant : nzyme.getAuthenticationService().findAllTenantsOfAllOrganizations()) {
+            UUID organizationId = tenant.organizationUuid();
+            UUID tenantId = tenant.uuid();
 
-                    if (isEnabled.isEmpty() || !isEnabled.get().equals("true")) {
-                        LOG.debug("Skipping SSID [{}] of org/tenant ({}/{}) that has monitoring disabled.",
-                                ssid.ssid(), ssid.organizationId(), ssid.tenantId());
-                        continue;
-                    }
-
-                    int dwellTimeMinutes = nzyme.getDatabaseCoreRegistry()
-                            .getValue(KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.key(), ssid.organizationId(), ssid.tenantId())
-                            .map(Integer::valueOf)
-                            .orElse(5);
-
-                    LOG.debug("Processing SSID [{}] of org/tenant ({}/{}) for monitoring. (Dwell time: {})",
-                            ssid, ssid.organizationId(), ssid.tenantId(), dwellTimeMinutes);
-
-                    if (ssid.activeMinutes() < dwellTimeMinutes) {
-                        continue;
-                    }
-
-                    String key = ssid.organizationId().toString() + ssid.tenantId().toString();
-                    List<Dot11KnownNetwork> knownNetworks = knownNetworksCache.get(key);
-                    if (knownNetworks == null) {
-                        knownNetworks = nzyme.getDot11().findAllKnownNetworks(
-                                handle,
-                                ssid.organizationId(),
-                                ssid.tenantId(),
-                                Dot11.KnownSSIDOrderColumn.LAST_SEEN,
-                                OrderDirection.ASC,
-                                Integer.MAX_VALUE,
-                                0
-                        );
-
-                        knownNetworksCache.put(key, knownNetworks);
-                    }
-
-                    boolean known = false;
-                    for (Dot11KnownNetwork knownNetwork : knownNetworks) {
-                        if (knownNetwork.ssid().equals(ssid.ssid())) {
-                            // We already have this known network. Update `last_seen`.
-                            LOG.debug("Updating existing known network [{}]", knownNetwork);
-                            nzyme.getDot11().touchKnownNetwork(handle, knownNetwork.id());
-                            known = true;
-
-                            // Raise alarm if network is not approved.
-                            if (!knownNetwork.isApproved() && !knownNetwork.isIgnored()) {
-                                raiseAlertIfEventingEnabled(ssid);
-                            }
-                        }
-                    }
-
-                    if (!known) {
-                        LOG.debug("Inserting new known network [{}]", ssid);
-                        nzyme.getDot11().createKnownNetwork(
-                                handle, ssid.ssid(), ssid.organizationId(), ssid.tenantId()
-                        );
-
-                        // Raise alarm for unapproved network.
-                        raiseAlertIfEventingEnabled(ssid);
-                    }
+            boolean hiddenAccessPointsEnabled;
+            int dwellTimeMinutes;
+            boolean eventingEnabled;
+            try {
+                if (!isTrue(KnownSSIDsRegistryKeys.IS_ENABLED, organizationId, tenantId)) {
+                    continue;
                 }
-            });
 
-            // Retention clean.
-            nzyme.getDot11().retentionCleanKnownNetworks(DateTime.now().minusDays(30));
+                hiddenAccessPointsEnabled = isTrue(KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED, organizationId, tenantId);
+                dwellTimeMinutes = KnownSSIDsRegistryKeys.dwellTimeMinutes(nzyme.getDatabaseCoreRegistry()
+                        .getValue(KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.key(), organizationId, tenantId));
+                eventingEnabled = isTrue(KnownSSIDsRegistryKeys.EVENTING_IS_ENABLED, organizationId, tenantId);
+            } catch (Exception e) {
+                LOG.error("Could not read SSID monitoring configuration of tenant [{}/{}]. Skipping.",
+                        organizationId, tenantId, e);
+                continue;
+            }
+
+            try {
+                if (knownNetworks.runForTenant(organizationId, tenantId, dwellTimeMinutes, eventingEnabled)) {
+                    ranFor.add(tenant);
+                }
+            } catch (Exception e) {
+                LOG.error("Could not run SSID monitoring for tenant [{}/{}]. Skipping.", organizationId, tenantId, e);
+            }
+
+            if (hiddenAccessPointsEnabled) {
+                try {
+                    hiddenAccessPoints.runForTenant(organizationId, tenantId, dwellTimeMinutes, eventingEnabled);
+                } catch (Exception e) {
+                    LOG.error("Could not run hidden access point monitoring for tenant [{}/{}]. Skipping.",
+                            organizationId, tenantId, e);
+                }
+            }
+        }
+
+        measureSignalStrength(ranFor);
+
+        replayLateData();
+
+        try {
+            nzyme.getDot11().retentionCleanKnownNetworks(DateTime.now().minusDays(RETENTION_DAYS));
+            nzyme.getDot11().hiddenAccessPoints().retentionClean(DateTime.now().minusDays(RETENTION_DAYS));
         } catch (Exception e) {
-            LOG.error("Could not run SSID monitoring.", e);
+            LOG.error("Could not retention clean known networks.", e);
         }
     }
 
-    private void raiseAlertIfEventingEnabled(SSIDWithOrganizationAndTenant ssid) {
-        Optional<String> enabled = nzyme.getDatabaseCoreRegistry().getValue(
-                KnownSSIDsRegistryKeys.EVENTING_IS_ENABLED.key(), ssid.organizationId(), ssid.tenantId()
-        );
-
-        if (enabled.isEmpty() || enabled.get().equals("false")) {
-            LOG.debug("Not raising alert for unapproved SSID [{}] because eventing is disabled.", ssid.ssid());
+    // After the alerts of all tenants, so that measuring never delays them. Another tenant comes first in every run.
+    private void measureSignalStrength(List<TenantEntry> tenants) {
+        if (tenants.isEmpty()) {
             return;
         }
 
-        Map<String, String> parameters = Maps.newHashMap();
-        parameters.put("ssid", ssid.ssid());
+        Collections.rotate(tenants, -(signalStrengthRuns++ % tenants.size()));
 
-        nzyme.getDetectionAlertService().raiseAlert(
-                ssid.organizationId(),
-                ssid.tenantId(),
-                null,
-                null,
-                DetectionType.DOT11_UNAPPROVED_SSID,
-                Subsystem.DOT11,
-                "Unapproved SSID \"" + ssid.ssid() + "\" detected.",
-                parameters,
-                Set.of("ssid")
-        );
+        long deadline = System.currentTimeMillis() + SIGNAL_STRENGTH_BUDGET_MS;
+        for (TenantEntry tenant : tenants) {
+            long now = System.currentTimeMillis();
+            if (now > deadline) {
+                return;
+            }
+
+            try {
+                knownNetworks.measureSignalStrength(tenant.organizationUuid(), tenant.uuid(),
+                        Math.min(deadline, now + SIGNAL_STRENGTH_TENANT_BUDGET_MS));
+            } catch (Exception e) {
+                LOG.error("Could not measure signal strength of known networks of tenant [{}/{}]. Skipping.",
+                        tenant.organizationUuid(), tenant.uuid(), e);
+            }
+        }
+    }
+
+    private boolean isTrue(RegistryKey key, UUID organizationId, UUID tenantId) {
+        return nzyme.getDatabaseCoreRegistry().getValue(key.key(), organizationId, tenantId)
+                .map("true"::equals)
+                .orElse(false);
+    }
+
+    private void replayLateData() {
+        DetectionReplay replay = nzyme.getTablesService().backfills().replay();
+        DetectionReplay.Budget budget = DetectionReplay.Budget.of(this);
+
+        for (TenantEntry tenant : DetectionReplay.inTurn(nzyme.getAuthenticationService().findAllTenantsOfAllOrganizations())) {
+            UUID organizationId = tenant.organizationUuid();
+            UUID tenantId = tenant.uuid();
+
+            try {
+                if (!isTrue(KnownSSIDsRegistryKeys.IS_ENABLED, organizationId, tenantId)) {
+                    replay.skip(KNOWN_NETWORKS_REPLAY, organizationId, tenantId);
+                    replay.skip(HIDDEN_ACCESS_POINTS_REPLAY, organizationId, tenantId);
+                    continue;
+                }
+
+                int dwellTimeMinutes = KnownSSIDsRegistryKeys.dwellTimeMinutes(nzyme.getDatabaseCoreRegistry()
+                        .getValue(KnownSSIDsRegistryKeys.DWELL_TIME_MINUTES.key(), organizationId, tenantId));
+
+                replay.replayWindows(KNOWN_NETWORKS_REPLAY, organizationId, tenantId, () -> DwellTimeMonitor.REPLAY_STEP,
+                        budget, moment -> knownNetworks.replayForTenant(organizationId, tenantId, dwellTimeMinutes, moment));
+
+                if (isTrue(KnownSSIDsRegistryKeys.HIDDEN_ACCESS_POINTS_ENABLED, organizationId, tenantId)) {
+                    replay.replayWindows(HIDDEN_ACCESS_POINTS_REPLAY, organizationId, tenantId,
+                            () -> DwellTimeMonitor.REPLAY_STEP, budget,
+                            moment -> hiddenAccessPoints.replayForTenant(organizationId, tenantId, dwellTimeMinutes, moment));
+                } else {
+                    replay.skip(HIDDEN_ACCESS_POINTS_REPLAY, organizationId, tenantId);
+                }
+            } catch (Exception e) {
+                LOG.error("Could not run SSID monitoring over late data of tenant [{}/{}]. Skipping.",
+                        organizationId, tenantId, e);
+            }
+        }
     }
 
     @Override

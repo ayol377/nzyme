@@ -1,5 +1,9 @@
 package app.nzyme.core.rest.resources.bluetooth;
 
+import app.nzyme.core.rest.responses.misc.ErrorResponse;
+import app.nzyme.core.rest.responses.floorplans.TrilaterationResponse;
+import app.nzyme.core.rest.TrilaterationLocator;
+import app.nzyme.core.dot11.trilateration.LocationSolver;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.bluetooth.Bluetooth;
 import app.nzyme.core.bluetooth.db.BluetoothDeviceSummary;
@@ -47,7 +51,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/bluetooth/devices")
 @Produces(MediaType.APPLICATION_JSON)
@@ -78,10 +81,10 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
                             @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
                             @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                             @Parameter(description = "Page offset.") @QueryParam("offset") int offset,
-                            @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                            @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         List<UUID> tapUuids = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -119,11 +122,11 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
     public Response deviceCountHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                          @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                                          @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
-                                         @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                         @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         Map<DateTime, Integer> buckets = Maps.newHashMap();
         for (GenericIntegerHistogramEntry bucket : nzyme.getBluetooth()
@@ -146,14 +149,14 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
     public Response manufacturersHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                            @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                                            @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
-                                           @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps,
+                                           @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps,
                                            @Parameter(description = "Sorting column. Must be passed together with the sorting direction.") @QueryParam("order_column") @Nullable String orderColumnParam,
                                            @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
                                            @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                            @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         TwoColumnHistogramOrderColumn orderColumn = TwoColumnHistogramOrderColumn.VALUE;
         OrderDirection orderDirection = OrderDirection.DESC;
@@ -192,14 +195,14 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
     public Response ouisHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                   @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                                   @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
-                                  @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps,
+                                  @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps,
                                   @Parameter(description = "Sorting column. Must be passed together with the sorting direction.") @QueryParam("order_column") @Nullable String orderColumnParam,
                                   @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
                                   @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                   @Parameter(description = "Page offset.") @QueryParam("offset") int offset) {
         List<UUID> tapUUIDs = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         TwoColumnHistogramOrderColumn orderColumn = TwoColumnHistogramOrderColumn.VALUE;
         OrderDirection orderDirection = OrderDirection.DESC;
@@ -239,7 +242,7 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
                             @Parameter(description = "Organization UUID.") @QueryParam("organization_id") UUID organizationId,
                             @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") UUID tenantId,
                             @Parameter(description = "MAC address of the Bluetooth device.") @PathParam("mac") @MacAddress String mac,
-                            @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                            @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
 
@@ -269,7 +272,7 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
     public Response rssiHistogram(@Parameter(hidden = true) @Context SecurityContext sc,
                                   @Parameter(description = "MAC address of the Bluetooth device.") @PathParam("mac") @MacAddress String mac,
                                   @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                                  @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                                  @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
@@ -291,7 +294,7 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
     public Response rssiByTap(@Parameter(hidden = true) @Context SecurityContext sc,
                               @Parameter(description = "MAC address of the Bluetooth device.") @PathParam("mac") @MacAddress String mac,
                               @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
-                              @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String taps) {
+                              @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String taps) {
         AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
         List<UUID> tapUuids = parseAndValidateTapIds(authenticatedUser, nzyme, taps);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
@@ -307,6 +310,40 @@ public class BluetoothDevicesResource extends TapDataHandlingResource {
         }
 
         return Response.ok(response).build();
+    }
+
+    @GET
+    @Path("/show/{mac}/location")
+    @Operation(operationId = "findBluetoothDeviceLocation", summary = "Locate a Bluetooth device in a building",
+            description = TrilaterationLocator.DESCRIPTION)
+    @ApiResponse(responseCode = "200", description = "Location calculated.",
+            content = @Content(schema = @Schema(implementation = TrilaterationResponse.class)))
+    @ApiResponse(responseCode = "400", description = "No placed tap that the calling user can access recorded the "
+            + "device in the time range, or a floor was passed without its location.",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Location or floor not found, or not accessible by the calling user.", content = @Content)
+    public Response location(@Parameter(hidden = true) @Context SecurityContext sc,
+                             @Parameter(description = "MAC address of the Bluetooth device.") @PathParam("mac") @MacAddress String mac,
+                             @Parameter(description = "Floor UUID, to only consider positions on this floor. Needs the location.") @QueryParam("floor_uuid") @Nullable UUID floorUuid,
+                             @Parameter(description = "Location UUID. Omit to let Nzyme pick the location of the tap that recorded the strongest signal.") @QueryParam("location_uuid") @Nullable UUID locationUuid,
+                             @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter) {
+        AuthenticatedUser authenticatedUser = getAuthenticatedUser(sc);
+        String address = mac.toUpperCase();
+        TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
+        List<UUID> accessibleTaps = allAccessibleTapIds(authenticatedUser, nzyme);
+
+        return new TrilaterationLocator(nzyme).locate(
+                authenticatedUser,
+                locationUuid,
+                floorUuid,
+                accessibleTaps.isEmpty() ? List.of() : nzyme.getBluetooth().getDeviceSignalStrengthPerTap(address, timeRange, accessibleTaps),
+                taps -> nzyme.getBluetooth()
+                        .getDeviceSignalStrengthPerTapHistogram(address, timeRange, Bucketing.getConfig(timeRange), taps),
+                timeRange,
+                LocationSolver.Source.BLUETOOTH_DEVICE,
+                "Bluetooth device " + address,
+                null
+        );
     }
 
     private BluetoothDeviceSummaryDetailsResponse buildResponse(BluetoothDeviceSummary dev,

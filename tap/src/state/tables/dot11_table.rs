@@ -1,5 +1,7 @@
 use std::{collections::HashMap, sync::Mutex};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use log::error;
 
@@ -10,36 +12,87 @@ use crate::{
     },
 };
 use crate::alerting::alert_types::Dot11Alert;
+use crate::state::tables::dot11_channel_switch_table::{sent_on, ChannelSwitchFrameType, ChannelSwitchTable};
+use crate::state::tables::dot11_frame_tables::{ConnectionFrames, DiscoFrames, DiscoType};
 use crate::state::tables::table_helpers::{clear_mutex_hashmap, clear_mutex_vector};
-use crate::wireless::dot11::frames::{Dot11Capabilities, Dot11DeauthenticationFrame, Dot11DisassociationFrame, Dot11ProbeResponseFrame, PmfMode, RadiotapHeader, TaggedParameters};
-use crate::link::leaderlink::Leaderlink;
+use crate::wireless::dot11::frames::{DisconnectionFrameDetails, Dot11Capabilities, Dot11ChannelSwitchActionFrame, Dot11ConnectionFrame, Dot11DeauthenticationFrame, Dot11DisassociationFrame, Dot11ProbeResponseFrame, FingerprintParameters, PmfMode, RadiotapHeader, TaggedParameters};
+use crate::link::report_queue::ReportQueue;
+use crate::helpers::encoding::to_hex;
 use crate::metrics::Metrics;
-use crate::link::payloads::{Dot11AlertReport, Dot11DiscoFrameReport, Dot11DiscoReport, PmfReport};
+use crate::link::payloads::{Dot11AlertReport, Dot11DiscoReport, FrequencySignalStrengthReport, PmfReport};
 use crate::wireless::dot11::frames::{Dot11BeaconFrame, Dot11DataFrame, Dot11DataFrameDirection, Dot11ProbeRequestFrame, FrameSubType, InfraStructureType, SecurityInformation};
 
+const KNOWN_ACCESS_POINT_MINIMUM_AGE: Duration = Duration::from_secs(300);
+pub const MAX_DECLARED_FREQUENCIES_PER_NETWORK: usize = 16;
+pub const MAX_FINGERPRINTS_PER_BSSID: usize = 32;
+
+// The node takes no more than this in a report and of a fingerprint.
+pub const MAX_FINGERPRINT_PARAMETER_SETS: usize = 2048;
+pub const MAX_FINGERPRINT_PARAMETERS_SIZE: usize = 1024;
+pub const FINGERPRINT_IN_BEACONS: u8 = 1;
+pub const FINGERPRINT_IN_PROBE_RESPONSES: u8 = 2;
+
 pub struct Dot11Table {
-    pub leaderlink: Arc<Mutex<Leaderlink>>,
+    pub reports: Arc<ReportQueue>,
     pub metrics: Arc<Mutex<Metrics>>,
     pub bssids: Mutex<HashMap<String, Bssid>>,
     pub clients: Mutex<HashMap<String, Client>>,
-    pub disco: DiscoTable,
-    pub alerts: Mutex<Vec<Dot11Alert>>
+    pub disco: Mutex<DiscoFrames>,
+    pub connection_frames: Mutex<ConnectionFrames>,
+    pub channel_switches: Mutex<ChannelSwitchTable>,
+    pub alerts: Mutex<Vec<Dot11Alert>>,
+    pub fingerprint_parameters: Mutex<HashMap<String, FingerprintParameters>>,
+    dropped_declared_frequencies: AtomicU64,
+    dropped_fingerprint_parameters: AtomicU64,
+    dropped_fingerprints: AtomicU64
 }
 
 #[derive(Debug)]
 pub struct Bssid {
     pub advertised_networks: HashMap<String, AdvertisedNetwork>,
+    pub hidden_network: Option<AdvertisedNetwork>,
     pub clients: HashMap<String, Dot11ClientStatistics>,
     pub hidden_ssid_frames: u128,
     pub signal_strengths: Vec<i8>,
     pub fingerprints: Vec<String>,
+
+    // Of the fingerprint at the same position: FINGERPRINT_IN_BEACONS, FINGERPRINT_IN_PROBE_RESPONSES or both.
+    pub fingerprint_frame_types: Vec<u8>,
+}
+
+impl Bssid {
+
+    // Anyone can send frames in the name of a BSSID. It keeps the fingerprints it had first.
+    fn accepts_fingerprint(&self, fingerprint: &str) -> bool {
+        self.fingerprints.len() < MAX_FINGERPRINTS_PER_BSSID || self.fingerprints.iter().any(|known| known == fingerprint)
+    }
+
+    fn register_fingerprint(&mut self, fingerprint: String, frame_type: u8) {
+        match self.fingerprints.iter().position(|known| *known == fingerprint) {
+            Some(position) => self.fingerprint_frame_types[position] |= frame_type,
+            None => {
+                self.fingerprints.push(fingerprint);
+                self.fingerprint_frame_types.push(frame_type);
+            }
+        }
+    }
+
+}
+
+fn fingerprint_frame_type(frame_type: &FrameSubType) -> u8 {
+    match frame_type {
+        FrameSubType::Beacon => FINGERPRINT_IN_BEACONS,
+        FrameSubType::ProbeResponse => FINGERPRINT_IN_PROBE_RESPONSES,
+        _ => 0
+    }
 }
 
 #[derive(Debug)]
 pub struct Client {
     pub probe_request_ssids: HashMap<String, u128>,
     pub wildcard_probe_requests: u128,
-    pub signal_strengths: Vec<i8>
+    pub signal_strengths: Vec<i8>,
+    pub signal_by_frequency: ClientSignalStrengths
 }
 
 #[derive(Debug)]
@@ -54,10 +107,67 @@ pub struct Dot11ClientStatistics {
     tx_bytes: u128,
     rx_frames: u128,
     rx_bytes: u128,
-    signal_strengths: Vec<i8>
+
+    // Only of frames the client sent. A frame sent to it arrives with the strength of the access point.
+    signal_strengths: ClientSignalStrengths
+}
+
+#[derive(Debug, Default)]
+pub struct ClientSignalStrengths {
+    by_frequency: HashMap<u16, FrequencySignalStrength>
 }
 
 #[derive(Debug)]
+struct FrequencySignalStrength {
+    min: i8,
+    max: i8,
+    sum: i64,
+    frames: u64
+}
+
+impl ClientSignalStrengths {
+
+    pub fn register(&mut self, frequency: u16, signal_strength: i8) {
+        let entry = self.by_frequency.entry(frequency).or_insert(FrequencySignalStrength {
+            min: signal_strength,
+            max: signal_strength,
+            sum: 0,
+            frames: 0
+        });
+
+        entry.min = entry.min.min(signal_strength);
+        entry.max = entry.max.max(signal_strength);
+        entry.sum += i64::from(signal_strength);
+        entry.frames += 1;
+    }
+
+    pub fn total(&self) -> Option<SignalStrengthReport> {
+        let frames: u64 = self.by_frequency.values().map(|f| f.frames).sum();
+        if frames == 0 {
+            return None;
+        }
+
+        Some(SignalStrengthReport {
+            min: self.by_frequency.values().map(|f| f.min).min()?,
+            max: self.by_frequency.values().map(|f| f.max).max()?,
+            average: self.by_frequency.values().map(|f| f.sum).sum::<i64>() as f32 / frames as f32
+        })
+    }
+
+    pub fn by_frequency(&self) -> HashMap<u16, FrequencySignalStrengthReport> {
+        self.by_frequency.iter()
+            .map(|(frequency, f)| (*frequency, FrequencySignalStrengthReport {
+                min: f.min,
+                max: f.max,
+                average: f.sum as f32 / f.frames as f32,
+                frames: f.frames
+            }))
+            .collect()
+    }
+
+}
+
+#[derive(Debug, Default)]
 pub struct AdvertisedNetwork {
     pub security: Vec<SecurityInformation>,
     pub beacon_advertisements: u128,
@@ -67,62 +177,98 @@ pub struct AdvertisedNetwork {
     pub wps: Vec<bool>,
     pub signal_strengths: HashMap<u16, Vec<i8>>,
     pub infrastructure_types: Vec<InfraStructureType>,
-    pub channel_statistics: HashMap<u16, HashMap<FrameSubType, Dot11ChannelStatistics>>
+    pub channel_statistics: HashMap<u16, HashMap<FrameSubType, Dot11ChannelStatistics>>,
+    pub declared_frequencies: HashMap<u16, u64>
 }
 
-pub const MAX_DISCO_FRAME_ENTRIES: usize = 2500;
-
-#[derive(Debug, Default)]
-pub struct DiscoTable {
-    pub frames: Mutex<DiscoFrames>,
+pub struct AdvertisementFrame<'a> {
+    pub frame_type: FrameSubType,
+    pub length: usize,
+    pub frequency: Option<u16>,
+    pub signal_strength: i8,
+    pub declared_frequency: Option<u16>,
+    pub tagged_parameters: &'a TaggedParameters,
+    pub security: Vec<SecurityInformation>,
+    pub has_wps: bool,
+    pub fingerprint: &'a str,
+    pub fingerprint_accepted: bool,
+    pub infrastructure_type: InfraStructureType
 }
 
-#[derive(Debug, Default)]
-pub struct DiscoFrames {
-    pub entries: HashMap<DiscoFrameKey, DiscoFrameAggregate>,
-    pub dropped_frames: u128
-}
+impl AdvertisedNetwork {
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum DiscoType {
-    Deauthentication,
-    Disassociation
-}
+    // False if the declared frequency of the frame was not counted because the network holds too many already.
+    fn register_frame(&mut self, frame: AdvertisementFrame) -> bool {
+        for security in frame.security {
+            if !self.security.contains(&security) {
+                self.security.push(security);
+            }
+        }
 
-impl DiscoType {
-    fn report_name(&self) -> String {
-        match self {
-            DiscoType::Deauthentication => "DEAUTHENTICATION".to_string(),
-            DiscoType::Disassociation => "DISASSOCIATION".to_string()
+        if !self.wps.contains(&frame.has_wps) {
+            self.wps.push(frame.has_wps);
+        }
+
+        if frame.fingerprint_accepted && !self.fingerprints.iter().any(|f| f == frame.fingerprint) {
+            self.fingerprints.push(frame.fingerprint.to_string());
+        }
+
+        if let Some(rates) = &frame.tagged_parameters.supported_rates {
+            Dot11Table::update_existing_ssid_rates(self, rates);
+        }
+
+        if let Some(rates) = &frame.tagged_parameters.extended_supported_rates {
+            Dot11Table::update_existing_ssid_rates(self, rates);
+        }
+
+        if !self.infrastructure_types.contains(&frame.infrastructure_type) {
+            self.infrastructure_types.push(frame.infrastructure_type);
+        }
+
+        if let Some(frequency) = frame.frequency {
+            self.signal_strengths.entry(frequency).or_default().push(frame.signal_strength);
+        }
+
+        match frame.frame_type {
+            FrameSubType::Beacon => self.beacon_advertisements += 1,
+            FrameSubType::ProbeResponse => self.proberesp_advertisements += 1,
+            _ => {}
+        };
+
+        Dot11Table::update_existing_channel_statistics(frame.frame_type, frame.frequency, frame.length, self);
+
+        match frame.declared_frequency {
+            Some(frequency) => self.register_declared_frequency(frequency),
+            None => true
         }
     }
-}
 
-// The frequency is part of the key because the tap hops channels and sees the same pair on several of them.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct DiscoFrameKey {
-    pub disco_type: DiscoType,
-    pub transmitter: String,
-    pub receiver: String,
-    pub bssid: String,
-    pub reason_code: u16,
-    pub frequency: Option<u16>
-}
+    fn register_declared_frequency(&mut self, frequency: u16) -> bool {
+        if self.declared_frequencies.len() >= MAX_DECLARED_FREQUENCIES_PER_NETWORK
+            && !self.declared_frequencies.contains_key(&frequency) {
+            return false;
+        }
 
-#[derive(Debug, Default)]
-pub struct DiscoFrameAggregate {
-    pub frame_count: u128,
-    pub signal_strengths: Vec<i8>
+        *self.declared_frequencies.entry(frequency).or_insert(0) += 1;
+        true
+    }
+
 }
 
 impl Dot11Table {
-    pub fn new(leaderlink: Arc<Mutex<Leaderlink>>, metrics: Arc<Mutex<Metrics>>) -> Self {
+    pub fn new(reports: Arc<ReportQueue>, metrics: Arc<Mutex<Metrics>>) -> Self {
         Self {
             bssids: Mutex::new(HashMap::new()),
             clients: Mutex::new(HashMap::new()),
-            disco: DiscoTable::default(),
+            disco: Mutex::new(DiscoFrames::default()),
+            connection_frames: Mutex::new(ConnectionFrames::default()),
+            channel_switches: Mutex::new(ChannelSwitchTable::default()),
             alerts: Mutex::new(Vec::new()),
-            leaderlink,
+            fingerprint_parameters: Mutex::new(HashMap::new()),
+            dropped_declared_frequencies: AtomicU64::new(0),
+            dropped_fingerprint_parameters: AtomicU64::new(0),
+            dropped_fingerprints: AtomicU64::new(0),
+            reports,
             metrics
         }
     }
@@ -137,6 +283,19 @@ impl Dot11Table {
     }
 
     pub fn register_beacon_frame(&mut self, beacon: Dot11BeaconFrame) {
+        match self.channel_switches.lock() {
+            Ok(mut channel_switches) => channel_switches.register_beacon(
+                &beacon.transmitter,
+                beacon.header.frequency,
+                beacon.header.antenna_signal,
+                beacon.timestamp,
+                beacon.tagged_parameters.channel_switch.as_ref(),
+                beacon.tagged_parameters.current_frequency,
+                beacon.header.captured_at
+            ),
+            Err(e) => error!("Could not acquire channel switch table mutex: {}", e)
+        }
+
         self.register_advertisement(
             FrameSubType::Beacon,
             beacon.length,
@@ -146,11 +305,26 @@ impl Dot11Table {
             beacon.security,
             beacon.has_wps,
             beacon.fingerprint,
+            beacon.fingerprint_parameters,
             beacon.capabilities
         );
     }
 
     pub fn register_probe_response_frame(&mut self, proberesp: Dot11ProbeResponseFrame) {
+        if let Some(announcement) = &proberesp.tagged_parameters.channel_switch {
+            match self.channel_switches.lock() {
+                Ok(mut channel_switches) => channel_switches.register_frame(
+                    &proberesp.transmitter,
+                    ChannelSwitchFrameType::ProbeResponse,
+                    proberesp.header.frequency,
+                    proberesp.header.antenna_signal,
+                    announcement,
+                    proberesp.header.captured_at
+                ),
+                Err(e) => error!("Could not acquire channel switch table mutex: {}", e)
+            }
+        }
+
         self.register_advertisement(
             FrameSubType::ProbeResponse,
             proberesp.length,
@@ -160,6 +334,7 @@ impl Dot11Table {
             proberesp.security,
             proberesp.has_wps,
             proberesp.fingerprint,
+            proberesp.fingerprint_parameters,
             proberesp.capabilities
         );
     }
@@ -174,14 +349,25 @@ impl Dot11Table {
                               security: Vec<SecurityInformation>,
                               has_wps: bool,
                               fingerprint: String,
+                              fingerprint_parameters: FingerprintParameters,
                               capabilities: Dot11Capabilities
     ) {
+        let fingerprint_frame_type = fingerprint_frame_type(&frame_type);
+        let parameters_fingerprint = fingerprint.clone();
+        let mut fingerprint_accepted = true;
+
         let signal_strength: i8 = header.antenna_signal.unwrap_or(0);
+        let declared_frequency = sent_on(header.frequency, tagged_parameters.current_frequency);
 
         match self.bssids.lock() {
             Ok(mut bssids) => {
                 match bssids.get_mut(&transmitter) {
                     Some(bssid) => {
+                        fingerprint_accepted = bssid.accepts_fingerprint(&fingerprint);
+                        if !fingerprint_accepted {
+                            self.dropped_fingerprints.fetch_add(1, Ordering::Relaxed);
+                        }
+
                         // Update existing SSIDs of BSSID.
                         match tagged_parameters.ssid {
                             Some(ssid) => {
@@ -198,7 +384,7 @@ impl Dot11Table {
                                             ssid.wps.push(has_wps);
                                         }
 
-                                        if !ssid.fingerprints.contains(&fingerprint) {
+                                        if fingerprint_accepted && !ssid.fingerprints.contains(&fingerprint) {
                                             ssid.fingerprints.push(fingerprint.clone());
                                         }
 
@@ -217,6 +403,12 @@ impl Dot11Table {
                                         Self::update_existing_channel_statistics(
                                             FrameSubType::Beacon, header.frequency, length, ssid
                                         );
+
+                                        if let Some(frequency) = declared_frequency {
+                                            if !ssid.register_declared_frequency(frequency) {
+                                                self.dropped_declared_frequencies.fetch_add(1, Ordering::Relaxed);
+                                            }
+                                        }
 
                                         if let Some(freq) = &header.frequency {
                                             match ssid.signal_strengths.get_mut(freq) {
@@ -246,7 +438,7 @@ impl Dot11Table {
                                             ssid,
                                             AdvertisedNetwork {
                                                 security,
-                                                fingerprints: vec![fingerprint.clone()],
+                                                fingerprints: if fingerprint_accepted { vec![fingerprint.clone()] } else { vec![] },
                                                 beacon_advertisements,
                                                 proberesp_advertisements,
                                                 rates: Self::build_initial_ssid_rates(
@@ -258,7 +450,10 @@ impl Dot11Table {
                                                 infrastructure_types: vec![capabilities.infrastructure_type],
                                                 channel_statistics: Self::build_initial_channel_statistics(
                                                     FrameSubType::Beacon, &header.frequency, length
-                                                )
+                                                ),
+                                                declared_frequencies: declared_frequency.into_iter()
+                                                    .map(|frequency| (frequency, 1))
+                                                    .collect()
                                             },
                                         );
                                     }
@@ -267,12 +462,31 @@ impl Dot11Table {
                             None => {
                                 // No SSID.
                                 bssid.hidden_ssid_frames += 1;
+
+                                let counted = bssid.hidden_network.get_or_insert_with(AdvertisedNetwork::default)
+                                    .register_frame(AdvertisementFrame {
+                                        frame_type,
+                                        length,
+                                        frequency: header.frequency,
+                                        signal_strength,
+                                        declared_frequency,
+                                        tagged_parameters: &tagged_parameters,
+                                        security,
+                                        has_wps,
+                                        fingerprint: &fingerprint,
+                                        fingerprint_accepted,
+                                        infrastructure_type: capabilities.infrastructure_type
+                                    });
+
+                                if !counted {
+                                    self.dropped_declared_frequencies.fetch_add(1, Ordering::Relaxed);
+                                }
                             }
                         }
 
                         // Update BSSID.
-                        if !bssid.fingerprints.contains(&fingerprint) {
-                            bssid.fingerprints.push(fingerprint);
+                        if fingerprint_accepted {
+                            bssid.register_fingerprint(fingerprint, fingerprint_frame_type);
                         }
                         bssid.signal_strengths.push(signal_strength);
                     }
@@ -285,7 +499,7 @@ impl Dot11Table {
                                 _ => (0,0)
                             };
 
-                        let (advertised_networks, hidden_ssid_frames) = match tagged_parameters.ssid {
+                        let (advertised_networks, hidden_network) = match tagged_parameters.ssid {
                             Some(ssid) => (
                                 HashMap::from([(
                                     ssid,
@@ -305,21 +519,43 @@ impl Dot11Table {
                                         infrastructure_types: vec![capabilities.infrastructure_type],
                                         channel_statistics: Self::build_initial_channel_statistics(
                                             FrameSubType::Beacon, &header.frequency, length
-                                        )
+                                        ),
+                                        declared_frequencies: declared_frequency.into_iter()
+                                            .map(|frequency| (frequency, 1))
+                                            .collect()
                                     },
                                 )]),
-                                0,
+                                None,
                             ),
-                            None => (HashMap::new(), 1),
+                            None => {
+                                let mut network = AdvertisedNetwork::default();
+                                network.register_frame(AdvertisementFrame {
+                                    frame_type,
+                                    length,
+                                    frequency: header.frequency,
+                                    signal_strength,
+                                    declared_frequency,
+                                    tagged_parameters: &tagged_parameters,
+                                    security,
+                                    has_wps,
+                                    fingerprint: &fingerprint,
+                                    fingerprint_accepted,
+                                    infrastructure_type: capabilities.infrastructure_type
+                                });
+
+                                (HashMap::new(), Some(network))
+                            }
                         };
 
                         bssids.insert(
                             transmitter,
                             Bssid {
                                 advertised_networks,
-                                hidden_ssid_frames,
+                                hidden_ssid_frames: if hidden_network.is_some() { 1 } else { 0 },
+                                hidden_network,
                                 clients: HashMap::new(),
                                 signal_strengths: vec![signal_strength],
+                                fingerprint_frame_types: vec![fingerprint_frame_type],
                                 fingerprints: vec![fingerprint]
                             },
                         );
@@ -328,10 +564,37 @@ impl Dot11Table {
             }
             Err(e) => error!("Could not acquire BSSIDs table mutex: {}", e),
         }
+
+        // Not for a fingerprint that is not reported, and not while the table of BSSIDs is locked.
+        if fingerprint_accepted {
+            self.register_fingerprint_parameters(&parameters_fingerprint, fingerprint_parameters);
+        }
+    }
+
+    fn register_fingerprint_parameters(&self, fingerprint: &str, parameters: FingerprintParameters) {
+        match self.fingerprint_parameters.lock() {
+            Ok(mut known) => {
+                if known.contains_key(fingerprint) {
+                    return;
+                }
+
+                if known.len() >= MAX_FINGERPRINT_PARAMETER_SETS || parameters.size() > MAX_FINGERPRINT_PARAMETERS_SIZE {
+                    self.dropped_fingerprint_parameters.fetch_add(1, Ordering::Relaxed);
+                    return;
+                }
+
+                known.insert(fingerprint.to_string(), parameters);
+            },
+            Err(e) => error!("Could not acquire fingerprint parameters table mutex: {}", e)
+        }
     }
 
     pub fn register_probe_request_frame(&self, frame: Dot11ProbeRequestFrame) {
         let signal_strength: i8 = frame.header.antenna_signal.unwrap_or(0);
+        let frequency_signal = match (frame.header.frequency, frame.header.antenna_signal) {
+            (Some(frequency), Some(signal_strength)) => Some((frequency, signal_strength)),
+            _ => None
+        };
 
         match self.clients.lock() {
             Ok(mut clients) => {
@@ -360,6 +623,9 @@ impl Dot11Table {
 
                         // Update signal strength
                         client.signal_strengths.push(signal_strength);
+                        if let Some((frequency, signal_strength)) = frequency_signal {
+                            client.signal_by_frequency.register(frequency, signal_strength);
+                        }
                     },
                     None => {
                         // First time we are seeing this client.
@@ -372,12 +638,18 @@ impl Dot11Table {
                             None => (HashMap::new(), 1),
                         };
 
+                        let mut signal_by_frequency = ClientSignalStrengths::default();
+                        if let Some((frequency, signal_strength)) = frequency_signal {
+                            signal_by_frequency.register(frequency, signal_strength);
+                        }
+
                         clients.insert(
                             frame.transmitter,
                             Client {
                                 probe_request_ssids,
                                 wildcard_probe_requests,
-                                signal_strengths: vec![signal_strength]
+                                signal_strengths: vec![signal_strength],
+                                signal_by_frequency
                             }
                         );
                     }
@@ -388,14 +660,18 @@ impl Dot11Table {
     }
 
     pub fn register_data_frame(&self, frame: Dot11DataFrame) {
-        let signal_strength: i8 = frame.header.antenna_signal.unwrap_or(0);
+        let sent_by_client = frame.ds.direction == Dot11DataFrameDirection::Leaving;
+        let signal_strength = match (sent_by_client, frame.header.frequency, frame.header.antenna_signal) {
+            (true, Some(frequency), Some(signal_strength)) => Some((frequency, signal_strength)),
+            _ => None
+        };
 
         let (sta, tx_frames, tx_bytes, rx_frames, rx_bytes) = match frame.ds.direction {
             Dot11DataFrameDirection::Entering => {
                 (frame.ds.destination, 0, 0, 1, frame.length)
             },
             Dot11DataFrameDirection::Leaving => {
-                (frame.ds.destination, 1, frame.length, 0, 0)
+                (frame.ds.source, 1, frame.length, 0, 0)
             },
             Dot11DataFrameDirection::NotLeavingOrAdHoc |
             Dot11DataFrameDirection::WDS => return
@@ -421,16 +697,24 @@ impl Dot11Table {
                             client.tx_bytes += tx_bytes as u128;
                             client.rx_frames += rx_frames;
                             client.rx_bytes += rx_bytes as u128;
-                            client.signal_strengths.push(signal_strength);
+
+                            if let Some((frequency, signal_strength)) = signal_strength {
+                                client.signal_strengths.register(frequency, signal_strength);
+                            }
                         },
                         None => {
                             // First time seeing this client.
+                            let mut signal_strengths = ClientSignalStrengths::default();
+                            if let Some((frequency, signal_strength)) = signal_strength {
+                                signal_strengths.register(frequency, signal_strength);
+                            }
+
                             bssid.clients.insert(sta, Dot11ClientStatistics {
                                 tx_frames,
                                 tx_bytes: tx_bytes as u128,
                                 rx_frames,
                                 rx_bytes: rx_bytes as u128,
-                                signal_strengths: vec![signal_strength]
+                                signal_strengths
                             });
                         },
                     }
@@ -446,7 +730,7 @@ impl Dot11Table {
             frame.transmitter,
             frame.destination,
             frame.bssid,
-            frame.reason_code,
+            &frame.details,
             &frame.header
         );
     }
@@ -457,9 +741,30 @@ impl Dot11Table {
             frame.transmitter,
             frame.destination,
             frame.bssid,
-            frame.reason_code,
+            &frame.details,
             &frame.header
         );
+    }
+
+    // Counts every action frame, so the metrics show if a capture delivers them at all.
+    pub fn register_action_frame(&self, channel_switch: Option<Dot11ChannelSwitchActionFrame>) {
+        match self.channel_switches.lock() {
+            Ok(mut channel_switches) => {
+                channel_switches.action_frames += 1;
+
+                if let Some(frame) = channel_switch {
+                    channel_switches.register_frame(
+                        &frame.bssid,
+                        ChannelSwitchFrameType::Action,
+                        frame.header.frequency,
+                        frame.header.antenna_signal,
+                        &frame.announcement,
+                        frame.header.captured_at
+                    );
+                }
+            },
+            Err(e) => error!("Could not acquire channel switch table mutex: {}", e)
+        }
     }
 
     fn register_disco_frame(&self,
@@ -467,32 +772,38 @@ impl Dot11Table {
                             transmitter: String,
                             receiver: String,
                             bssid: String,
-                            reason_code: u16,
+                            details: &DisconnectionFrameDetails,
                             header: &RadiotapHeader) {
-        let key = DiscoFrameKey {
-            disco_type,
-            transmitter,
-            receiver,
-            bssid,
-            reason_code,
-            frequency: header.frequency
-        };
+        let is_known_access_point = self.knows_access_point(&bssid);
 
-        match self.disco.frames.lock() {
-            Ok(mut frames) => {
-                if !frames.entries.contains_key(&key) && frames.entries.len() >= MAX_DISCO_FRAME_ENTRIES {
-                    frames.dropped_frames += 1;
-                    return;
-                }
-
-                let aggregate = frames.entries.entry(key).or_default();
-                aggregate.frame_count += 1;
-
-                if let Some(signal_strength) = header.antenna_signal {
-                    aggregate.signal_strengths.push(signal_strength);
-                }
+        match self.disco.lock() {
+            Ok(mut disco) => {
+                disco.register(disco_type, transmitter, receiver, bssid, details, header, is_known_access_point)
             },
             Err(e) => error!("Could not acquire disco table: {}", e)
+        }
+    }
+
+    pub fn register_connection_frame(&self, frame: Dot11ConnectionFrame) {
+        let is_known_access_point = self.knows_access_point(&frame.bssid);
+
+        match self.connection_frames.lock() {
+            Ok(mut connection_frames) => connection_frames.register(frame, is_known_access_point),
+            Err(e) => error!("Could not acquire connection frames table mutex: {}", e)
+        }
+    }
+
+    /*
+     * An access point counts as known once it has been sending beacons for a while. One beacon is not enough: it
+     * could be sent right before the frames it is meant to make room for.
+     */
+    fn knows_access_point(&self, bssid: &str) -> bool {
+        match self.channel_switches.lock() {
+            Ok(channel_switches) => channel_switches.has_beaconed_for(bssid, KNOWN_ACCESS_POINT_MINIMUM_AGE),
+            Err(e) => {
+                error!("Could not acquire channel switch table mutex: {}", e);
+                false
+            }
         }
     }
 
@@ -595,32 +906,104 @@ impl Dot11Table {
         };
 
         // Send report.
-        match self.leaderlink.lock() {
-            Ok(link) => {
-                if let Err(e) = link.send_report("dot11/summary", report) {
-                    error!("Could not submit 802.11 report: {}", e);
-                }
-            },
-            Err(e) => error!("Could not acquire 802.11 table lock for report submission: {}", e)
-        }
+        self.reports.submit("dot11/summary", report);
 
         // Clean up.
         clear_mutex_hashmap(&self.bssids);
         clear_mutex_hashmap(&self.clients);
-        match self.disco.frames.lock() {
-            Ok(mut frames) => {
+        let fingerprint_parameter_sets = match self.fingerprint_parameters.lock() {
+            Ok(sets) => sets.len(),
+            Err(_) => 0
+        };
+        clear_mutex_hashmap(&self.fingerprint_parameters);
+        match self.metrics.lock() {
+            Ok(mut metrics) => {
+                metrics.set_gauge("tables.dot11.fingerprint_parameters.size", fingerprint_parameter_sets as i128);
+                metrics.set_gauge(
+                    "tables.dot11.bssids.fingerprints.dropped_frames",
+                    self.dropped_fingerprints.swap(0, Ordering::Relaxed) as i128
+                );
+                metrics.set_gauge(
+                    "tables.dot11.bssids.declared_frequencies.dropped",
+                    self.dropped_declared_frequencies.swap(0, Ordering::Relaxed) as i128
+                );
+                metrics.set_gauge(
+                    "tables.dot11.fingerprint_parameters.dropped_frames",
+                    self.dropped_fingerprint_parameters.swap(0, Ordering::Relaxed) as i128
+                );
+            },
+            Err(e) => error!("Could not acquire metrics mutex: {}", e)
+        }
+        match self.disco.lock() {
+            Ok(mut disco) => {
                 match self.metrics.lock() {
                     Ok(mut metrics) => {
-                        metrics.set_gauge("tables.dot11.disco.frames.size", frames.entries.len() as i128);
-                        metrics.set_gauge("tables.dot11.disco.frames.dropped", frames.dropped_frames as i128);
+                        metrics.set_gauge("tables.dot11.disco.frames.size", disco.table.entries.len() as i128);
+                        metrics.set_gauge("tables.dot11.disco.frames.dropped", disco.table.dropped_frames as i128);
+                        metrics.set_gauge("tables.dot11.disco.frames.overflow", disco.table.overflow.len() as i128);
                     },
                     Err(e) => error!("Could not acquire metrics mutex: {}", e)
                 }
 
-                frames.entries.clear();
-                frames.dropped_frames = 0;
+                disco.clear();
             },
             Err(e) => error!("Could not acquire disco table mutex: {}", e)
+        }
+
+        match self.connection_frames.lock() {
+            Ok(mut connection_frames) => {
+                match self.metrics.lock() {
+                    Ok(mut metrics) => {
+                        metrics.set_gauge(
+                            "tables.dot11.connection_frames.size", connection_frames.table.entries.len() as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.connection_frames.dropped", connection_frames.table.dropped_frames as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.connection_frames.overflow", connection_frames.table.overflow.len() as i128
+                        );
+                    },
+                    Err(e) => error!("Could not acquire metrics mutex: {}", e)
+                }
+
+                connection_frames.clear();
+            },
+            Err(e) => error!("Could not acquire connection frames table mutex: {}", e)
+        }
+
+        match self.channel_switches.lock() {
+            Ok(mut channel_switches) => {
+                match self.metrics.lock() {
+                    Ok(mut metrics) => {
+                        metrics.set_gauge(
+                            "tables.dot11.channel_switches.size", channel_switches.entries.len() as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.channel_switches.dropped", channel_switches.dropped_frames as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.channel_switches.action_frames", channel_switches.action_frames as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.channel_switches.beacon_states.size",
+                            channel_switches.beacon_state_count() as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.channel_switches.declared_frequencies.dropped",
+                            channel_switches.dropped_declared_frequencies as i128
+                        );
+                        metrics.set_gauge(
+                            "tables.dot11.channel_switches.beacon_states.rejected",
+                            channel_switches.rejected_beacon_states as i128
+                        );
+                    },
+                    Err(e) => error!("Could not acquire metrics mutex: {}", e)
+                }
+
+                channel_switches.end_report(Instant::now());
+            },
+            Err(e) => error!("Could not acquire channel switch table mutex: {}", e)
         }
 
         clear_mutex_vector(&self.alerts);
@@ -629,91 +1012,20 @@ impl Dot11Table {
     fn generate_report(&self) -> Dot11TableReport {
         let mut bssid_report: HashMap<String, BssidReport> = HashMap::new();
 
+        let mut declared_frequencies = match self.channel_switches.lock() {
+            Ok(channel_switches) => channel_switches.declared_frequencies(),
+            Err(e) => {
+                error!("Could not acquire channel switch table mutex: {}", e);
+                HashMap::new()
+            }
+        };
+
         match self.bssids.lock() {
             Ok(bssids) => for (bssid, info) in &*bssids {
                 let mut advertised_networks: HashMap<String, AdvertisedNetworkReport> =
                     HashMap::new();
                 for (ssid, netinfo) in &info.advertised_networks {
-                    let mut netsec_report: Vec<SecurityInformationReport> = Vec::new();
-
-                    for netsecinfo in &netinfo.security {
-                        let mut protocols: Vec<String> = Vec::new();
-                        for protocol in &netsecinfo.protocols {
-                            protocols.push(protocol.to_string());
-                        }
-
-                        let suites: Dot11CipherSuites = match &netsecinfo.suites {
-                            Some(suite) => {
-                                let mut pairwise_ciphers: Vec<String> = Vec::new();
-                                for cipher in &suite.pairwise_ciphers {
-                                    pairwise_ciphers.push(cipher.to_string());
-                                }
-
-                                let mut key_management_modes: Vec<String> = Vec::new();
-                                for mode in &suite.key_management_modes {
-                                    key_management_modes.push(mode.to_string());
-                                }
-
-                                Dot11CipherSuites {
-                                    group_cipher: suite.group_cipher.to_string(),
-                                    pairwise_ciphers,
-                                    key_management_modes
-                                }
-                            },
-                            None => Dot11CipherSuites {
-                                group_cipher: "".to_string(),
-                                pairwise_ciphers: Vec::new(),
-                                key_management_modes: Vec::new(),
-                            },
-                        };
-
-                        let pmf = match netsecinfo.pmf {
-                            PmfMode::Required => PmfReport::Required,
-                            PmfMode::Optional => PmfReport::Optional,
-                            PmfMode::Disabled => PmfReport::Disabled,
-                            PmfMode::Unavailable => PmfReport::Unavailable
-                        };
-
-                        netsec_report.push(SecurityInformationReport { protocols, suites, pmf });
-                    }
-
-                    let mut channel_statistics = HashMap::new();
-                    for (frequency, frame_types) in &netinfo.channel_statistics {
-                        let mut frame_type_summary = HashMap::new();
-                        for (frame_type, stats) in frame_types {
-                            frame_type_summary.insert(
-                                frame_type.to_string().to_lowercase(),
-                                Dot11ChannelStatisticsReport {
-                                    frames: stats.frames,
-                                    bytes: stats.bytes
-                                });
-                        }
-
-                        channel_statistics.insert(*frequency, frame_type_summary);
-                    }
-
-                    let mut infrastructure_types: Vec<String> = Vec::new();
-                    for t in &netinfo.infrastructure_types {
-                        infrastructure_types.push(t.to_string());
-                    }
-
-                    advertised_networks.insert(
-                        ssid.clone(),
-                        AdvertisedNetworkReport {
-                            security: netsec_report,
-                            fingerprints: netinfo.fingerprints.clone(),
-                            beacon_advertisements: netinfo.beacon_advertisements,
-                            proberesp_advertisements: netinfo.proberesp_advertisements,
-                            rates: netinfo.rates.clone(),
-                            wps: netinfo.wps.clone(),
-                            signal_strength: calculate_signal_strength_report(
-                                &netinfo.signal_strengths,
-                            ),
-                            signal_histogram: calculate_signal_histogram(&netinfo.signal_strengths),
-                            infrastructure_types,
-                            channel_statistics
-                        },
-                    );
+                    advertised_networks.insert(ssid.clone(), advertised_network_report(netinfo));
                 }
 
                 let mut clients = HashMap::new();
@@ -723,7 +1035,8 @@ impl Dot11Table {
                         tx_bytes: stats.tx_bytes,
                         rx_frames: stats.rx_frames,
                         rx_bytes: stats.rx_bytes,
-                        signal_strength: calculate_1d_signal_strength_report(&stats.signal_strengths)
+                        signal_strength: stats.signal_strengths.total(),
+                        signal_by_frequency: stats.signal_strengths.by_frequency()
                     });
                 }
 
@@ -733,10 +1046,13 @@ impl Dot11Table {
                         advertised_networks,
                         clients,
                         hidden_ssid_frames: info.hidden_ssid_frames,
+                        hidden_network: info.hidden_network.as_ref().map(advertised_network_report),
                         signal_strength: calculate_1d_signal_strength_report(
                             &info.signal_strengths,
                         ),
                         fingerprints: info.fingerprints.clone(),
+                        fingerprint_frame_types: info.fingerprint_frame_types.clone(),
+                        declared_frequencies: declared_frequencies.remove(bssid).unwrap_or_default()
                     },
                 );
             },
@@ -754,7 +1070,8 @@ impl Dot11Table {
                             wildcard_probe_requests: info.wildcard_probe_requests,
                             signal_strength: calculate_1d_signal_strength_report(
                                 &info.signal_strengths
-                            )
+                            ),
+                            signal_by_frequency: info.signal_by_frequency.by_frequency()
                         }
                     );
                 }
@@ -762,7 +1079,32 @@ impl Dot11Table {
             Err(e) => error!("Could not acquire BSSIDs table mutex: {}", e),
         }
 
-        let disco_report = self.disco_table_to_report();
+        // One instant for both, so that the frame ages of a report compare.
+        let now = Instant::now();
+
+        let disco_report = match self.disco.lock() {
+            Ok(disco) => disco.to_report(now),
+            Err(e) => {
+                error!("Could not acquire disco table mutex: {}", e);
+                Dot11DiscoReport { frames: Vec::new(), overflow: Vec::new() }
+            }
+        };
+
+        let (connection_frames_report, connection_frame_overflow_report) = match self.connection_frames.lock() {
+            Ok(connection_frames) => (connection_frames.to_report(now), connection_frames.overflow_report(now)),
+            Err(e) => {
+                error!("Could not acquire connection frames table mutex: {}", e);
+                (Vec::new(), Vec::new())
+            }
+        };
+
+        let channel_switches_report = match self.channel_switches.lock() {
+            Ok(channel_switches) => channel_switches.to_report(),
+            Err(e) => {
+                error!("Could not acquire channel switch table mutex: {}", e);
+                Vec::new()
+            }
+        };
 
         let mut alerts_report: Vec<Dot11AlertReport> = Vec::new();
         match self.alerts.lock() {
@@ -780,58 +1122,36 @@ impl Dot11Table {
             Err(e) => error!("Could not acquire alerts table mutex: {}", e),
         }
 
+        let fingerprint_parameters_report = match self.fingerprint_parameters.lock() {
+            Ok(parameters) => parameters.iter()
+                .map(|(fingerprint, parameters)| (fingerprint.clone(), fingerprint_parameters_report(parameters)))
+                .collect(),
+            Err(e) => {
+                error!("Could not acquire fingerprint parameters table mutex: {}", e);
+                HashMap::new()
+            }
+        };
+
         Dot11TableReport {
             bssids: bssid_report,
+            fingerprint_parameters: fingerprint_parameters_report,
             clients: clients_report,
             disco: disco_report,
+            connection_frames: connection_frames_report,
+            connection_frame_overflow: connection_frame_overflow_report,
+            channel_switches: channel_switches_report,
             alerts: alerts_report
         }
     }
+}
 
-    fn disco_table_to_report(&self) -> Dot11DiscoReport {
-        let mut frames: Vec<Dot11DiscoFrameReport> = Vec::new();
-
-        match self.disco.frames.lock() {
-            Ok(table) => {
-                for (key, aggregate) in &table.entries {
-                    frames.push(
-                        Dot11DiscoFrameReport {
-                            disco_type: key.disco_type.report_name(),
-                            transmitter: key.transmitter.clone(),
-                            receiver: key.receiver.clone(),
-                            bssid: key.bssid.clone(),
-                            reason_code: key.reason_code,
-                            frequency: key.frequency,
-                            frame_count: aggregate.frame_count,
-                            signal_strength: calculate_signal_strength_report_from_list(&aggregate.signal_strengths)
-                        }
-                    );
-                }
-            },
-            Err(e) => error!("Could not acquire disco table mutex: {}", e)
-        }
-
-        Dot11DiscoReport { frames }
-    }
+fn fingerprint_parameters_report(parameters: &FingerprintParameters) -> HashMap<&'static str, String> {
+    parameters.values().into_iter()
+        .map(|(name, value)| (name, to_hex(value)))
+        .collect()
 }
 
 // yo this all below here needs some serious refactoring and dedup lmao
-
-fn calculate_signal_strength_report_from_list(signal_strengths: &[i8]) -> Option<SignalStrengthReport> {
-    if signal_strengths.is_empty() {
-        return None;
-    }
-
-    let min = *signal_strengths.iter().min().unwrap();
-    let max = *signal_strengths.iter().max().unwrap();
-    let sum: i128 = signal_strengths.iter().map(|s| *s as i128).sum();
-
-    Some(SignalStrengthReport {
-        min,
-        max,
-        average: sum as f32 / signal_strengths.len() as f32
-    })
-}
 
 fn calculate_signal_strength_report(signal_strengths: &HashMap<u16, Vec<i8>>) -> SignalStrengthReport {
     let mut sum: i128 = 0;
@@ -890,6 +1210,93 @@ fn calculate_1d_signal_strength_report(signal_strengths: &Vec<i8>) -> SignalStre
     }
 }
 
+fn advertised_network_report(netinfo: &AdvertisedNetwork) -> AdvertisedNetworkReport {
+    let mut netsec_report: Vec<SecurityInformationReport> = Vec::new();
+
+    for netsecinfo in &netinfo.security {
+        let mut protocols: Vec<String> = Vec::new();
+        for protocol in &netsecinfo.protocols {
+            protocols.push(protocol.to_string());
+        }
+
+        let suites: Dot11CipherSuites = match &netsecinfo.suites {
+            Some(suite) => {
+                let mut pairwise_ciphers: Vec<String> = Vec::new();
+                for cipher in &suite.pairwise_ciphers {
+                    pairwise_ciphers.push(cipher.to_string());
+                }
+
+                let mut key_management_modes: Vec<String> = Vec::new();
+                for mode in &suite.key_management_modes {
+                    key_management_modes.push(mode.to_string());
+                }
+
+                Dot11CipherSuites {
+                    group_cipher: suite.group_cipher.to_string(),
+                    pairwise_ciphers,
+                    key_management_modes
+                }
+            },
+            None => Dot11CipherSuites {
+                group_cipher: "".to_string(),
+                pairwise_ciphers: Vec::new(),
+                key_management_modes: Vec::new(),
+            },
+        };
+
+        let pmf = match netsecinfo.pmf {
+            PmfMode::Required => PmfReport::Required,
+            PmfMode::Optional => PmfReport::Optional,
+            PmfMode::Disabled => PmfReport::Disabled,
+            PmfMode::Unavailable => PmfReport::Unavailable
+        };
+
+        netsec_report.push(SecurityInformationReport {
+            protocols,
+            suites,
+            pmf,
+            operating_channel_validation: netsecinfo.operating_channel_validation,
+            beacon_protection: netsecinfo.beacon_protection
+        });
+    }
+
+    let mut channel_statistics = HashMap::new();
+    for (frequency, frame_types) in &netinfo.channel_statistics {
+        let mut frame_type_summary = HashMap::new();
+        for (frame_type, stats) in frame_types {
+            frame_type_summary.insert(
+                frame_type.to_string().to_lowercase(),
+                Dot11ChannelStatisticsReport {
+                    frames: stats.frames,
+                    bytes: stats.bytes
+                });
+        }
+
+        channel_statistics.insert(*frequency, frame_type_summary);
+    }
+
+    let mut infrastructure_types: Vec<String> = Vec::new();
+    for t in &netinfo.infrastructure_types {
+        infrastructure_types.push(t.to_string());
+    }
+
+    AdvertisedNetworkReport {
+        security: netsec_report,
+        fingerprints: netinfo.fingerprints.clone(),
+        beacon_advertisements: netinfo.beacon_advertisements,
+        proberesp_advertisements: netinfo.proberesp_advertisements,
+        rates: netinfo.rates.clone(),
+        wps: netinfo.wps.clone(),
+        signal_strength: calculate_signal_strength_report(
+            &netinfo.signal_strengths,
+        ),
+        signal_histogram: calculate_signal_histogram(&netinfo.signal_strengths),
+        infrastructure_types,
+        channel_statistics,
+        declared_frequencies: netinfo.declared_frequencies.clone()
+    }
+}
+
 fn calculate_signal_histogram(signal_strengths: &HashMap<u16, Vec<i8>>) -> HashMap<u16, HashMap<i8, u128>> {
     let mut histograms: HashMap<u16, HashMap<i8, u128>> = HashMap::new();
 
@@ -919,4 +1326,460 @@ fn calculate_signal_histogram(signal_strengths: &HashMap<u16, Vec<i8>>) -> HashM
     }
 
     histograms
+}
+
+#[cfg(test)]
+mod declared_frequency_tests {
+    use std::collections::HashMap;
+
+    use super::{AdvertisedNetwork, MAX_DECLARED_FREQUENCIES_PER_NETWORK};
+
+    fn network() -> AdvertisedNetwork {
+        AdvertisedNetwork {
+            security: Vec::new(),
+            beacon_advertisements: 0,
+            proberesp_advertisements: 0,
+            fingerprints: Vec::new(),
+            rates: Vec::new(),
+            wps: Vec::new(),
+            signal_strengths: HashMap::new(),
+            infrastructure_types: Vec::new(),
+            channel_statistics: HashMap::new(),
+            declared_frequencies: HashMap::new()
+        }
+    }
+
+    #[test]
+    fn counts_frames_per_declared_frequency() {
+        let mut network = network();
+
+        assert!(network.register_declared_frequency(2437));
+        assert!(network.register_declared_frequency(2437));
+        assert!(network.register_declared_frequency(5180));
+
+        assert_eq!(network.declared_frequencies, HashMap::from([(2437, 2), (5180, 1)]));
+    }
+
+    #[test]
+    fn keeps_counting_known_frequencies_when_full() {
+        let mut network = network();
+
+        for i in 0..MAX_DECLARED_FREQUENCIES_PER_NETWORK as u16 {
+            assert!(network.register_declared_frequency(5180 + i * 20));
+        }
+
+        assert!(!network.register_declared_frequency(2412));
+        assert!(network.register_declared_frequency(5180));
+
+        assert_eq!(network.declared_frequencies.len(), MAX_DECLARED_FREQUENCIES_PER_NETWORK);
+        assert_eq!(network.declared_frequencies[&5180], 2);
+        assert!(!network.declared_frequencies.contains_key(&2412));
+    }
+}
+
+#[cfg(test)]
+mod fingerprint_parameter_tests {
+    use std::collections::HashMap;
+
+    use crate::wireless::dot11::frames::{FingerprintParameters, FrameSubType, FINGERPRINT_PARAMETERS};
+
+    use super::{fingerprint_frame_type, fingerprint_parameters_report, Bssid};
+
+    #[test]
+    fn keeps_the_frame_types_each_fingerprint_came_from() {
+        let mut bssid = Bssid {
+            advertised_networks: HashMap::new(),
+            hidden_network: None,
+            clients: HashMap::new(),
+            hidden_ssid_frames: 0,
+            signal_strengths: Vec::new(),
+            fingerprints: Vec::new(),
+            fingerprint_frame_types: Vec::new()
+        };
+
+        bssid.register_fingerprint("aa".to_string(), fingerprint_frame_type(&FrameSubType::Beacon));
+        bssid.register_fingerprint("bb".to_string(), fingerprint_frame_type(&FrameSubType::ProbeResponse));
+        bssid.register_fingerprint("aa".to_string(), fingerprint_frame_type(&FrameSubType::Beacon));
+        bssid.register_fingerprint("cc".to_string(), fingerprint_frame_type(&FrameSubType::ProbeResponse));
+        bssid.register_fingerprint("cc".to_string(), fingerprint_frame_type(&FrameSubType::Beacon));
+
+        assert_eq!(bssid.fingerprints, vec!["aa".to_string(), "bb".to_string(), "cc".to_string()]);
+        assert_eq!(bssid.fingerprint_frame_types, vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn reports_every_parameter_as_hex_of_its_hashed_bytes() {
+        let parameters = FingerprintParameters::new([
+            &[1], &[1], &[0], &[0], &[0], &[1], &[0], &[0x82, 0x0c], &[], &[0xad, 0x01], &[], &[0x23, 0x01], &[0x04, 0xff],
+            &[0], &[0x01, 0x00]
+        ]);
+
+        let report = fingerprint_parameters_report(&parameters);
+
+        assert_eq!(report.len(), FINGERPRINT_PARAMETERS.len());
+        assert_eq!(report["infrastructure_type"], "01");
+        assert_eq!(report["supported_rates"], "820c");
+        assert_eq!(report["extended_supported_rates"], "");
+        assert_eq!(report["ht_capabilities"], "ad01");
+        assert_eq!(report["vht_capabilities"], "");
+        assert_eq!(report["he_capabilities"], "2301");
+        assert_eq!(report["extended_capabilities"], "04ff");
+        assert_eq!(report["wps"], "00");
+        assert_eq!(report["security"], "0100");
+
+        assert_eq!(
+            serde_json::to_value(&report).unwrap()["short_slot_time"],
+            serde_json::Value::String("01".to_string())
+        );
+    }
+}
+
+#[cfg(test)]
+mod hidden_network_tests {
+    use crate::wireless::dot11::frames::{FrameSubType, InfraStructureType, TaggedParameters};
+
+    use super::{advertised_network_report, AdvertisedNetwork, AdvertisementFrame};
+
+    fn parameters(rates: Option<Vec<f32>>) -> TaggedParameters {
+        TaggedParameters {
+            ssid: None,
+            supported_rates: rates,
+            extended_supported_rates: Some(vec![54.0]),
+            supported_rates_bytes: None,
+            extended_supported_rates_bytes: None,
+            country_information: None,
+            pwnagotchi_data: None,
+            channel_switch: None,
+            current_frequency: None,
+            ht_capabilities: None,
+            vht_capabilities: None,
+            he_capabilities: None,
+            extended_capabilities: None
+        }
+    }
+
+    fn frame<'a>(frame_type: FrameSubType, frequency: Option<u16>, signal_strength: i8, declared_frequency: Option<u16>,
+                 tagged_parameters: &'a TaggedParameters, fingerprint: &'a str) -> AdvertisementFrame<'a> {
+        AdvertisementFrame {
+            frame_type,
+            length: 200,
+            frequency,
+            signal_strength,
+            declared_frequency,
+            tagged_parameters,
+            security: Vec::new(),
+            has_wps: false,
+            fingerprint,
+            fingerprint_accepted: true,
+            infrastructure_type: InfraStructureType::AccessPoint
+        }
+    }
+
+    #[test]
+    fn frames_without_a_name_are_kept_with_the_detail_of_a_named_network() {
+        let tagged = parameters(Some(vec![1.0, 2.0]));
+        let mut network = AdvertisedNetwork::default();
+
+        assert!(network.register_frame(frame(FrameSubType::Beacon, Some(2437), -60, Some(2437), &tagged, "aa")));
+        assert!(network.register_frame(frame(FrameSubType::Beacon, Some(2437), -62, Some(2437), &tagged, "aa")));
+        assert!(network.register_frame(frame(FrameSubType::Beacon, Some(2432), -70, Some(2437), &tagged, "bb")));
+        assert!(network.register_frame(frame(FrameSubType::ProbeResponse, Some(2437), -60, None, &tagged, "aa")));
+        assert!(network.register_frame(frame(FrameSubType::Beacon, None, -55, None, &tagged, "aa")));
+
+        let report = advertised_network_report(&network);
+
+        assert_eq!(report.beacon_advertisements, 4);
+        assert_eq!(report.proberesp_advertisements, 1);
+        assert_eq!(report.fingerprints, vec!["aa".to_string(), "bb".to_string()]);
+        assert_eq!(report.rates, vec![1.0, 2.0, 54.0]);
+        assert_eq!(report.wps, vec![false]);
+        assert_eq!(report.infrastructure_types.len(), 1);
+        assert_eq!(report.declared_frequencies[&2437], 3);
+
+        assert_eq!(report.signal_histogram[&2437][&-60], 2);
+        assert_eq!(report.signal_histogram[&2437][&-62], 1);
+        assert_eq!(report.signal_histogram[&2432][&-70], 1);
+        assert_eq!(report.signal_histogram.len(), 2);
+
+        assert_eq!(report.channel_statistics[&2437]["beacon"].frames, 2);
+        assert_eq!(report.channel_statistics[&2437]["beacon"].bytes, 400);
+        assert_eq!(report.channel_statistics[&2437]["proberesponse"].frames, 1);
+        assert_eq!(report.channel_statistics[&2432]["beacon"].frames, 1);
+    }
+}
+
+#[cfg(test)]
+mod client_signal_strength_tests {
+    use super::ClientSignalStrengths;
+
+    #[test]
+    fn a_client_that_sent_nothing_has_no_signal_strength() {
+        let strengths = ClientSignalStrengths::default();
+
+        assert!(strengths.total().is_none());
+        assert!(strengths.by_frequency().is_empty());
+    }
+
+    #[test]
+    fn signal_strength_is_kept_per_frequency() {
+        let mut strengths = ClientSignalStrengths::default();
+        strengths.register(2437, -60);
+        strengths.register(2437, -64);
+        strengths.register(2442, -80);
+
+        let total = strengths.total().unwrap();
+        assert_eq!((total.min, total.max), (-80, -60));
+        assert!((total.average - -68.0).abs() < 0.01);
+
+        let by_frequency = strengths.by_frequency();
+        assert_eq!(by_frequency.len(), 2);
+        assert_eq!((by_frequency[&2437].min, by_frequency[&2437].max, by_frequency[&2437].frames), (-64, -60, 2));
+        assert!((by_frequency[&2437].average - -62.0).abs() < 0.01);
+        assert_eq!((by_frequency[&2442].min, by_frequency[&2442].max, by_frequency[&2442].frames), (-80, -80, 1));
+    }
+}
+
+#[cfg(test)]
+mod advertising_frame_tests {
+    use std::sync::{Arc, Mutex};
+    use std::time::Instant;
+
+    use nzyme_tap_journal::JournalConfig;
+
+    use super::*;
+    use crate::configuration::Configuration;
+    use crate::link::report_queue::core::Outgoing;
+    use crate::link::report_queue::transport::{SendResult, Transport};
+    use crate::link::report_queue::ReportQueue;
+    use crate::log_monitor::LogMonitor;
+    use crate::messagebus::bus::Bus;
+    use crate::protocols::parsers::dot11::management::{beacon_frame_parser, probe_response_frame_parser};
+    use crate::telemetry::EventLog;
+    use crate::wireless::dot11::frames::{Dot11Frame, RadiotapHeader};
+
+    struct NoTransport;
+    impl Transport for NoTransport {
+        fn send(&self, _: &Outgoing) -> SendResult { unimplemented!() }
+    }
+
+    struct Rig { table: Dot11Table, bus: Arc<Bus>, metrics: Arc<Mutex<Metrics>>, _journal: tempfile::TempDir }
+
+    fn rig() -> Rig {
+        let metrics = Arc::new(Mutex::new(Metrics::new(Arc::new(LogMonitor::default()))));
+        let configuration: Configuration = toml::from_str(include_str!("../../../nzyme-tap.conf.example")).unwrap();
+        let bus = Arc::new(Bus::new(metrics.clone(), "test".to_string(), configuration));
+        let journal = tempfile::tempdir().unwrap();
+        let reports = ReportQueue::with_transport(
+            JournalConfig::new(journal.path().to_path_buf(), 16 * 1024 * 1024), Box::new(NoTransport), metrics.clone(),
+            Arc::new(EventLog::new())
+        );
+
+        Rig { table: Dot11Table::new(reports, metrics.clone()), bus, metrics, _journal: journal }
+    }
+
+    fn element(number: u8, body: &[u8]) -> Vec<u8> {
+        let mut element = vec![number, body.len() as u8];
+        element.extend_from_slice(body);
+        element
+    }
+
+    fn frame(beacon: bool, bssid: [u8; 6], elements: &[Vec<u8>]) -> Arc<Dot11Frame> {
+        frame_with_capabilities(beacon, bssid, [0x11, 0x04], elements)
+    }
+
+    fn frame_with_capabilities(beacon: bool, bssid: [u8; 6], capabilities: [u8; 2], elements: &[Vec<u8>]) -> Arc<Dot11Frame> {
+        let mut payload = vec![if beacon { 0x80 } else { 0x50 }, 0x00, 0, 0];
+        payload.extend([0xff; 6]);
+        payload.extend(bssid);
+        payload.extend(bssid);
+        payload.extend([0u8; 10]);
+        payload.extend([0x64, 0x00]);
+        payload.extend(capabilities);
+        payload.extend(element(0, b"corp"));
+        for element in elements {
+            payload.extend(element);
+        }
+
+        Arc::new(Dot11Frame {
+            header: RadiotapHeader {
+                is_wep: None, data_rate: None, frequency: Some(2412), channel: None, antenna_signal: Some(-50),
+                antenna: None, captured_at: Instant::now()
+            },
+            frame_type: if beacon { FrameSubType::Beacon } else { FrameSubType::ProbeResponse },
+            length: payload.len(),
+            payload
+        })
+    }
+
+    fn register(rig: &mut Rig, beacon: bool, bssid: [u8; 6], elements: &[Vec<u8>]) -> String {
+        let frame = frame(beacon, bssid, elements);
+        if beacon {
+            let parsed = beacon_frame_parser::parse(&frame, rig.bus.clone(), rig.metrics.clone()).unwrap();
+            let fingerprint = parsed.fingerprint.clone();
+            rig.table.register_beacon_frame(parsed);
+            fingerprint
+        } else {
+            let parsed = probe_response_frame_parser::parse(&frame, rig.bus.clone(), rig.metrics.clone()).unwrap();
+            let fingerprint = parsed.fingerprint.clone();
+            rig.table.register_probe_response_frame(parsed);
+            fingerprint
+        }
+    }
+
+    const AP: [u8; 6] = [0xaa, 0xbb, 0xcc, 0x00, 0x00, 0x01];
+    const SAE: [u8; 20] = [1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 8, 0xc0, 0x00];
+    const PSK_WITHOUT_CAPABILITIES: [u8; 18] = [1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 2];
+    const WPA: [u8; 22] = [0x00, 0x50, 0xf2, 0x01, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2];
+
+    #[test]
+    fn first_element_of_a_kind_is_hashed_like_a_client_reads_it() {
+        let mut rig = rig();
+
+        for number in [1u8, 50, 45, 127] {
+            let own = element(number, &[0x82, 0x84, 0x8b, 0x96]);
+            let other = element(number, &[0x0c, 0x12, 0x18, 0x24]);
+
+            let alone = register(&mut rig, true, AP, &[own.clone()]);
+            let followed = register(&mut rig, true, AP, &[own.clone(), other.clone()]);
+            let preceded = register(&mut rig, true, AP, &[other.clone(), own.clone()]);
+
+            assert_eq!(alone, followed, "element {}", number);
+            assert_ne!(alone, preceded, "element {}", number);
+        }
+    }
+
+    #[test]
+    fn rsn_element_that_cannot_be_parsed_is_still_hashed() {
+        let mut rig = rig();
+
+        let expected = register(&mut rig, true, AP, &[element(48, &SAE)]);
+
+        for first in [PSK_WITHOUT_CAPABILITIES.to_vec(), vec![1, 0], vec![1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4]] {
+            let downgraded = register(&mut rig, true, AP, &[element(48, &first), element(48, &SAE)]);
+            assert_ne!(expected, downgraded);
+        }
+
+        assert_ne!(expected, register(&mut rig, true, AP, &[]));
+    }
+
+    #[test]
+    fn elements_a_client_acts_on_are_part_of_the_fingerprint() {
+        let mut rig = rig();
+
+        let base = [element(1, &[0x82]), element(48, &SAE)];
+        let expected = register(&mut rig, true, AP, &base);
+
+        let added: [Vec<u8>; 7] = [
+            element(191, &[0xb2, 0x01, 0x80, 0x33, 0xea, 0xff, 0x00, 0x00, 0xea, 0xff, 0x00, 0x00]),
+            element(255, &[35, 0x01, 0x02, 0x03]),
+            element(244, &[0x20]),
+            element(54, &[0xa1, 0xb2, 0x01]),
+            element(221, &[0x50, 0x6f, 0x9a, 0x28, 1, 0, 0x00, 0x0f, 0xac, 4]),
+            element(221, &[0x50, 0x6f, 0x9a, 0x29, 1, 0, 0x00, 0x0f, 0xac, 9]),
+            element(221, &[0x50, 0x6f, 0x9a, 0x2a, 0x20])
+        ];
+
+        let mut seen = vec![expected.clone()];
+        for element in &added {
+            let fingerprint = register(&mut rig, true, AP, &[base[0].clone(), base[1].clone(), element.clone()]);
+            assert!(!seen.contains(&fingerprint));
+            seen.push(fingerprint);
+        }
+
+        // Not HE capabilities, and other elements of the Wi-Fi Alliance.
+        assert_eq!(expected, register(&mut rig, true, AP, &[base[0].clone(), base[1].clone(), element(255, &[36, 0x01])]));
+        assert_eq!(expected, register(&mut rig, true, AP, &[base[0].clone(), base[1].clone(), element(221, &[0x50, 0x6f, 0x9a, 0x09, 1])]));
+
+        // The first of two counts.
+        let first = register(&mut rig, true, AP, &[base[0].clone(), base[1].clone(), element(244, &[0x20])]);
+        assert_eq!(first, register(&mut rig, true, AP, &[base[0].clone(), base[1].clone(), element(244, &[0x20]), element(244, &[0x00])]));
+    }
+
+    #[test]
+    fn privacy_without_security_elements_is_wep_and_unreadable_elements_are_not_open() {
+        let rig = rig();
+        let security = |capabilities: [u8; 2], elements: &[Vec<u8>]| {
+            let frame = frame_with_capabilities(true, AP, capabilities, elements);
+            beacon_frame_parser::parse(&frame, rig.bus.clone(), rig.metrics.clone()).unwrap().security
+                .iter().flat_map(|security| security.protocols.iter().map(|protocol| format!("{:?}", protocol))).collect::<Vec<String>>()
+        };
+
+        assert_eq!(security([0x01, 0x04], &[]), vec!["None"]);
+        assert_eq!(security([0x11, 0x04], &[]), vec!["WEP"]);
+        assert_eq!(security([0x11, 0x04], &[element(48, &SAE)]), vec!["WPA3Personal"]);
+        assert_eq!(security([0x11, 0x04], &[element(48, &[1, 0])]), vec!["Invalid"]);
+        assert_eq!(security([0x11, 0x04], &[element(48, &[1, 0, 0x00, 0x40, 0x96, 0, 1, 0, 0x00, 0x40, 0x96, 0, 1, 0, 0x00, 0x40, 0x96, 0, 0, 0])]), vec!["Invalid"]);
+        assert_eq!(security([0x01, 0x04], &[element(48, &[1, 0])]), vec!["Invalid"]);
+        assert_eq!(security([0x11, 0x04], &[element(221, &[0x00, 0x50, 0xf2, 0x01, 1])]), vec!["Invalid"]);
+    }
+
+    #[test]
+    fn security_elements_keep_their_boundaries() {
+        let mut rig = rig();
+
+        let two = register(&mut rig, true, AP, &[element(48, &SAE), element(221, &WPA)]);
+
+        let mut joined = SAE.to_vec();
+        joined.extend(WPA);
+        let one = register(&mut rig, true, AP, &[element(48, &joined)]);
+
+        assert_ne!(two, one);
+        assert_eq!(two, register(&mut rig, true, AP, &[element(221, &WPA), element(48, &SAE)]));
+    }
+
+    #[test]
+    fn bssid_keeps_the_fingerprints_it_had_first() {
+        let mut rig = rig();
+
+        let own = register(&mut rig, true, AP, &[element(1, &[0x82])]);
+        let mut made_up = Vec::new();
+        for i in 0..(MAX_FINGERPRINTS_PER_BSSID as u8 + 20) {
+            made_up.push(register(&mut rig, i % 2 == 0, AP, &[element(1, &[0x82, i + 1])]));
+        }
+        let own_in_probe_response = register(&mut rig, false, AP, &[element(1, &[0x82])]);
+        assert_eq!(own, own_in_probe_response);
+
+        let other_ap = [0xaa, 0xbb, 0xcc, 0x00, 0x00, 0x02];
+        let other = register(&mut rig, true, other_ap, &[element(1, &[0x8c])]);
+
+        let report = rig.table.generate_report();
+        let bssid = report.bssids.get("AA:BB:CC:00:00:01").unwrap();
+        assert_eq!(bssid.fingerprints.len(), MAX_FINGERPRINTS_PER_BSSID);
+        assert_eq!(bssid.fingerprint_frame_types.len(), MAX_FINGERPRINTS_PER_BSSID);
+        assert_eq!(bssid.fingerprints[0], own);
+        assert_eq!(bssid.fingerprint_frame_types[0], FINGERPRINT_IN_BEACONS | FINGERPRINT_IN_PROBE_RESPONSES);
+        assert!(!bssid.fingerprints.contains(made_up.last().unwrap()));
+        assert_eq!(bssid.advertised_networks.get("corp").unwrap().fingerprints.len(), MAX_FINGERPRINTS_PER_BSSID);
+
+        // Only what is reported for a BSSID takes a place among the parameter sets.
+        assert_eq!(report.fingerprint_parameters.len(), MAX_FINGERPRINTS_PER_BSSID + 1);
+        assert!(report.fingerprint_parameters.contains_key(&other));
+        assert!(!report.fingerprint_parameters.contains_key(made_up.last().unwrap()));
+        assert_eq!(rig.table.dropped_fingerprints.load(Ordering::Relaxed), 21);
+    }
+
+    #[test]
+    fn parameter_sets_are_limited_in_number_and_size() {
+        let mut rig = rig();
+
+        for i in 0..(MAX_FINGERPRINT_PARAMETER_SETS + 10) {
+            let bssid = [0x02, 0x00, 0x00, 0x00, (i >> 8) as u8, i as u8];
+            register(&mut rig, true, bssid, &[element(1, &[0x82, (i >> 8) as u8, i as u8])]);
+        }
+
+        let report = rig.table.generate_report();
+        assert_eq!(report.bssids.len(), MAX_FINGERPRINT_PARAMETER_SETS + 10);
+        assert_eq!(report.fingerprint_parameters.len(), MAX_FINGERPRINT_PARAMETER_SETS);
+        assert_eq!(rig.table.dropped_fingerprint_parameters.load(Ordering::Relaxed), 10);
+
+        let mut large = super::advertising_frame_tests::rig();
+        let fits = [element(1, &[0x82; 255]), element(50, &[0x0c; 255]), element(45, &[0x01; 255]), element(127, &[0x02; 251])];
+        let too_large = [element(1, &[0x82; 255]), element(50, &[0x0c; 255]), element(45, &[0x01; 255]), element(127, &[0x02; 252])];
+        let kept = register(&mut large, true, AP, &fits);
+        let dropped = register(&mut large, true, [0xaa, 0xbb, 0xcc, 0x00, 0x00, 0x02], &too_large);
+
+        let report = large.table.generate_report();
+        assert!(report.fingerprint_parameters.contains_key(&kept));
+        assert!(!report.fingerprint_parameters.contains_key(&dropped));
+    }
 }

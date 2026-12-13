@@ -1,4 +1,5 @@
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use log::{debug, error, trace, warn};
 use crate::messagebus::bus::Bus;
 use crate::metrics::Metrics;
@@ -146,6 +147,7 @@ fn handle_payload(interface_name: &str,
                 capture_source: Acquisition,
                 interface_name: interface_name.to_string(),
                 data: full_frame,
+                captured_at: Instant::now()
             };
 
             trace!("Sona frame on {} captured at uptime {}ms => host walltime {}us",
@@ -154,7 +156,7 @@ fn handle_payload(interface_name: &str,
             match metrics.lock() {
                 Ok(mut metrics) => {
                     metrics.increment_processed_bytes_total(full_frame_length as u32);
-                    metrics.update_capture(interface_name, true, 0, 0, true);
+                    metrics.update_capture(interface_name, true, None, None, true);
                 }
                 Err(e) => error!("Could not acquire metrics mutex: {}", e),
             }
@@ -172,7 +174,7 @@ fn handle_payload(interface_name: &str,
                 match metrics.lock() {
                     Ok(mut metrics) => {
                         metrics.update_capture(
-                            interface_name, true, sona_metrics.frame_queue_drops, 0, false
+                            interface_name, true, Some(sona_metrics.frame_queue_drops), None, false
                         );
                         metrics.set_gauge_float(
                             &format!("{}.temperature_mc", interface_name),

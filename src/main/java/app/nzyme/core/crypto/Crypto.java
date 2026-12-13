@@ -40,6 +40,8 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.util.io.Streams;
 import org.joda.time.DateTime;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.*;
 import java.math.BigInteger;
 import java.nio.file.Paths;
@@ -179,7 +181,7 @@ public class Crypto {
             } else {
                 // New cluster. Generate keys.
                 LOG.warn("PGP private or public key missing and automatic fetching disabled. Re-generating pair. This will " +
-                        "make existing encrypted registry values unreadable. Please consult the nzyme documentation.");
+                        "make existing encrypted registry values unreadable. Please consult the Nzyme documentation.");
 
                 try {
                     PGPKeys keys = generatePGPKeys();
@@ -384,6 +386,18 @@ public class Crypto {
             );
         } catch (CertificateException | NoSuchAlgorithmException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    // A secret for one purpose that every node of the cluster computes the same and that needs no storage.
+    public byte[] deriveClusterSecret(String purpose) throws CryptoOperationException {
+        File privateKeyLocation = Paths.get(cryptoDirectoryConfig.toString(), PGP_PRIVATE_KEY_FILE_NAME).toFile();
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(java.nio.file.Files.readAllBytes(privateKeyLocation.toPath()), "HmacSHA256"));
+            return mac.doFinal(purpose.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException | GeneralSecurityException e) {
+            throw new CryptoOperationException("Cannot derive cluster secret.", e);
         }
     }
 
@@ -648,9 +662,19 @@ public class Crypto {
     }
 
     public KeyStoreBootstrapResult bootstrapTLSKeyStore() {
+        Optional<TLSKeyAndCertificate> diskCert;
         try {
-            Optional<TLSKeyAndCertificate> diskCert = loadTLSCertificateFromDisk();
+            diskCert = loadTLSCertificateFromDisk();
+        } catch(Exception e) {
+            throw new RuntimeException("Could not build TLS key store.", e);
+        }
 
+        return bootstrapTLSKeyStore(diskCert);
+    }
+
+    // A reload at runtime passes the certificate from disk it has checked, so that no other one is loaded.
+    public KeyStoreBootstrapResult bootstrapTLSKeyStore(Optional<TLSKeyAndCertificate> diskCert) {
+        try {
             TLSKeyAndCertificate tls;
             if (diskCert.isPresent()) {
                 Optional<TLSKeyAndCertificate> existingCert = findTLSKeyAndCertificateOfNode(nodeId);
@@ -712,7 +736,7 @@ public class Crypto {
         }
     }
 
-    private Optional<TLSKeyAndCertificate> loadTLSCertificateFromDisk() {
+    public Optional<TLSKeyAndCertificate> loadTLSCertificateFromDisk() {
         File certFile = Paths.get(cryptoDirectoryConfig.toString(), TLS_CERTIFICATE_FILE_NAME).toFile();
         File keyFile = Paths.get(cryptoDirectoryConfig.toString(), TLS_KEY_FILE_NAME).toFile();
 

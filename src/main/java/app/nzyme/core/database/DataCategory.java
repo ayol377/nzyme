@@ -15,8 +15,11 @@ public enum DataCategory {
     ASSET_ACTIVITY(Subsystem.ETHERNET),
     ASSET_ATTRIBUTES(Subsystem.ETHERNET),
     ASSET_COMMUNICATION(Subsystem.ETHERNET),
+    ASSET_IP_ADDRESSES(Subsystem.ETHERNET),
     ASSET_STATISTICS(Subsystem.ETHERNET),
-    ASSET_IDENTITY(Subsystem.ETHERNET);
+    ASSET_IDENTITY(Subsystem.ETHERNET),
+    SEGMENTATION_FLOWS(Subsystem.ETHERNET),
+    SEGMENTATION_FINDINGS(Subsystem.ETHERNET);
 
     private final Subsystem subsystem;
 

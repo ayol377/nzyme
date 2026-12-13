@@ -5,6 +5,7 @@ import com.google.common.base.Joiner;
 import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
 import com.google.common.io.BaseEncoding;
+import app.nzyme.core.security.NodeFilePermissions;
 import org.bouncycastle.jce.ECNamedCurveTable;
 import org.bouncycastle.jce.spec.ECNamedCurveParameterSpec;
 import org.bouncycastle.openssl.PEMKeyPair;
@@ -24,6 +25,7 @@ import java.security.cert.Certificate;
 import java.security.spec.*;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -181,6 +183,61 @@ public class TLSUtils {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         md.update(certificate.getEncoded());
         return DatatypeConverter.printHexBinary(md.digest()).toLowerCase();
+    }
+
+    /*
+     * True if the private key belongs to the certificate's public key: signs a random challenge with the key and
+     * verifies it with the certificate. Catches a cert/key pair that doesn't belong together, for example while
+     * the two files are being replaced one after the other.
+     */
+    public static boolean keyMatchesCertificate(PrivateKey key, X509Certificate certificate) {
+        String algorithm = switch (key.getAlgorithm()) {
+            case "RSA" -> "SHA256withRSA";
+            case "EC", "ECDSA" -> "SHA256withECDSA";
+            case "Ed25519", "EdDSA" -> "Ed25519";
+            case "Ed448" -> "Ed448";
+            default -> null;
+        };
+
+        if (algorithm == null) {
+            return false;
+        }
+
+        try {
+            byte[] challenge = new byte[32];
+            new SecureRandom().nextBytes(challenge);
+
+            Signature signer = Signature.getInstance(algorithm);
+            signer.initSign(key);
+            signer.update(challenge);
+            byte[] signature = signer.sign();
+
+            Signature verifier = Signature.getInstance(algorithm);
+            verifier.initVerify(certificate.getPublicKey());
+            verifier.update(challenge);
+            return verifier.verify(signature);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /*
+     * Why a certificate and key read from disk must not be loaded into a running node, if there is a reason. Every
+     * reload at runtime has to go through this. The node start has its own checks.
+     */
+    public static Optional<String> findReloadRefusal(TLSKeyAndCertificate onDisk, NodeFilePermissions filePermissions) {
+        if (onDisk.certificates().isEmpty()
+                || !keyMatchesCertificate(onDisk.key(), onDisk.certificates().get(0))) {
+            return Optional.of("The TLS key on disk does not match the TLS certificate on disk.");
+        }
+
+        List<NodeFilePermissions.Problem> permissionProblems = filePermissions.check();
+        if (!permissionProblems.isEmpty()) {
+            return Optional.of("The node would refuse to start with these file permissions. "
+                    + NodeFilePermissions.buildMessage(permissionProblems));
+        }
+
+        return Optional.empty();
     }
 
     public static TLSKeyAndCertificate readTLSKeyAndCertificateFromInputStreams(UUID nodeId,

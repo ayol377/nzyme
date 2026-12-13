@@ -318,6 +318,8 @@ public class SystemCollector {
             case "tap_offline" -> "A tap stopped reporting.";
             case "tap_tpx" -> "A tap reports no throughput.";
             case "tap_drop" -> "A tap is dropping frames.";
+            case "tap_offload" -> "A tap captures on an Ethernet interface with offloading turned on.";
+            case "tap_journal" -> "The journal of undelivered reports of a tap is filling up, not emptying, discarding reports or not usable.";
             case "tap_buffer" -> "A tap's processing buffers are filling up.";
             case "tap_error" -> "A tap reports processing errors.";
             case "tasks_queue_task_stuck" -> "A task in the tasks queue is stuck.";
@@ -326,11 +328,13 @@ public class SystemCollector {
             case "message_bus_message_stuck" -> "A message on the message bus is stuck.";
             case "tap_file_permissions" -> "A tap has files with unsafe permissions.";
             case "node_file_permissions" -> "A node has files with unsafe permissions.";
-            case "connect" -> "Connect is enabled but the cluster cannot reach it. Data from Connect is not updated.";
+            case "node_heap" -> "A node is short on JVM heap or memory, or does not report its heap measurements.";
+            case "connect" -> "Connect is enabled but the cluster cannot reach it or a node cannot update its Connect data.";
             case "asset_identity_backlog" -> "MAC change detection cannot keep up with the number of new assets.";
+            case "segmentation_lag" -> "Segmentation is behind on evaluating recorded sessions.";
             case "db_configuration" -> "PostgreSQL server settings are below the Nzyme requirements.";
             case "db_vacuum" -> "A large table has too many dead rows. Vacuum is not keeping up.";
-            case "db_bloat" -> "A large index consists mostly of empty space.";
+            case "db_bloat" -> "A bloated index was not rebuilt in the last maintenance window.";
             case "db_performance" -> "The PostgreSQL server shows signs of insufficient memory, WAL size or disk speed.";
             case "db_transactions" -> "A long open transaction or a high transaction ID age blocks vacuum.";
             default -> "See the health page for details.";
@@ -375,6 +379,8 @@ public class SystemCollector {
             case "tap_offline" -> "Tap Offline";
             case "tap_tpx" -> "Tap Throughput";
             case "tap_drop" -> "Tap Drop";
+            case "tap_offload" -> "Tap Offload";
+            case "tap_journal" -> "Tap Journal";
             case "tap_buffer" -> "Tap Buffer";
             case "tap_error" -> "Tap Error";
             case "tasks_queue_task_stuck" -> "Task Stuck";
@@ -383,8 +389,10 @@ public class SystemCollector {
             case "message_bus_message_stuck" -> "Message Stuck";
             case "tap_file_permissions" -> "Tap File Permissions";
             case "node_file_permissions" -> "Node File Permissions";
+            case "node_heap" -> "Node Heap";
             case "connect" -> "Connect";
             case "asset_identity_backlog" -> "Asset Identity Backlog";
+            case "segmentation_lag" -> "Segmentation Lag";
             case "db_configuration" -> "DB Configuration";
             case "db_vacuum" -> "DB Vacuum";
             case "db_bloat" -> "DB Bloat";

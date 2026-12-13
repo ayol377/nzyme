@@ -1,4 +1,8 @@
+use std::time::Instant;
+use crate::helpers::encoding::to_hex;
+
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use strum_macros::Display;
 
 #[derive(Debug, Clone)]
@@ -11,7 +15,8 @@ pub enum Dot11CaptureSource {
 pub struct Dot11RawFrame {
     pub interface_name: String,
     pub capture_source: Dot11CaptureSource,
-    pub data: Vec<u8>
+    pub data: Vec<u8>,
+    pub captured_at: Instant
 }
 
 #[derive(Debug, Clone)]
@@ -21,7 +26,8 @@ pub struct RadiotapHeader {
     pub frequency: Option<u16>,
     pub channel: Option<u16>,
     pub antenna_signal: Option<i8>,
-    pub antenna: Option<u8>
+    pub antenna: Option<u8>,
+    pub captured_at: Instant
 }
 
 #[derive(Debug)]
@@ -158,10 +164,35 @@ pub struct TaggedParameters {
     pub extended_supported_rates: Option<Vec<f32>>,
     pub country_information: Option<CountryInformation>,
     pub pwnagotchi_data: Option<PwnagotchiData>,
+    pub channel_switch: Option<ChannelSwitchAnnouncement>,
+    pub current_frequency: Option<u16>,
     
     // Not parsing, only keeping for fingerprint calculation.
+    pub supported_rates_bytes: Option<Vec<u8>>,
+    pub extended_supported_rates_bytes: Option<Vec<u8>>,
     pub ht_capabilities: Option<Vec<u8>>,
+    pub vht_capabilities: Option<Vec<u8>>,
+    pub he_capabilities: Option<Vec<u8>>,
     pub extended_capabilities: Option<Vec<u8>>
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ChannelSwitchAnnouncementType {
+    Standard,
+    Extended
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChannelSwitchAnnouncement {
+    pub announcement_type: ChannelSwitchAnnouncementType,
+    pub switch_mode: u8,
+    pub new_operating_class: Option<u8>,
+    pub new_channel: u8,
+    pub switch_count: u8,
+    pub is_trailing_element: bool,
+    pub dsss_only: Option<bool>,
+    pub country_code: Option<String>,
+    pub current_frequency: Option<u16>
 }
 
 #[derive(Deserialize, Debug)]
@@ -202,7 +233,9 @@ pub enum InfraStructureType {
 pub struct SecurityInformation {
     pub protocols: Vec<EncryptionProtocol>,
     pub suites: Option<CipherSuites>, // Optional in case protocol is WEP
-    pub pmf: PmfMode
+    pub pmf: PmfMode,
+    pub operating_channel_validation: bool,
+    pub beacon_protection: bool
 }
 
 #[derive(Debug, Display, Copy, Clone, PartialEq)]
@@ -275,6 +308,62 @@ pub enum PmfMode {
     Unavailable
 }
 
+pub const FINGERPRINT_PARAMETERS: [&str; 15] = [
+    "infrastructure_type", "privacy", "short_preamble", "pbcc", "channel_agility", "short_slot_time", "dsss_ofdm",
+    "supported_rates", "extended_supported_rates", "ht_capabilities", "vht_capabilities", "he_capabilities",
+    "extended_capabilities", "wps", "security"
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FingerprintParameters {
+    // All values one after the other. The node rebuilds the fingerprint from them, so order and bytes must not change.
+    bytes: Vec<u8>,
+    lengths: [usize; FINGERPRINT_PARAMETERS.len()]
+}
+
+impl FingerprintParameters {
+
+    pub fn new(values: [&[u8]; FINGERPRINT_PARAMETERS.len()]) -> Self {
+        let mut bytes = Vec::with_capacity(values.iter().map(|value| value.len()).sum());
+        let mut lengths = [0; FINGERPRINT_PARAMETERS.len()];
+
+        for (i, value) in values.iter().enumerate() {
+            bytes.extend_from_slice(value);
+            lengths[i] = value.len();
+        }
+
+        Self { bytes, lengths }
+    }
+
+    // Every value is hashed behind its length, so that bytes cannot move from one parameter to the next unnoticed.
+    pub fn fingerprint(&self) -> String {
+        let mut hasher = Sha256::new();
+        for (_, value) in self.values() {
+            hasher.update((value.len() as u32).to_le_bytes());
+            hasher.update(value);
+        }
+
+        to_hex(&hasher.finalize())
+    }
+
+    pub fn size(&self) -> usize {
+        self.bytes.len()
+    }
+
+    pub fn values(&self) -> Vec<(&'static str, &[u8])> {
+        let mut cursor = 0;
+
+        FINGERPRINT_PARAMETERS.iter().zip(self.lengths.iter())
+            .map(|(name, length)| {
+                let value = &self.bytes[cursor..cursor + length];
+                cursor += length;
+                (*name, value)
+            })
+            .collect()
+    }
+
+}
+
 #[derive(Debug)]
 pub struct Dot11BeaconFrame {
     pub length: usize,
@@ -286,6 +375,7 @@ pub struct Dot11BeaconFrame {
     pub capabilities: Dot11Capabilities,
     pub tagged_parameters: TaggedParameters,
     pub fingerprint: String,
+    pub fingerprint_parameters: FingerprintParameters,
     pub security: Vec<SecurityInformation>,
     pub has_wps: bool
 }
@@ -301,6 +391,7 @@ pub struct Dot11ProbeResponseFrame {
     pub capabilities: Dot11Capabilities,
     pub tagged_parameters: TaggedParameters,
     pub fingerprint: String,
+    pub fingerprint_parameters: FingerprintParameters,
     pub security: Vec<SecurityInformation>,
     pub has_wps: bool
 }
@@ -327,7 +418,7 @@ pub struct Dot11DeauthenticationFrame {
     pub destination: String,
     pub transmitter: String,
     pub bssid: String,
-    pub reason_code: u16
+    pub details: DisconnectionFrameDetails
 }
 
 #[derive(Debug)]
@@ -337,7 +428,80 @@ pub struct Dot11DisassociationFrame {
     pub destination: String,
     pub transmitter: String,
     pub bssid: String,
-    pub reason_code: u16
+    pub details: DisconnectionFrameDetails
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisconnectionFrameDetails {
+    pub reason_code: Option<u16>,
+    pub protected: bool,
+    pub retry: bool,
+    pub has_order_bit: bool,
+    pub sequence_number: u16,
+    pub has_integrity_element: bool
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ConnectionFrameType {
+    Authentication,
+    AssociationRequest,
+    AssociationResponse,
+    ReassociationRequest,
+    ReassociationResponse,
+    EapolStart,
+    EapolLogoff,
+    EapRequest,
+    EapResponse,
+    EapSuccess,
+    EapFailure,
+    Handshake1,
+    Handshake2,
+    Handshake3,
+    Handshake4
+}
+
+impl ConnectionFrameType {
+    pub fn report_name(&self) -> &'static str {
+        match self {
+            ConnectionFrameType::Authentication => "AUTHENTICATION",
+            ConnectionFrameType::AssociationRequest => "ASSOCIATION_REQUEST",
+            ConnectionFrameType::AssociationResponse => "ASSOCIATION_RESPONSE",
+            ConnectionFrameType::ReassociationRequest => "REASSOCIATION_REQUEST",
+            ConnectionFrameType::ReassociationResponse => "REASSOCIATION_RESPONSE",
+            ConnectionFrameType::EapolStart => "EAPOL_START",
+            ConnectionFrameType::EapolLogoff => "EAPOL_LOGOFF",
+            ConnectionFrameType::EapRequest => "EAP_REQUEST",
+            ConnectionFrameType::EapResponse => "EAP_RESPONSE",
+            ConnectionFrameType::EapSuccess => "EAP_SUCCESS",
+            ConnectionFrameType::EapFailure => "EAP_FAILURE",
+            ConnectionFrameType::Handshake1 => "HANDSHAKE_1",
+            ConnectionFrameType::Handshake2 => "HANDSHAKE_2",
+            ConnectionFrameType::Handshake3 => "HANDSHAKE_3",
+            ConnectionFrameType::Handshake4 => "HANDSHAKE_4"
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Dot11ConnectionFrame {
+    pub header: RadiotapHeader,
+    pub frame_type: ConnectionFrameType,
+    pub receiver: String,
+    pub transmitter: String,
+    pub bssid: String,
+    pub algorithm: Option<u16>,
+    pub transaction: Option<u16>,
+    pub status_code: Option<u16>,
+    pub retry: bool
+}
+
+#[derive(Debug)]
+pub struct Dot11ChannelSwitchActionFrame {
+    pub header: RadiotapHeader,
+    pub destination: String,
+    pub transmitter: String,
+    pub bssid: String,
+    pub announcement: ChannelSwitchAnnouncement
 }
 
 #[derive(Debug)]

@@ -1,5 +1,6 @@
 package app.nzyme.core.taps;
 
+import app.nzyme.core.ethernet.InternalAddresses;
 import app.nzyme.core.NzymeNode;
 import app.nzyme.core.context.ContextService;
 import app.nzyme.core.context.db.MacAddressContextEntry;
@@ -7,15 +8,13 @@ import app.nzyme.core.context.db.MacAddressTransparentContextEntry;
 import app.nzyme.core.rest.resources.taps.reports.context.TapContextDataReport;
 import app.nzyme.core.rest.resources.taps.reports.context.TapContextReport;
 import app.nzyme.core.rest.resources.taps.reports.context.TapMacContextReport;
-import app.nzyme.core.shared.db.TapBasedSignalStrengthResult;
-import app.nzyme.core.floorplans.db.TenantLocationFloorEntry;
 import app.nzyme.core.rest.authentication.AuthenticatedUser;
 import app.nzyme.core.rest.resources.taps.reports.*;
 import app.nzyme.core.taps.db.EngagementLogEntry;
+import app.nzyme.core.taps.intake.ReportIntake;
 import app.nzyme.core.taps.db.metrics.*;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
-import com.google.auto.value.AutoValue;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
@@ -31,10 +30,20 @@ import java.net.UnknownHostException;
 import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class TapManager {
 
     private static final Logger LOG = LogManager.getLogger(TapManager.class);
+
+    public static final int METRICS_RETENTION_HOURS = 24;
+
+    private static final int MAX_OFFLOADS_PER_CAPTURE = 64;
+    private static final Pattern OFFLOAD_INTERFACE = Pattern.compile("[^\\s\\p{Cntrl}]{1,15}");
+    private static final Pattern OFFLOAD_FEATURE = Pattern.compile("[a-z0-9-]{1,32}");
+
+    private static final int JOURNAL_WAITING_MINUTES = 15;
 
     private final NzymeNode nzyme;
     private final ObjectMapper om;
@@ -136,9 +145,12 @@ public class TapManager {
 
         String cpuCoresLoadJson;
         String configurationJson;
+        String portalIntegrityProbesJson;
         try {
             cpuCoresLoadJson = this.om.writeValueAsString(report.systemMetrics().cpuCoresLoad());
             configurationJson = this.om.writeValueAsString(report.configuration());
+            portalIntegrityProbesJson = report.portalIntegrityProbes() == null
+                    ? null : this.om.writeValueAsString(report.portalIntegrityProbes());
         } catch (JacksonException e) {
             throw new RuntimeException("Could not serialize tap report JSON.", e);
         }
@@ -150,7 +162,8 @@ public class TapManager {
                                 "memory_free = :memory_free, memory_used = :memory_used, cpu_load = :cpu_load, " +
                                 "cpu_cores_load = :cpu_cores_load::jsonb, remote_address = :remote_address, " +
                                 "rpi = :rpi, rpi_temperature = :rpi_temperature, " +
-                                "configuration = :configuration::jsonb, last_report = NOW() " +
+                                "configuration = :configuration::jsonb, " +
+                                "portal_integrity_probes = :portal_integrity_probes::jsonb, last_report = NOW() " +
                                 "WHERE deleted = false AND uuid = :uuid")
                         .bind("version", report.version())
                         .bind("clock", report.timestamp())
@@ -165,6 +178,7 @@ public class TapManager {
                         .bind("rpi", report.rpi())
                         .bind("rpi_temperature", report.systemMetrics().rpiTemperature())
                         .bind("configuration", configurationJson)
+                        .bind("portal_integrity_probes", portalIntegrityProbesJson)
                         .bind("uuid", tapUUID)
                         .execute();
 
@@ -182,11 +196,15 @@ public class TapManager {
                         .mapTo(Long.class)
                         .one();
 
+                String offloadsJson = capture.offloads() == null
+                        ? null : this.om.writeValueAsString(acceptedOffloads(capture.offloads()));
+
                 if (captureCount == 0) {
                     handle.createUpdate("INSERT INTO tap_captures(tap_uuid, uuid, interface, capture_type, " +
-                                    "is_running, received, dropped_buffer, dropped_interface, updated_at, created_at) " +
+                                    "is_running, received, dropped_buffer, dropped_interface, offloads, " +
+                                    "updated_at, created_at) " +
                                     "VALUES(:tap_uuid, :uuid, :interface, :capture_type, :is_running, :received, " +
-                                    ":dropped_buffer, :dropped_interface, NOW(), NOW())")
+                                    ":dropped_buffer, :dropped_interface, :offloads::jsonb, NOW(), NOW())")
                             .bind("tap_uuid", tapUUID)
                             .bind("uuid", UUID.randomUUID())
                             .bind("interface", capture.interfaceName())
@@ -195,17 +213,20 @@ public class TapManager {
                             .bind("received", capture.received())
                             .bind("dropped_buffer", capture.droppedBuffer())
                             .bind("dropped_interface", capture.droppedInterface())
+                            .bind("offloads", offloadsJson)
                             .execute();
                 } else {
                     handle.createUpdate("UPDATE tap_captures SET capture_type = :capture_type, " +
                                     "is_running = :is_running, received = :received, dropped_buffer = :dropped_buffer, " +
-                                    "dropped_interface = :dropped_interface, updated_at = NOW() " +
+                                    "dropped_interface = :dropped_interface, offloads = :offloads::jsonb, " +
+                                    "updated_at = NOW() " +
                                     "WHERE tap_uuid = :tap_uuid AND interface = :interface")
                             .bind("capture_type", capture.captureType())
                             .bind("is_running", capture.isRunning())
                             .bind("received", capture.received())
                             .bind("dropped_buffer", capture.droppedBuffer())
                             .bind("dropped_interface", capture.droppedInterface())
+                            .bind("offloads", offloadsJson)
                             .bind("tap_uuid", tapUUID)
                             .bind("interface", capture.interfaceName())
                             .execute();
@@ -450,6 +471,7 @@ public class TapManager {
 
         UUID organizationId = tap.get().organizationId();
         UUID tenantId = tap.get().tenantId();
+        InternalAddresses.Rules internalAddresses = nzyme.getEthernet().internalAddresses().of(organizationId, tenantId);
 
         nzyme.getDatabase().useHandle(handle -> {
             for (TapMacContextReport mac : report.macs()) {
@@ -497,7 +519,7 @@ public class TapManager {
                     try {
                         InetAddress ipAddr = InetAddress.getByName(ip.value());
 
-                        if (!ipAddr.isSiteLocalAddress()) {
+                        if (!internalAddresses.isSiteLocal(ipAddr)) {
                             // We only handle local addresses.
                             continue;
                         }
@@ -598,13 +620,13 @@ public class TapManager {
     private void retentionCleanMetrics() {
         nzyme.getDatabase().useHandle(handle -> {
             handle.createUpdate("DELETE FROM tap_metrics_gauges WHERE created_at < :created_at")
-                    .bind("created_at", DateTime.now().minusHours(24))
+                    .bind("created_at", DateTime.now().minusHours(METRICS_RETENTION_HOURS))
                     .execute();
         });
 
         nzyme.getDatabase().useHandle(handle -> {
             handle.createUpdate("DELETE FROM tap_metrics_timers WHERE created_at < :created_at")
-                    .bind("created_at", DateTime.now().minusHours(24))
+                    .bind("created_at", DateTime.now().minusHours(METRICS_RETENTION_HOURS))
                     .execute();
         });
 
@@ -660,46 +682,26 @@ public class TapManager {
         );
     }
 
-    public List<Tap> findAllTapsOnFloor(UUID organizationUUID, UUID tenantUUID, UUID locationUUID, UUID floorUUID) {
-        if (organizationUUID == null && tenantUUID == null) {
-            return nzyme.getDatabase().withHandle(handle ->
-                    handle.createQuery("SELECT * FROM taps " +
-                                    "WHERE deleted = false AND location_uuid = :location_uuid " +
-                                    "AND floor_uuid = :floor_uuid")
-                            .bind("location_uuid", locationUUID)
-                            .bind("floor_uuid", floorUUID)
-                            .mapTo(Tap.class)
-                            .list()
-            );
-        }
+    public List<UUID> findAllTapUuidsIncludingDeleted(@Nullable UUID organizationUUID, @Nullable UUID tenantUUID) {
+        return nzyme.getDatabase().withHandle(handle -> {
+            if (organizationUUID == null) {
+                return handle.createQuery("SELECT uuid FROM taps").mapTo(UUID.class).list();
+            }
 
-        if (organizationUUID != null && tenantUUID == null) {
-            // Org Admin.
-            return nzyme.getDatabase().withHandle(handle ->
-                    handle.createQuery("SELECT * FROM taps WHERE deleted = false " +
-                                    "AND organization_id = :organization_uuid " +
-                                    "AND location_uuid = :location_uuid AND floor_uuid = :floor_uuid")
-                            .bind("organization_uuid", organizationUUID)
-                            .bind("location_uuid", locationUUID)
-                            .bind("floor_uuid", floorUUID)
-                            .mapTo(Tap.class)
-                            .list()
-            );
-        }
-
-        // Tenant user.
-        return nzyme.getDatabase().withHandle(handle ->
-                handle.createQuery("SELECT * FROM taps WHERE deleted = false AND " +
-                                "organization_id = :organization_uuid " +
-                                "AND tenant_id = :tenant_uuid AND location_uuid = :location_uuid " +
-                                "AND floor_uuid = :floor_uuid")
+            if (tenantUUID == null) {
+                return handle.createQuery("SELECT uuid FROM taps WHERE organization_id = :organization_uuid")
                         .bind("organization_uuid", organizationUUID)
-                        .bind("tenant_uuid", tenantUUID)
-                        .bind("location_uuid", locationUUID)
-                        .bind("floor_uuid", floorUUID)
-                        .mapTo(Tap.class)
-                        .list()
-        );
+                        .mapTo(UUID.class)
+                        .list();
+            }
+
+            return handle.createQuery("SELECT uuid FROM taps WHERE organization_id = :organization_uuid " +
+                            "AND tenant_id = :tenant_uuid")
+                    .bind("organization_uuid", organizationUUID)
+                    .bind("tenant_uuid", tenantUUID)
+                    .mapTo(UUID.class)
+                    .list();
+        });
     }
 
     public List<Tap> findAllTapsAtLocation(UUID locationUUID) {
@@ -709,6 +711,16 @@ public class TapManager {
                         .mapTo(Tap.class)
                         .list()
         );
+    }
+
+    public List<UUID> allTapUUIDsAccessibleByUser(AuthenticatedUser user, UUID organizationId, UUID tenantId) {
+        Set<UUID> tapsOfTenant = findAllTapsOfTenant(organizationId, tenantId).stream()
+                .map(Tap::uuid)
+                .collect(Collectors.toSet());
+
+        return allTapUUIDsAccessibleByUser(user).stream()
+                .filter(tapsOfTenant::contains)
+                .collect(Collectors.toList());
     }
 
     public List<UUID> allTapUUIDsAccessibleByUser(AuthenticatedUser user) {
@@ -982,6 +994,128 @@ public class TapManager {
         return findCapturesOfTap(tapUUID, DateTime.now().minusMinutes(1));
     }
 
+    public Map<UUID, CaptureSummary> summarizeActiveCapturesOfTaps(List<UUID> taps) {
+        Map<UUID, CaptureSummary> summaries = Maps.newHashMap();
+        if (taps.isEmpty()) {
+            return summaries;
+        }
+
+        nzyme.getDatabase().useHandle(handle ->
+                handle.createQuery("SELECT tap_uuid, COUNT(*) AS total, " +
+                                "COUNT(*) FILTER (WHERE is_running) AS running, " +
+                                "COUNT(*) FILTER (WHERE dropped_buffer > :dropping_threshold " +
+                                "OR dropped_interface > :dropping_threshold) AS dropping, " +
+                                "COALESCE(SUM(COALESCE(dropped_buffer, 0) + COALESCE(dropped_interface, 0)), 0) AS dropped " +
+                                "FROM tap_captures WHERE tap_uuid IN (<taps>) AND updated_at > :last_seen " +
+                                "GROUP BY tap_uuid")
+                        .bindList("taps", taps)
+                        .bind("last_seen", DateTime.now().minusMinutes(1))
+                        .bind("dropping_threshold", Capture.DROPPING_THRESHOLD)
+                        .map((rs, ctx) -> Map.entry(
+                                UUID.fromString(rs.getString("tap_uuid")),
+                                new CaptureSummary(rs.getInt("total"), rs.getInt("running"),
+                                        rs.getInt("dropping"), rs.getLong("dropped"))
+                        ))
+                        .forEach(row -> summaries.put(row.getKey(), row.getValue()))
+        );
+
+        return summaries;
+    }
+
+    public boolean isAnyCaptureDropping(List<UUID> taps, DateTime since) {
+        if (taps.isEmpty()) {
+            return false;
+        }
+
+        // Every gauge value is what a capture dropped between two reports of its tap.
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT EXISTS (SELECT 1 FROM tap_metrics_gauges " +
+                                "WHERE tap_uuid IN (<taps>) AND created_at > :since " +
+                                "AND (metric_name LIKE 'captures.%.dropped_buffer' " +
+                                "OR metric_name LIKE 'captures.%.dropped_if') " +
+                                "GROUP BY tap_uuid, metric_name " +
+                                "HAVING SUM(metric_value) > :dropping_threshold)")
+                        .bindList("taps", taps)
+                        .bind("since", since)
+                        .bind("dropping_threshold", Capture.DROPPING_THRESHOLD)
+                        .mapTo(Boolean.class)
+                        .one()
+        );
+    }
+
+    /*
+     * Judged from the gauges of taps that reported in the last two minutes. Not catching up means: through all of
+     * the last quarter of an hour, the oldest waiting report was one that nodes take as late, and it is now as old
+     * as, or older than, it was at the start of it.
+     */
+    public List<TapJournalHealth> findJournalHealth(List<UUID> taps) {
+        if (taps.isEmpty()) {
+            return List.of();
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("WITH latest AS (SELECT DISTINCT ON (tap_uuid, metric_name) tap_uuid, metric_name, " +
+                                "metric_value FROM tap_metrics_gauges WHERE tap_uuid IN (<taps>) " +
+                                "AND created_at > :active_since AND metric_name IN ('journal.disk.usable', " +
+                                "'journal.disk.bytes', 'journal.disk.max_bytes', " +
+                                "'journal.discarded.overflow.last_hour', 'journal.discarded.rejected.last_hour') " +
+                                "ORDER BY tap_uuid, metric_name, created_at DESC), " +
+                                "state AS (SELECT tap_uuid, " +
+                                "COALESCE(MAX(metric_value) FILTER (WHERE metric_name LIKE 'journal.discarded.%'), 0) > 0 AS losing, " +
+                                "COALESCE(MAX(metric_value) FILTER (WHERE metric_name = 'journal.disk.usable'), 1) = 0 AS unusable, " +
+                                "COALESCE(MAX(metric_value) FILTER (WHERE metric_name = 'journal.disk.bytes'), 0) * 100 >= " +
+                                "COALESCE(MAX(metric_value) FILTER (WHERE metric_name = 'journal.disk.max_bytes'), 0) * :filling_percent " +
+                                "AND COALESCE(MAX(metric_value) FILTER (WHERE metric_name = 'journal.disk.max_bytes'), 0) > 0 AS filling " +
+                                "FROM latest GROUP BY tap_uuid), " +
+                                "waiting AS (SELECT tap_uuid, " +
+                                "(array_agg(metric_value ORDER BY created_at ASC))[1] AS first_age, " +
+                                "(array_agg(metric_value ORDER BY created_at DESC))[1] AS last_age, " +
+                                "MIN(metric_value) AS lowest_age, MIN(created_at) AS since, MAX(created_at) AS until " +
+                                "FROM tap_metrics_gauges WHERE tap_uuid IN (<taps>) " +
+                                "AND created_at > :waiting_since AND metric_name = 'journal.pending.oldest_age_seconds' " +
+                                "GROUP BY tap_uuid) " +
+                                "SELECT CASE WHEN s.losing THEN 'LOSING_REPORTS' WHEN s.unusable THEN 'UNUSABLE' " +
+                                "WHEN w.tap_uuid IS NOT NULL AND w.until > :active_since " +
+                                "AND w.since < :waiting_from_before " +
+                                "AND w.lowest_age >= :waiting_seconds AND w.last_age >= w.first_age THEN 'NOT_CATCHING_UP' " +
+                                "WHEN s.filling THEN 'FILLING' ELSE 'OK' END " +
+                                "FROM state AS s LEFT JOIN waiting AS w ON w.tap_uuid = s.tap_uuid")
+                        .bindList("taps", taps)
+                        .bind("active_since", DateTime.now().minusMinutes(2))
+                        .bind("waiting_since", DateTime.now().minusMinutes(JOURNAL_WAITING_MINUTES))
+                        .bind("waiting_from_before", DateTime.now().minusMinutes(JOURNAL_WAITING_MINUTES - 2))
+                        .bind("waiting_seconds", ReportIntake.LATE_AFTER.getStandardSeconds())
+                        .bind("filling_percent", TapJournalHealth.FILLING_PERCENT)
+                        .map((rs, ctx) -> TapJournalHealth.valueOf(rs.getString(1)))
+                        .list()
+        );
+    }
+
+    public boolean isAnyCaptureOffloading(List<UUID> taps, DateTime since) {
+        if (taps.isEmpty()) {
+            return false;
+        }
+
+        return nzyme.getDatabase().withHandle(handle ->
+                handle.createQuery("SELECT EXISTS (SELECT 1 FROM tap_captures " +
+                                "WHERE tap_uuid IN (<taps>) AND updated_at > :since " +
+                                "AND jsonb_array_length(offloads) > 0)")
+                        .bindList("taps", taps)
+                        .bind("since", since)
+                        .mapTo(Boolean.class)
+                        .one()
+        );
+    }
+
+    private static List<CaptureOffload> acceptedOffloads(List<CaptureOffloadReport> reported) {
+        return reported.stream()
+                .filter(o -> o.interfaceName() != null && OFFLOAD_INTERFACE.matcher(o.interfaceName()).matches())
+                .filter(o -> o.feature() != null && OFFLOAD_FEATURE.matcher(o.feature()).matches())
+                .limit(MAX_OFFLOADS_PER_CAPTURE)
+                .map(o -> new CaptureOffload(o.interfaceName(), o.feature()))
+                .toList();
+    }
+
     public List<Capture> findCapturesOfTap(UUID tapUUID, DateTime since) {
         return nzyme.getDatabase().withHandle(handle ->
                 handle.createQuery("SELECT * FROM tap_captures WHERE tap_uuid = :tap_uuid AND updated_at > :last_seen")
@@ -1023,96 +1157,4 @@ public class TapManager {
         );
     }
 
-    public Optional<TenantLocationFloorEntry> guessFloorOfSignalSource(List<TapBasedSignalStrengthResult> signalStrengths) {
-        Map<TapPositionKey, Integer> floorSummaries = Maps.newHashMap();
-        Map<TapPositionKey, Integer> floorTapCounts = Maps.newHashMap();
-
-        for (TapBasedSignalStrengthResult ss : signalStrengths) {
-            Tap tap = findTap(ss.tapUuid()).orElseThrow();
-
-            if (tap.locationId() == null || tap.floorId() == null) {
-                continue;
-            }
-
-            TapPositionKey key = TapPositionKey.create(tap.locationId(), tap.floorId());
-
-            Integer signalStrength = floorSummaries.get(key);
-            if (signalStrength != null) {
-                floorSummaries.put(key, (int) (signalStrength+ss.signalStrength()));
-            } else {
-                floorSummaries.put(key, (int) ss.signalStrength());
-            }
-
-            Integer tapCount = floorTapCounts.get(key);
-            if (tapCount != null) {
-                floorTapCounts.put(key, tapCount+1);
-            } else {
-                floorTapCounts.put(key, 1);
-            }
-        }
-
-        // Filter out all floors that have less than three placed taps.
-        Map<TapPositionKey, Integer> filteredFloorSummaries = Maps.newHashMap();
-        for (Map.Entry<TapPositionKey, Integer> tc : floorTapCounts.entrySet()) {
-            if (tc.getValue() < 3) {
-                continue;
-            }
-
-            Integer floorSummary = floorSummaries.get(tc.getKey());
-            if (floorSummary == null) {
-                continue;
-            }
-
-            filteredFloorSummaries.put(tc.getKey(), floorSummary);
-        }
-
-        if (filteredFloorSummaries.isEmpty()) {
-            return Optional.empty();
-        }
-
-        int highest = Integer.MIN_VALUE;
-        TapPositionKey result = null;
-        for (Map.Entry<TapPositionKey, Integer> summary : filteredFloorSummaries.entrySet()) {
-            if (summary.getValue() > highest) {
-                highest = summary.getValue();
-                result = summary.getKey();
-            }
-        }
-
-        if (result == null) {
-            return Optional.empty();
-        }
-
-        return Optional.of(
-                nzyme.getAuthenticationService()
-                        .findFloorOfTenantLocation(result.locationId(), result.floorId())
-                        .orElseThrow()
-        );
-    }
-
-    @AutoValue
-    public static abstract class TapPositionKey {
-        public abstract UUID locationId();
-        public abstract UUID floorId();
-
-        public static TapPositionKey create(UUID locationId, UUID floorId) {
-            return builder()
-                    .locationId(locationId)
-                    .floorId(floorId)
-                    .build();
-        }
-
-        public static Builder builder() {
-            return new AutoValue_TapManager_TapPositionKey.Builder();
-        }
-
-        @AutoValue.Builder
-        public abstract static class Builder {
-            public abstract Builder locationId(UUID locationId);
-
-            public abstract Builder floorId(UUID floorId);
-
-            public abstract TapPositionKey build();
-        }
-    }
 }

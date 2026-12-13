@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use chrono::{DateTime, Utc};
 use log::error;
 use crate::helpers::timer::{record_timer, Timer};
-use crate::link::leaderlink::Leaderlink;
+use crate::link::report_queue::ReportQueue;
 use crate::link::reports::icmp_report;
 use crate::metrics::Metrics;
 use crate::state::tables::table_helpers::clear_mutex_vector;
@@ -12,7 +12,7 @@ use crate::wired::packets::IcmpPacket;
 
 // Queries and replies are aggregated per key within a report period; error messages are kept per packet.
 pub struct IcmpTable {
-    leaderlink: Arc<Mutex<Leaderlink>>,
+    reports: Arc<ReportQueue>,
     metrics: Arc<Mutex<Metrics>>,
     summaries: Mutex<HashMap<IcmpSummaryKey, IcmpSummary>>,
     errors: Mutex<Vec<Arc<IcmpPacket>>>
@@ -24,6 +24,7 @@ pub struct IcmpSummaryKey {
     pub destination_mac: Option<String>,
     pub source_address: IpAddr,
     pub destination_address: IpAddr,
+    pub ip_version: u8,
     pub icmp_type: u8,
     pub icmp_code: u8
 }
@@ -35,16 +36,16 @@ pub struct IcmpSummary {
     pub bytes_max: u32,
     pub ip_ttl: u8,
     pub ip_tos: u8,
-    pub ip_df: bool,
+    pub ip_df: Option<bool>,
     pub first_seen: DateTime<Utc>,
     pub last_seen: DateTime<Utc>
 }
 
 impl IcmpTable {
 
-    pub fn new(leaderlink: Arc<Mutex<Leaderlink>>, metrics: Arc<Mutex<Metrics>>) -> Self {
+    pub fn new(reports: Arc<ReportQueue>, metrics: Arc<Mutex<Metrics>>) -> Self {
         IcmpTable {
-            leaderlink,
+            reports,
             metrics,
             summaries: Mutex::new(HashMap::new()),
             errors: Mutex::new(Vec::new())
@@ -66,6 +67,7 @@ impl IcmpTable {
             destination_mac: packet.destination_mac.clone(),
             source_address: packet.source_address,
             destination_address: packet.destination_address,
+            ip_version: packet.ip_version,
             icmp_type: packet.icmp_type,
             icmp_code: packet.icmp_code
         };
@@ -79,7 +81,7 @@ impl IcmpTable {
                         summary.bytes_max = summary.bytes_max.max(packet.payload_size);
                         summary.ip_ttl = packet.ip_ttl;
                         summary.ip_tos = packet.ip_tos;
-                        summary.ip_df = summary.ip_df || packet.ip_df;
+                        summary.ip_df = summary.ip_df.zip(packet.ip_df).map(|(a, b)| a || b);
                         if packet.timestamp < summary.first_seen {
                             summary.first_seen = packet.timestamp;
                         }
@@ -142,14 +144,7 @@ impl IcmpTable {
             &self.metrics
         );
 
-        match self.leaderlink.lock() {
-            Ok(link) => {
-                if let Err(e) = link.send_report("icmp/packets", report) {
-                    error!("Could not submit ICMP report: {}", e);
-                }
-            },
-            Err(e) => error!("Could not acquire leader link lock for ICMP report submission: {}", e)
-        }
+        self.reports.submit("icmp/packets", report);
 
         clear_mutex_vector(&self.errors);
     }

@@ -1,5 +1,5 @@
 /*
- * This file is part of nzyme.
+ * This file is part of Nzyme.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -66,7 +66,7 @@ public class Tools {
         }
 
         Matcher m = VALID_MAC.matcher(addr);
-        return m.find();
+        return m.matches();
     }
 
     public static String durationToHumanReadable(Duration duration) {
@@ -163,6 +163,10 @@ public class Tools {
                     String.valueOf(destinationPort), String.valueOf(sourcePort)
             };
         }
+    }
+
+    public static String addressWithPort(String address, Object port) {
+        return (address.contains(":") ? "[" + address + "]" : address) + ":" + port;
     }
 
     public static InetAddress stringtoInetAddress(String address) {

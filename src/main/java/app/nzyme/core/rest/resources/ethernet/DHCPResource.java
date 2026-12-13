@@ -52,14 +52,15 @@ import org.joda.time.Duration;
 import java.util.*;
 
 import static app.nzyme.core.rest.RestHelpers.macContextEntryToResponse;
-import static app.nzyme.core.util.filters.FilterParser.parseFiltersQueryParameter;
 
 @Path("/api/ethernet/dhcp")
 @Produces(MediaType.APPLICATION_JSON)
 @RESTSecured(PermissionLevel.ANY)
-@Tag(name = "DHCP", description = "DHCP transactions that taps recorded on the Ethernet network, including "
-        + "client and server addresses, offered and requested IP addresses, DHCP fingerprints and timelines. Nzyme "
-        + "also uses DHCP traffic to enrich the asset inventory, and its fingerprints help to detect spoofing.")
+@Tag(name = "DHCP", description = "DHCP and DHCPv6 transactions that taps recorded on the Ethernet network, "
+        + "including client and server addresses, offered and requested IP addresses, DHCP fingerprints and "
+        + "timelines. A DHCPv6 transaction has an ip_version of 6 and carries the DUIDs of client and server and "
+        + "the addresses and delegated prefixes the client holds. Nzyme also uses DHCP traffic to enrich the asset "
+        + "inventory, and its fingerprints help to detect spoofing.")
 public class DHCPResource extends TapDataHandlingResource {
 
     @Inject
@@ -68,7 +69,7 @@ public class DHCPResource extends TapDataHandlingResource {
     @GET
     @Path("/transactions")
     @Operation(operationId = "findDhcpTransactions", summary = "List DHCP transactions",
-            description = "Returns all DHCP transactions in the time range, newest first by default. Each "
+            description = "Returns all DHCP and DHCPv6 transactions in the time range, newest first by default. Each "
                     + "transaction bundles the packets of one DHCP exchange and carries the client and server MAC "
                     + "addresses, offered and requested IP addresses, DHCP options, fingerprints and a timeline of "
                     + "all steps. Results are paginated.")
@@ -85,10 +86,10 @@ public class DHCPResource extends TapDataHandlingResource {
                                  @Parameter(description = "Sorting direction, ASC or DESC.") @QueryParam("order_direction") @Nullable String orderDirectionParam,
                                  @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                  @Parameter(description = "Page offset.") @QueryParam("offset") int offset,
-                                 @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String tapIds) {
+                                 @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String tapIds) {
         List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
             return Response.status(Response.Status.NOT_FOUND).build();
@@ -126,13 +127,13 @@ public class DHCPResource extends TapDataHandlingResource {
     public Response statistics(@Parameter(hidden = true) @Context SecurityContext sc,
                                @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                                @Parameter(description = "JSON encoded filter definition as produced by the web interface filter builder.") @QueryParam("filters") String filtersParameter,
-                               @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String tapIds) {
+                               @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String tapIds) {
         List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
 
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
         Bucketing.BucketingConfiguration bucketing = Bucketing.getConfig(timeRange);
 
-        Filters filters = parseFiltersQueryParameter(filtersParameter);
+        Filters filters = parseFilters(filtersParameter, sc);
 
         Map<DateTime, DHCPStatisticsBucketResponse> statistics = Maps.newHashMap();
         for (DHCPStatisticsBucket s : nzyme.getEthernet().dhcp().getStatistics(timeRange, bucketing, filters, taps)) {
@@ -158,7 +159,7 @@ public class DHCPResource extends TapDataHandlingResource {
                                 @Parameter(description = "Tenant UUID.") @QueryParam("tenant_id") UUID tenantId,
                                 @Parameter(description = "DHCP transaction ID.") @PathParam("transaction_id") long transactionId,
                                 @Parameter(description = "Time of the transaction as an ISO 8601 timestamp.") @QueryParam("transaction_time") String transactionTimeP,
-                                @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String tapIds) {
+                                @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String tapIds) {
         List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
 
         if (!passedTenantDataAccessible(sc, organizationId, tenantId)) {
@@ -201,7 +202,7 @@ public class DHCPResource extends TapDataHandlingResource {
                                            @Parameter(description = "Time range selector. Accepts the same format as the web interface time range picker.") @QueryParam("time_range") @Valid String timeRangeParameter,
                                            @Parameter(description = "Page size.") @QueryParam("limit") int limit,
                                            @Parameter(description = "Page offset.") @QueryParam("offset") int offset,
-                                           @Parameter(description = "Comma separated list of tap UUIDs to include. Omit for all taps the user can access.") @QueryParam("taps") String tapIds) {
+                                           @Parameter(description = "Comma separated list of tap UUIDs to include. Use * for all taps the user can access. Without the parameter, no taps are selected and the result is empty.") @QueryParam("taps") String tapIds) {
         List<UUID> taps = parseAndValidateTapIds(getAuthenticatedUser(sc), nzyme, tapIds);
         TimeRange timeRange = parseTimeRangeQueryParameter(timeRangeParameter);
 
@@ -314,7 +315,12 @@ public class DHCPResource extends TapDataHandlingResource {
                         r.firstSeen(),
                         r.lastSeen()
                 )).toList(),
-                tx.selectedServerAddress()
+                tx.selectedServerAddress(),
+                tx.ipVersion(),
+                tx.clientDuid(),
+                tx.serverDuid(),
+                tx.addresses(),
+                tx.prefixes()
         );
     }
 

@@ -1,31 +1,29 @@
 package app.nzyme.core.util.filters;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.google.auto.value.AutoValue;
+import com.google.common.collect.Lists;
 
 import java.util.List;
 import java.util.Map;
 
-@AutoValue
-public abstract class Filters {
+public record Filters(FilterGroup root, FilterScope scope) {
 
-    @JsonProperty("filters")
-    public abstract Map<String, List<Filter>> filters();
-
+    // Filters without a scope match no asset tag.
     public static Filters create(Map<String, List<Filter>> filters) {
-        return builder()
-                .filters(filters)
-                .build();
+        return create(filters, FilterScope.none());
     }
 
-    public static Builder builder() {
-        return new AutoValue_Filters.Builder();
+    // The filters of a field are alternatives, and every field has to match.
+    public static Filters create(Map<String, List<Filter>> filters, FilterScope scope) {
+        List<FilterNode> fields = Lists.newArrayList();
+        for (List<Filter> fieldFilters : filters.values()) {
+            fields.add(FilterGroup.or(List.copyOf(fieldFilters)));
+        }
+
+        return new Filters(FilterGroup.and(fields), scope);
     }
 
-    @AutoValue.Builder
-    public abstract static class Builder {
-        public abstract Builder filters(Map<String, List<Filter>> filters);
-
-        public abstract Filters build();
+    public static Filters create(FilterGroup root, FilterScope scope) {
+        return new Filters(root, scope);
     }
+
 }
